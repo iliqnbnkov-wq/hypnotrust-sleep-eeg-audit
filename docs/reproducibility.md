@@ -20,7 +20,7 @@ Status at audit date 2026-11-22, `main` = `fcd9a5f5bc0d87745d48c6134421849039d4f
 
 ## Tests that need external data or runtime artifacts
 
-Tests whose names contain `sc4001` (`tests/test_sc4001_alignment.py`, `tests/test_edf_integration_sc4001.py`, `tests/test_transition_integration.py`) expect a local Sleep-EDF recording. They must not be required in CI. Check each test's skip logic before relying on a pass: a test that returns early without data is not evidence that the pipeline works.
+Tests in `tests/test_sc4001_alignment.py`, `tests/test_edf_integration_sc4001.py` and `tests/test_transition_integration.py` need a local Sleep-EDF recording (SC4001) and, for the E1 window comparison, `results/pilot_e1/e1_spectral_windows.csv`. Without the recording they are reported as **skipped** (`skipTest`), not passed; without data, 5 tests are skipped in the audit environment. They must not be required in CI. When the recording is present, `test_sc4001_all_368_spectral_windows_reproduce_e1_csv` compares recomputed windows with the frozen E1 output; this audit did not run it (no SC4001 file available).
 
 ## Open decisions for the repository owner
 
