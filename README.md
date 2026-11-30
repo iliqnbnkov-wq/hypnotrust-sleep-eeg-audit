@@ -6,6 +6,20 @@ It is a proof-of-concept **trust and audit workflow** for automatic sleep stagin
 
 > Educational / research proof-of-concept only. Not intended for clinical use.
 
+## Research Studio on Windows
+
+The Studio adds a local EDF/EDF+ registry, EEG plots and measurements, sleep staging, signal review, cohort analytics and bilingual exports.
+
+On a computer with Python 3.12, open PowerShell in this checkout and run:
+
+```powershell
+.\run_studio.ps1 -Install
+```
+
+The first launch provisions `.venv-studio` from `requirements-studio.txt`. Use `.\run_studio.ps1` for subsequent launches. Choose **Participants and Recordings** to import an authorized recording or load synthetic examples. The legacy dashboard continues to use `.\run_app.ps1`.
+
+[English guide](docs/phase3/USER_GUIDE_EN.md) · [Ръководство на български](docs/phase3/USER_GUIDE_BG.md) · [Scientific methods](docs/phase3/SCIENTIFIC_METHODS.md) · [Verification](docs/phase3/IMPLEMENTATION_PROGRESS.md)
+
 ## Core idea
 
 Most automatic sleep staging projects focus on one question:
