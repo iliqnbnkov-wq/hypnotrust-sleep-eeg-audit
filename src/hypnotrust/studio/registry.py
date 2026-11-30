@@ -1,0 +1,312 @@
+"""Local persistent recording and review services with a private raw file store."""
+
+from __future__ import annotations
+
+from contextlib import contextmanager
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+import os
+from pathlib import Path
+import re
+import sqlite3
+from tempfile import NamedTemporaryFile
+from typing import BinaryIO
+from uuid import uuid4
+
+from .datasets import check_identifier, check_scope, check_upload, validate_mapping
+from .signal_io import companion_epochs, inspect_edf
+
+MAX_UPLOAD = 512 * 1024 * 1024
+MAX_ANNOTATIONS = 8 * 1024 * 1024
+REVIEW_STATES = ("unreviewed", "reviewed", "artifact", "variation", "expert")
+ANALYSIS_KINDS = ("spectral", "staging", "quality", "deviations", "transitions")
+SCHEMA = """
+CREATE TABLE IF NOT EXISTS participants (
+    id TEXT PRIMARY KEY, cohort TEXT NOT NULL, notes TEXT NOT NULL, created TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS recordings (
+    id TEXT PRIMARY KEY,
+    participant TEXT NOT NULL REFERENCES participants(id),
+    dataset TEXT NOT NULL, digest TEXT NOT NULL UNIQUE,
+    duration REAL NOT NULL, channels TEXT NOT NULL,
+    notes TEXT NOT NULL, created TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS analyses (
+    id TEXT PRIMARY KEY,
+    recording TEXT NOT NULL REFERENCES recordings(id) ON DELETE CASCADE,
+    kind TEXT NOT NULL, status TEXT NOT NULL, settings TEXT NOT NULL,
+    result TEXT NOT NULL, created TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS recent_analyses ON analyses(recording, kind, created DESC);
+CREATE TABLE IF NOT EXISTS annotations (
+    id TEXT PRIMARY KEY,
+    recording TEXT NOT NULL REFERENCES recordings(id) ON DELETE CASCADE,
+    digest TEXT NOT NULL, epochs TEXT NOT NULL, created TEXT NOT NULL,
+    UNIQUE(recording, digest)
+);
+CREATE INDEX IF NOT EXISTS recent_annotations ON annotations(recording, created DESC);
+CREATE TABLE IF NOT EXISTS events (
+    id TEXT PRIMARY KEY,
+    analysis TEXT NOT NULL REFERENCES analyses(id) ON DELETE CASCADE,
+    channel INTEGER NOT NULL, start REAL NOT NULL, end REAL NOT NULL, method TEXT NOT NULL,
+    value REAL, threshold TEXT NOT NULL, severity TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS analysis_events ON events(analysis, start);
+CREATE TABLE IF NOT EXISTS reviews (
+    id INTEGER PRIMARY KEY,
+    event TEXT NOT NULL REFERENCES events(id) ON DELETE CASCADE,
+    status TEXT NOT NULL, notes TEXT NOT NULL, created TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS event_reviews ON reviews(event, id DESC);
+CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+"""
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat(timespec="microseconds")
+
+
+def _json(value) -> str:
+    return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+
+
+def default_root() -> Path:
+    base = Path(os.environ.get("LOCALAPPDATA") or Path.home() / ".local" / "share")
+    return Path(os.environ.get("HYPNOTRUST_STUDIO_DATA") or base / "HypnoTrust" / "ResearchStudio")
+
+
+class Registry:
+    def __init__(self, root: Path):
+        self.root = root.expanduser().resolve()
+        if any((folder / ".git").exists() for folder in (self.root, *self.root.parents)):
+            raise ValueError("registry_inside_git")
+        self.raw = (self.root / "recordings").resolve()
+        if self.raw.parent != self.root:
+            raise ValueError("registry_storage")
+        self.raw.mkdir(parents=True, exist_ok=True)
+        self.database = self.root / "studio.sqlite3"
+        if self.database.is_symlink():
+            raise ValueError("registry_storage")
+        with self.connect() as db:
+            db.executescript(SCHEMA)
+
+    @contextmanager
+    def connect(self):
+        db = sqlite3.connect(self.database, timeout=8)
+        db.row_factory = sqlite3.Row
+        db.execute("PRAGMA foreign_keys=ON")
+        try:
+            with db:
+                yield db
+        finally:
+            db.close()
+
+    def register(self, participant: str, cohort: str = "", notes: str = "") -> str:
+        identifier = check_identifier(participant)
+        check_scope(cohort, notes)
+        with self.connect() as db:
+            try:
+                db.execute("INSERT INTO participants VALUES (?, ?, ?, ?)",
+                           (identifier, cohort.strip(), notes.strip(), now()))
+            except sqlite3.IntegrityError as error:
+                raise ValueError("duplicate_participant") from error
+        return identifier
+
+    def participants(self) -> list[dict]:
+        with self.connect() as db:
+            return [dict(row) for row in db.execute("SELECT * FROM participants ORDER BY id")]
+
+    def _raw_path(self, identifier: str) -> Path:
+        if not re.fullmatch(r"[a-f0-9]{32}", identifier):
+            raise ValueError("unknown_recording")
+        path = self.raw / (identifier + ".edf")
+        if path.is_symlink():
+            raise ValueError("registry_storage")
+        return path
+
+    def raw_path(self, identifier: str) -> Path:
+        path = self._raw_path(identifier)
+        if not path.is_file():
+            raise ValueError("recording_missing")
+        return path
+
+    @contextmanager
+    def _staged_edf(self, source: BinaryIO, limit: int):
+        temp = None
+        try:
+            digest = sha256()
+            with NamedTemporaryFile(dir=self.raw, suffix=".edf", delete=False) as staged:
+                temp = Path(staged.name)
+                size = 0
+                while data := source.read(1024 * 1024):
+                    size += len(data)
+                    if size > limit:
+                        raise ValueError("upload_too_large")
+                    digest.update(data)
+                    staged.write(data)
+            yield temp, digest.hexdigest()
+        finally:
+            if temp is not None:
+                temp.unlink(missing_ok=True)
+
+    def import_recording(self, participant: str, name: str, source: BinaryIO,
+                         dataset: str, notes: str = "") -> str:
+        check_upload(name, dataset, participant)
+        check_scope(notes)
+        identifier = uuid4().hex
+        target = self._raw_path(identifier)
+        mapping = self.setting(f"mapping:{dataset}", {})
+        moved = False
+        try:
+            with self._staged_edf(source, MAX_UPLOAD) as (temp, digest):
+                duration, channels = inspect_edf(temp, mapping)
+                with self.connect() as db:
+                    db.execute("BEGIN IMMEDIATE")
+                    if not db.execute("SELECT 1 FROM participants WHERE id=?", (participant,)).fetchone():
+                        raise ValueError("unknown_participant")
+                    if db.execute("SELECT 1 FROM recordings WHERE digest=?", (digest,)).fetchone():
+                        raise ValueError("duplicate_recording")
+                    os.replace(temp, target)
+                    moved = True
+                    db.execute("INSERT INTO recordings VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                               (identifier, participant, dataset, digest, duration,
+                                _json(channels), notes.strip(), now()))
+            return identifier
+        except BaseException:
+            if moved:
+                target.unlink(missing_ok=True)
+            raise
+
+    def attach_annotations(self, recording: str, name: str, source: BinaryIO, *, confirmed=False) -> str:
+        if not confirmed:
+            raise ValueError("confirm_annotation")
+        with self.connect() as db:
+            rec = db.execute("SELECT dataset,participant FROM recordings WHERE id=?", (recording,)).fetchone()
+        if rec is None:
+            raise ValueError("unknown_recording")
+        check_upload(name, rec["dataset"], rec["participant"], annotations=True)
+        path = self.raw_path(recording)
+        with self._staged_edf(source, MAX_ANNOTATIONS) as (temp, digest):
+            epochs = companion_epochs(path, temp)
+        identifier = uuid4().hex
+        with self.connect() as db:
+            db.execute("BEGIN IMMEDIATE")
+            if not db.execute("SELECT 1 FROM recordings WHERE id=?", (recording,)).fetchone():
+                raise ValueError("unknown_recording")
+            if db.execute("SELECT 1 FROM annotations WHERE recording=? AND digest=?",
+                          (recording, digest)).fetchone():
+                raise ValueError("duplicate_annotations")
+            db.execute("INSERT INTO annotations VALUES (?, ?, ?, ?, ?)",
+                       (identifier, recording, digest, _json(epochs), now()))
+        return identifier
+
+    def latest_annotations(self, recording: str) -> dict | None:
+        with self.connect() as db:
+            row = db.execute("SELECT * FROM annotations WHERE recording=? ORDER BY created DESC,id LIMIT 1",
+                             (recording,)).fetchone()
+            return (dict(row) | {"epochs": json.loads(row["epochs"])}) if row else None
+
+    def recordings(self) -> list[dict]:
+        with self.connect() as db:
+            rows = db.execute(
+                "SELECT r.*, p.cohort FROM recordings r JOIN participants p ON p.id=r.participant "
+                "ORDER BY r.created DESC"
+            )
+            return [dict(row) | {"channels": json.loads(row["channels"])} for row in rows]
+
+    def remove_recording(self, identifier: str, *, confirmed: bool = False) -> None:
+        if not confirmed:
+            raise ValueError("confirm_remove")
+        raw = self._raw_path(identifier)
+        # Keep the new path within the same Windows path-length budget as the EDF.
+        tombstone = self.raw / (uuid4().hex + ".del")
+        moved = False
+        try:
+            with self.connect() as db:
+                db.execute("BEGIN IMMEDIATE")
+                if raw.is_file():
+                    os.rename(raw, tombstone)
+                    moved = True
+                if not db.execute("DELETE FROM recordings WHERE id=?", (identifier,)).rowcount:
+                    raise ValueError("unknown_recording")
+        except BaseException:
+            if moved:
+                os.rename(tombstone, raw)
+            raise
+        if moved:
+            tombstone.unlink()
+
+    def notes(self, recording: str, text: str) -> None:
+        check_scope(text)
+        with self.connect() as db:
+            if not db.execute("UPDATE recordings SET notes=? WHERE id=?", (text.strip(), recording)).rowcount:
+                raise ValueError("unknown_recording")
+
+    def save_analysis(self, recording: str, kind: str, settings: dict, result: dict,
+                      events: list[dict] | None = None, status: str = "complete") -> str:
+        if kind not in ANALYSIS_KINDS or status not in {"complete", "failed"}:
+            raise ValueError("invalid_analysis")
+        identifier = uuid4().hex
+        with self.connect() as db:
+            db.execute("INSERT INTO analyses VALUES (?, ?, ?, ?, ?, ?, ?)",
+                       (identifier, recording, kind, status, _json(settings), _json(result), now()))
+            db.executemany("INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [
+                (uuid4().hex, identifier, event["channel"], event["start"], event["end"],
+                 event["method"], event.get("value"), _json(event["threshold"]), event["severity"])
+                for event in events or ()
+            ])
+        return identifier
+
+    def history(self, recording: str | None = None, limit: int = 100) -> list[dict]:
+        query = "SELECT * FROM analyses"
+        params = ()
+        if recording is not None:
+            query += " WHERE recording=?"
+            params = (recording,)
+        with self.connect() as db:
+            rows = db.execute(query + " ORDER BY created DESC, id LIMIT ?", (*params, limit))
+            return [dict(row) | {k: json.loads(row[k]) for k in ("settings", "result")} for row in rows]
+
+    def latest(self, recording: str) -> dict[str, dict]:
+        with self.connect() as db:
+            rows = db.execute(
+                "SELECT * FROM analyses WHERE id IN ("
+                "SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY kind ORDER BY created DESC,id) AS pos "
+                "FROM analyses WHERE recording=? AND status='complete') WHERE pos=1)",
+                (recording,),
+            )
+            return {row["kind"]: dict(row) | {k: json.loads(row[k]) for k in ("settings", "result")} for row in rows}
+
+    def events(self, analysis: str) -> list[dict]:
+        with self.connect() as db:
+            rows = db.execute(
+                "SELECT e.*, COALESCE(r.status, 'unreviewed') review_status, r.notes review_notes "
+                "FROM events e LEFT JOIN reviews r ON r.id=(SELECT MAX(id) FROM reviews WHERE event=e.id) "
+                "WHERE e.analysis=? ORDER BY e.start, e.channel, e.method", (analysis,)
+            )
+            return [dict(row) | {"threshold": json.loads(row["threshold"])} for row in rows]
+
+    def review(self, event: str, status: str, notes: str = "") -> None:
+        if status not in REVIEW_STATES:
+            raise ValueError("invalid_review")
+        check_scope(notes)
+        with self.connect() as db:
+            db.execute("INSERT INTO reviews (event,status,notes,created) VALUES (?, ?, ?, ?)",
+                       (event, status, notes.strip(), now()))
+
+    def review_history(self, event: str) -> list[dict]:
+        with self.connect() as db:
+            return [dict(row) for row in db.execute("SELECT * FROM reviews WHERE event=? ORDER BY id DESC", (event,))]
+
+    def setting(self, key: str, default=None):
+        with self.connect() as db:
+            row = db.execute("SELECT value FROM settings WHERE key=?", (key,)).fetchone()
+            return json.loads(row["value"]) if row else default
+
+    def set_setting(self, key: str, value):
+        if key.startswith("mapping:"):
+            value = validate_mapping(value)
+        with self.connect() as db:
+            db.execute("INSERT INTO settings VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value=excluded.value",
+                       (key, _json(value)))

@@ -1,0 +1,204 @@
+"""Interpretable window features, quality flags and recording-specific deviations."""
+
+from __future__ import annotations
+
+from collections import defaultdict
+import math
+
+import numpy as np
+
+from .signal_io import MAX_WINDOW_S, MAX_WINDOW_SAMPLES, read_window
+from .spectral import band_power, spectral_entropy, welch
+
+DEFAULT_QUALITY = {
+    "window": 5.0,
+    "flat_uv": 0.4,
+    "clipped_fraction": 0.04,
+    "amplitude_uv": 500.0,
+    "jump_uv": 150.0,
+    "hf_fraction": 0.55,
+    "line_fraction": 0.22,
+    "line_hz": 50.0,
+    "variance_ratio": 12.0,
+}
+METRICS = ("rms", "relative_delta", "band_entropy", "variance")
+MAX_WINDOWS = 24_000
+MIN_BASELINE = 10
+
+
+def validate_quality(config: dict) -> dict:
+    try:
+        values = {key: float(config[key]) for key in DEFAULT_QUALITY}
+    except (TypeError, KeyError, ValueError) as error:
+        raise ValueError("invalid_thresholds") from error
+    if not all(math.isfinite(x) and x > 0 for x in values.values()):
+        raise ValueError("invalid_thresholds")
+    if (not 1 <= values["window"] <= 30 or values["line_hz"] not in (50, 60)
+        or any(values[key] > 1 for key in ("clipped_fraction", "hf_fraction", "line_fraction"))
+        or values["variance_ratio"] <= 1):
+        raise ValueError("invalid_thresholds")
+    return values
+
+
+def _ratio(f, psd, low, high, total):
+    power = band_power(f, psd, low, high)
+    return power / total if power is not None and total else None
+
+
+def measure_window(values, fs: float, limits: tuple[float, float], line_hz: float) -> dict:
+    values = np.asarray(values, dtype=float)
+    finite = np.isfinite(values)
+    available = values[finite]
+    row = {
+        "invalid_fraction": float(1 - finite.mean()) if finite.size else 1.0,
+        "range": None, "clipped_fraction": None, "peak": None, "jump": None,
+        "variance": None, "rms": None, "hf_fraction": None, "line_fraction": None,
+        "relative_delta": None, "band_entropy": None,
+    }
+    if not available.size:
+        return row
+    lower, upper = limits
+    tolerance = (upper - lower) / 65535
+    row.update({
+        "range": float(np.ptp(available)),
+        "clipped_fraction": float(np.mean((available <= lower + tolerance) | (available >= upper - tolerance))),
+        "peak": float(np.max(np.abs(available))),
+        "variance": float(available.var()),
+        "rms": float(np.sqrt(np.mean(available ** 2))),
+    })
+    if len(values) > 1 and (finite[1:] & finite[:-1]).any():
+        valid_jumps = finite[1:] & finite[:-1]
+        row["jump"] = float(np.max(np.abs(values[1:][valid_jumps] - values[:-1][valid_jumps])))
+    if len(values) >= 8 and finite.all():
+        f, psd = welch(values, fs)
+        fmax = float(f[-1])
+        limit = min(45.0, fmax)
+        reference = band_power(f, psd, 0.5, limit)
+        row["relative_delta"] = _ratio(f, psd, 0.5, 4, reference)
+        row["band_entropy"] = spectral_entropy(f, psd, 0.5, limit)
+        if limit >= 35:
+            row["hf_fraction"] = _ratio(f, psd, 25, limit, reference)
+        if line_hz + 1 <= fmax:
+            total = band_power(f, psd, 0.5, min(line_hz + 5, fmax))
+            row["line_fraction"] = _ratio(f, psd, line_hz - 1, line_hz + 1, total)
+    return row
+
+
+def _event(row: dict, method: str, value: float, threshold: dict, severity: str = "review") -> dict:
+    return {k: row[k] for k in ("channel", "start", "end")} | {
+        "method": method, "value": float(value), "threshold": threshold, "severity": severity,
+    }
+
+
+def scan(edf, channels: list[dict], start: float, stop: float, config: dict) -> tuple[dict, list[dict]]:
+    config = validate_quality(config)
+    span = config["window"]
+    if not channels or not math.isfinite(start) or not math.isfinite(stop) or not 0 <= start < stop <= edf.duration:
+        raise ValueError("invalid_window")
+    count = int((stop - start) // span)
+    if count < 1:
+        raise ValueError("short_window")
+    if count * len(channels) > MAX_WINDOWS:
+        raise ValueError("scan_size")
+    rows = []
+    flags = []
+    for channel in channels:
+        fs = channel["fs"]
+        per_chunk = min(int(MAX_WINDOW_S // span), int(MAX_WINDOW_SAMPLES / (span * fs)))
+        if per_chunk < 1:
+            raise ValueError("invalid_window")
+        group = []
+        for i in range(0, count, per_chunk):
+            length = min(per_chunk, count - i)
+            begin = start + i * span
+            reading = read_window(edf, channel, begin, length * span)
+            origin = round(reading.time[0] * fs)
+            for offset in range(length):
+                a = start + (i + offset) * span
+                b = a + span
+                left, right = round(a * fs) - origin, round(b * fs) - origin
+                measured = measure_window(reading.values[left:right], fs, reading.physical_limits, config["line_hz"])
+                group.append(measured | {"channel": channel["index"], "start": a, "end": b, "unit": reading.unit})
+
+        variance = [row["variance"] for row in group if row["variance"] is not None and row["invalid_fraction"] == 0]
+        median = float(np.median(variance)) if len(variance) >= MIN_BASELINE else None
+        for row in group:
+            if row["invalid_fraction"] > 0:
+                flags.append(_event(row, "invalid", row["invalid_fraction"], {"limit": 0, "unit": "fraction"}))
+            if row["unit"] != "µV":
+                continue
+            if row["range"] is not None and row["range"] <= config["flat_uv"]:
+                flags.append(_event(row, "flatline", row["range"], {"limit": config["flat_uv"], "unit": "µV"}))
+            measures = (
+                ("clipping", "clipped_fraction", "clipped_fraction", "fraction"),
+                ("amplitude", "peak", "amplitude_uv", "µV"),
+                ("jump", "jump", "jump_uv", "µV"),
+                ("high_frequency", "hf_fraction", "hf_fraction", "fraction"),
+                ("mains", "line_fraction", "line_fraction", "fraction"),
+            )
+            for method, metric, limit, unit in measures:
+                if row[metric] is not None and row[metric] > config[limit]:
+                    detail = {"limit": config[limit], "unit": unit}
+                    if method == "mains":
+                        detail["frequency_hz"] = config["line_hz"]
+                    flags.append(_event(row, method, row[metric], detail))
+            if median and row["variance"] is not None and row["variance"] / median > config["variance_ratio"]:
+                flags.append(_event(row, "variance", row["variance"] / median,
+                                    {"limit": config["variance_ratio"], "unit": "ratio", "baseline": median}))
+        rows.extend(group)
+    return {"features": rows, "scan_start": start, "scan_end": start + count * span,
+            "window_count": len(rows), "flag_count": len(flags)}, flags
+
+
+def deviations(rows: list[dict], threshold: float, stages: list[dict] | None = None,
+               min_confidence: float = 0.6, artifact_windows: set | None = None) -> tuple[dict, list[dict]]:
+    if not math.isfinite(threshold) or threshold <= 0 or not 0 <= min_confidence <= 1:
+        raise ValueError("invalid_thresholds")
+    groups = defaultdict(list)
+    epochs = {epoch["start"]: epoch for epoch in stages or ()}
+    excluded = 0
+    for row in rows:
+        stage = "all"
+        if stages is not None:
+            start = math.floor(row["start"] / 30) * 30
+            epoch = epochs.get(start)
+            if (not epoch or row["end"] > start + 30 or epoch["stage"] == "Unknown"
+                or epoch.get("confidence", 1) < min_confidence):
+                excluded += 1
+                continue
+            stage = epoch["stage"]
+        if row["invalid_fraction"] == 0:
+            groups[(row["channel"], stage)].append(row)
+        else:
+            excluded += 1
+    flags = []
+    baselines = []
+    artifact_windows = artifact_windows or set()
+    for (channel, stage), windows in groups.items():
+        for metric in METRICS:
+            eligible = [row for row in windows if row[metric] is not None]
+            reference = [row[metric] for row in eligible
+                         if (row["channel"], row["start"], row["end"]) not in artifact_windows]
+            if len(reference) < MIN_BASELINE:
+                baselines.append({"channel": channel, "stage": stage, "metric": metric,
+                                  "n": len(reference), "status": "insufficient"})
+                continue
+            median = float(np.median(reference))
+            mad = float(np.median(np.abs(np.asarray(reference) - median)))
+            baselines.append({"channel": channel, "stage": stage, "metric": metric,
+                              "n": len(reference), "median": median, "mad": mad,
+                              "status": "ok" if mad > 0 else "zero_mad"})
+            if mad == 0:
+                continue
+            for row in eligible:
+                if (row["channel"], row["start"], row["end"]) in artifact_windows:
+                    continue
+                z = (row[metric] - median) / (1.4826 * mad)
+                if math.isfinite(z) and abs(z) > threshold:
+                    flags.append(_event(row, f"deviation_{metric}", z,
+                                        {"limit": threshold, "unit": "robust z", "measured": row[metric],
+                                         "median": median, "mad": mad, "stage": stage,
+                                         "measured_unit": row["unit"] if metric == "rms" else
+                                         (f"{row['unit']}²" if metric == "variance" else "fraction")}))
+    return {"baselines": baselines, "excluded_windows": excluded,
+            "artifact_windows": len(artifact_windows), "flag_count": len(flags)}, flags
