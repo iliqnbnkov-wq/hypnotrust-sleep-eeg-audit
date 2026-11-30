@@ -8,7 +8,7 @@ from pathlib import Path
 
 DATASETS = {
     "local": {"label": "Local EDF", "adapter": "edf", "state": "manual"},
-    "synthetic": {"label": "HypnoTrust synthetic", "adapter": "edf", "state": "manual"},
+    "synthetic": {"label": "Synthetic EDF", "adapter": "edf", "state": "manual"},
     "sleep_edf": {"label": "Sleep-EDF development", "adapter": "edf", "state": "manual"},
     "cap": {"label": "CAP Sleep Database", "adapter": "edf", "state": "planned"},
     "shhs": {"label": "Sleep Heart Health Study", "adapter": "edf", "state": "planned"},

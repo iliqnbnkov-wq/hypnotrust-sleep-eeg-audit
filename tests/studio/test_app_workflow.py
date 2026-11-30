@@ -121,3 +121,23 @@ def test_overview_counts_union_of_saved_intervals(tmp_path, monkeypatch):
     app = AppTest.from_file(APP).run()
     assert not app.exception
     assert app.metric[2].value == "0.07"  # 250 seconds / 3600, without double counting
+
+
+def test_upload_forms_can_submit_without_waiting_for_a_rerun(tmp_path, monkeypatch):
+    root = tmp_path / "studio"
+    monkeypatch.setenv("HYPNOTRUST_STUDIO_DATA", str(root))
+    registry = Registry(root)
+    person = registry.register("R1")
+    rec = registry.import_recording(person, "synthetic.edf", synthetic_edf(), "synthetic")
+    app = AppTest.from_file(APP).run()
+    app.sidebar.radio(key="studio_page").set_value("registry").run()
+    assert app.sidebar.selectbox(key="active_recording").value == rec
+    for label, message in [
+        ("Import recording", "Choose an EDF recording to import."),
+        ("Attach EDF+ hypnogram", "Choose an EDF+ hypnogram to attach."),
+    ]:
+        button = next(b for b in app.button if b.label == label)
+        assert not button.disabled
+        button.click().run()
+        assert any(info.value == message for info in app.info)
+        assert not app.exception

@@ -159,18 +159,24 @@ def recording_registry(ui: UI):
         with st.form("import_recording", clear_on_submit=False):
             person = st.selectbox(ui.t("participant"), [p["id"] for p in people])
             dataset = st.selectbox(
-                ui.t("dataset"), [k for k, v in DATASETS.items() if v["state"] == "manual" and k != "synthetic"],
+                ui.t("dataset"), [k for k, v in DATASETS.items() if v["state"] == "manual"],
                 format_func=lambda key: DATASETS[key]["label"],
             )
             upload = st.file_uploader(ui.t("edf_file"), type=["edf", "edf+"], max_upload_size=512)
             recording_notes = st.text_area(ui.t("notes"), max_chars=2000)
-            if st.form_submit_button(ui.t("save_record"), type="primary", disabled=not person or upload is None):
-                try:
-                    upload.seek(0)
-                    ui.registry.import_recording(person, upload.name, upload, dataset, recording_notes)
-                    _flash("record_saved")
-                except OPERATION_ERRORS as error:
-                    ui.error(error)
+            if st.form_submit_button(ui.t("save_record"), type="primary", disabled=not person):
+                if upload is None:
+                    st.info(ui.t("select_edf_file"))
+                else:
+                    try:
+                        upload.seek(0)
+                        identifier = ui.registry.import_recording(
+                            person, upload.name, upload, dataset, recording_notes,
+                        )
+                        st.session_state["studio_imported_recording"] = identifier
+                        _flash("record_saved")
+                    except OPERATION_ERRORS as error:
+                        ui.error(error)
     with st.expander(ui.t("synthetic_data")):
         st.write(ui.t("synthetic_info"))
         if st.button(ui.t("synthetic_setup")):
@@ -197,16 +203,19 @@ def recording_registry(ui: UI):
         if annotations:
             st.caption(f"{ui.t('annotations_companion')} · {annotations['created']} · {annotations['digest']}")
         with st.form("attach_hypnogram_" + rec["id"]):
-            hypnogram = st.file_uploader(ui.t("edf_file"), type=["edf", "edf+"],
+            hypnogram = st.file_uploader(ui.t("hypnogram_file"), type=["edf", "edf+"],
                                          max_upload_size=MAX_ANNOTATIONS // (1024 * 1024))
             confirmed = st.checkbox(ui.t("confirm_annotation"))
-            if st.form_submit_button(ui.t("attach_hypnogram"), disabled=hypnogram is None):
-                try:
-                    hypnogram.seek(0)
-                    ui.registry.attach_annotations(rec["id"], hypnogram.name, hypnogram, confirmed=confirmed)
-                    _flash("annotation_saved")
-                except OPERATION_ERRORS as error:
-                    ui.error(error)
+            if st.form_submit_button(ui.t("attach_hypnogram")):
+                if hypnogram is None:
+                    st.info(ui.t("select_hypnogram_file"))
+                else:
+                    try:
+                        hypnogram.seek(0)
+                        ui.registry.attach_annotations(rec["id"], hypnogram.name, hypnogram, confirmed=confirmed)
+                        _flash("annotation_saved")
+                    except OPERATION_ERRORS as error:
+                        ui.error(error)
     history = ui.registry.history(rec["id"], limit=30)
     if history:
         st.subheader(ui.t("analysis_history"))
@@ -262,12 +271,17 @@ def main():
         ui = UI(db, language, records, None)
         page = st.radio(ui.t("workspace"), PAGES, format_func=ui.t, key="studio_page")
         by_id = {r["id"]: r for r in records}
-        current = st.session_state.get("active_recording")
-        if current not in by_id and "active_recording" in st.session_state:
-            del st.session_state["active_recording"]
-        picked = st.selectbox(ui.t("active_recording"), list(by_id),
-                              format_func=lambda key: ui.label(by_id[key]), key="active_recording",
-                              disabled=not by_id)
+        if by_id:
+            imported = st.session_state.pop("studio_imported_recording", None)
+            if imported in by_id:
+                st.session_state["active_recording"] = imported
+            elif st.session_state.get("active_recording") not in by_id:
+                st.session_state["active_recording"] = next(iter(by_id))
+            picked = st.selectbox(ui.t("active_recording"), list(by_id), index=None,
+                                  format_func=lambda key: ui.label(by_id[key]), key="active_recording")
+        else:
+            picked = None
+            st.selectbox(ui.t("active_recording"), [], key="empty_active_recording", disabled=True)
         ui = UI(db, language, records, by_id.get(picked))
         st.caption(ui.t("prototype"))
     st.title(ui.t(page))

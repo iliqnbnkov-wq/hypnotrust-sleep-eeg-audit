@@ -13,7 +13,7 @@ For later launches use `.\run_studio.ps1`. Use `-Port 8768` if the default port 
 ## Complete a research workflow
 
 1. Under **Participants and Recordings**, create a code such as `R001` and import an authorized de-identified EDF or EDF+ file. For a demo, load the two synthetic participants. The recording list identifies synthetic entries.
-2. Choose the active recording in the sidebar. Inspect its channels, physical units, sample rates and missing signal types. If the PSG has a separate hypnogram, use **Attach EDF+ hypnogram** and confirm the files describe the same recording.
+2. The newly imported recording becomes active. Change it in the sidebar as needed. Inspect its channels, physical units, sample rates and missing signal types. If the PSG has a separate hypnogram, use **Attach EDF+ hypnogram** and confirm the files describe the same recording.
 3. In **EEG Signal Laboratory**, select channels and a time window. Inspect the waveform, optionally compare filtered and original traces, and explore FFT, Welch PSD, the spectrogram and band powers. Save the spectral measurements to include them in a report.
 4. In **Sleep Architecture**, select annotated or predicted stages. Run the existing staging model if its requirements are met. Select an epoch to open its EEG interval.
 5. In **Signal Quality**, choose channels and bounds, then run a scan. **Abnormality Explorer** provides separate tabs for robust deviations, technical flags and uncertain stage predictions. Select an event to inspect its signal and save a review status and notes.

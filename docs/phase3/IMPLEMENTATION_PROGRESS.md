@@ -29,9 +29,10 @@ python -B -m pytest -q -rs -p no:cacheprovider tests/test_temporal.py tests/test
 
 | Check | Observed result |
 | --- | --- |
-| Studio pytest suite | Exit 0, `17 passed in 8.30s`. Includes both synthetic records, app navigation and plotted data, quality flags, model staging and calibration, expert review persistence and bilingual exports. |
+| Studio pytest suite | Exit 0, `18 passed in 8.24s`. Includes both synthetic records, app navigation and plotted data, upload form regression checks, quality flags, model staging and calibration, expert review persistence and bilingual exports. |
 | Selected existing regression tests | Exit 0, `96 passed, 4 warnings, 10 subtests passed in 2.71s`. Four scikit-learn label-order warnings came from the existing EDF evaluation tests. |
 | Windows startup | `.\run_studio.ps1 -Headless -Port 8768 -DataDirectory <demo folder outside Git>` started the service on `127.0.0.1:8768`. The demo store is separate from the default registry. |
+| Browser workflow | At the local address, registered `BROWSER-TEST`, imported a generated EDF under the Synthetic EDF profile and attached its separate aligned EDF+ hypnogram. Verified manual and predicted stages, model uncertainty, navigation from an epoch to its EEG window, Bulgarian labels and the four laboratory spectrum tabs. The earlier disabled form submission and ambiguous active-recording label were corrected. |
 | GitHub CLI transport check | `gh auth status` returned no logged-in GitHub hosts. The feature commits are local. |
 
 The Studio model test ran the existing read-only prediction and calibration paths with model fitting patched to fail. The runtime files were `results/temporal_v2/sleep_stage_random_forest_temporal_v2.joblib`, `results/temporal_v2/sleep_stage_temporal_v2_features.json` and `results/calibration_v3b/calibrator_v3b.joblib`. The checked-out branch excludes frozen evaluation tables. Protected recordings and evaluation datasets were outside the test scope.
