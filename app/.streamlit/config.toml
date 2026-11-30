@@ -1,0 +1,21 @@
+[server]
+address = "127.0.0.1"
+maxUploadSize = 512
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+base = "light"
+primaryColor = "#14695d"
+backgroundColor = "#fafcfc"
+secondaryBackgroundColor = "#edf4f4"
+textColor = "#172f3a"
+font = "sans serif"
+
+[theme.sidebar]
+backgroundColor = "#e7f0f0"
+secondaryBackgroundColor = "#f8fbfb"
