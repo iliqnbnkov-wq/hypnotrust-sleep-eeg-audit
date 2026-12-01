@@ -9,12 +9,12 @@ import streamlit as st
 
 from hypnotrust.constants import STAGE_ORDER
 from .quality import DEFAULT_QUALITY, MAX_WINDOWS, deviations, scan, validate_quality
-from .registry import REVIEW_STATES
+from .design import plot_tokens
 from .signal_io import open_edf
 from .sleep import (
     MODEL_RELEASE, inputs_supported, model_status, recording_annotations, stage_record, stage_summary, uncertainty_events,
 )
-from .ui_common import OPERATION_ERRORS, PALETTE, UI, channel_text, csv_download, jump_to_lab, layout, picked_channels, plot
+from .ui_common import OPERATION_ERRORS, UI, channel_text, csv_download, jump_to_lab, layout, picked_channels, plot, review_form
 
 
 def hypnogram_figure(ui: UI, data: list[dict]) -> go.Figure:
@@ -148,6 +148,7 @@ def events_view(ui: UI, rec: dict, analysis: dict):
     by_id = {event["id"]: event for event in events}
     shown = events[:2500]
     key = "timeline_" + analysis["id"]
+    palette = plot_tokens()["palette"]
     st.subheader(ui.t("timeline"))
     fig = go.Figure(go.Scatter(
         x=[(r["start"] + r["end"]) / 2 for r in shown],
@@ -155,9 +156,9 @@ def events_view(ui: UI, rec: dict, analysis: dict):
         text=[ui.t(r["method"]) for r in shown], mode="markers",
         customdata=[[r["id"], r["start"], r["end"]] for r in shown],
         hovertemplate="%{text}<br>%{y} · %{customdata[1]:.1f}–%{customdata[2]:.1f} s<extra></extra>",
-        marker={"color": [PALETTE[0] if r["review_status"] == "unreviewed" else PALETTE[3] for r in shown]},
+        marker={"color": [palette[0] if r["review_status"] == "unreviewed" else palette[3] for r in shown]},
     ))
-    st.plotly_chart(layout(fig, ui.t("elapsed"), ui.t("channel"), height=285), width="stretch",
+    st.plotly_chart(layout(fig, ui.t("elapsed"), ui.t("channel"), height=285), width="stretch", theme=None,
                     on_select=lambda: _event_selection(key), selection_mode="points", key=key)
     if len(events) > len(shown):
         st.caption(ui.t("timeline_limit", visible=len(shown), total=len(events)))
@@ -175,14 +176,7 @@ def events_view(ui: UI, rec: dict, analysis: dict):
     st.caption(ui.t("detected"))
     st.button(ui.t("open_lab"), key="open_" + chosen, on_click=jump_to_lab,
               args=(rec, event["start"], event["end"], event["channel"] if event["channel"] >= 0 else None))
-    with st.form("review_" + chosen):
-        state = st.selectbox(ui.t("review_status"), REVIEW_STATES, format_func=ui.t,
-                             index=REVIEW_STATES.index(event["review_status"]), key="review_state_" + chosen)
-        notes = st.text_area(ui.t("review_notes"), event["review_notes"] or "", max_chars=2000)
-        if st.form_submit_button(ui.t("save_review")):
-            ui.registry.review(chosen, state, notes)
-            st.session_state["studio_flash"] = "saved"
-            st.rerun()
+    review_form(ui, event)
     previous = ui.registry.review_history(chosen)
     if previous:
         with st.expander(ui.t("review_history")):

@@ -11,14 +11,13 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+from .design import UI_FONT, plot_tokens
 from .i18n import MESSAGES, translate
-from .registry import Registry
+from .registry import REVIEW_STATES, Registry
 from .report import results_csv
 from .signal_io import MAX_WINDOW_S
 
 OPERATION_ERRORS = (ValueError, OSError, sqlite3.Error)
-PALETTE = ("#176f64", "#2358a1", "#a36420", "#8a477c", "#56644a", "#9d3e2e", "#508b9c", "#73649e")
-
 
 @dataclass(frozen=True)
 class UI:
@@ -31,10 +30,21 @@ class UI:
         return translate(self.language, key, **values)
 
     def label(self, rec: dict) -> str:
-        base = f"{rec['participant']} · {rec['id'][:8]}"
+        detail = f"{self.t('night')} {rec['night']}" if rec.get("night") else rec["id"][:8]
+        base = f"{rec['participant']} · {detail}"
         if rec["dataset"] == "synthetic":
             return f"{base} · {self.t('synthetic_data')}"
         return base
+
+    def dataset(self, key: str) -> str:
+        return self.t(f"dataset_{key}")
+
+    def cohort(self, value: str, dataset: str | None = None) -> str:
+        if dataset == "synthetic":
+            return self.t("synthetic")
+        if value.casefold() in {"development", "validation", "locked", "external", "synthetic"}:
+            return self.t(value.casefold())
+        return self.t(value) if value else self.t("unclassified")
 
     def need_recording(self) -> dict | None:
         if self.recording is None:
@@ -94,18 +104,34 @@ def jump_to_lab(rec: dict, start: float, end: float, index: int | None):
         st.session_state[key + "_channels"] = [index]
 
 
+def review_form(ui: UI, event: dict, prefix=""):
+    identifier = event["id"]
+    with st.form(f"{prefix}review_{identifier}"):
+        state = st.selectbox(ui.t("review_status"), REVIEW_STATES, format_func=ui.t,
+                             index=REVIEW_STATES.index(event["review_status"]),
+                             key=f"{prefix}review_state_{identifier}")
+        notes = st.text_area(ui.t("review_notes"), event["review_notes"] or "", max_chars=2000)
+        if st.form_submit_button(ui.t("save_review")):
+            ui.registry.review(identifier, state, notes)
+            st.session_state["studio_flash"] = "saved"
+            st.rerun()
+
+
 def layout(fig: go.Figure, x: str | None = None, y: str | None = None, height: int = 345) -> go.Figure:
-    return fig.update_layout(
-        template="plotly_white", height=height, xaxis_title=x, yaxis_title=y,
-        margin={"l": 58, "r": 18, "t": 31, "b": 54},
-        paper_bgcolor="#ffffff", plot_bgcolor="#ffffff", colorway=PALETTE,
-        font={"color": "#203844", "family": "system-ui, sans-serif"},
+    tokens = plot_tokens()
+    fig.update_layout(
+        template="plotly_dark" if st.context.theme.type == "dark" else "plotly_white",
+        height=height, xaxis_title=x, yaxis_title=y,
+        margin={"l": 53, "r": 20, "t": 33, "b": 43},
+        paper_bgcolor=tokens["surface"], plot_bgcolor=tokens["surface"], colorway=tokens["palette"],
+        font={"color": tokens["ink"], "family": UI_FONT, "size": 12},
         legend={"orientation": "h", "y": 1.05},
     )
+    return fig.update_xaxes(gridcolor=tokens["grid"]).update_yaxes(gridcolor=tokens["grid"])
 
 
 def plot(ui: UI, fig: go.Figure, key: str, export=False):
-    st.plotly_chart(fig, width="stretch", key=key, config={"displaylogo": False})
+    st.plotly_chart(fig, width="stretch", theme=None, key=key, config={"displaylogo": False})
     if export:
         st.download_button(ui.t("figure_html"),
                            data=lambda: fig.to_html(include_plotlyjs=True, full_html=True).encode("utf-8"),
