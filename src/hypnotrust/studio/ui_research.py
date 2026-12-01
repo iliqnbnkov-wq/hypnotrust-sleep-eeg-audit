@@ -270,7 +270,7 @@ def report_page(ui: UI):
     selection = st.session_state.get("review_report_" + rec["id"])
     scope = st.radio(ui.t("review_report_scope"),
                      ("review_full_evidence", "review_selected_only") if selection else ("review_full_evidence",),
-                     horizontal=True, format_func=ui.t)
+                     horizontal=True, format_func=ui.t, key="review_scope_" + rec["id"])
     prepared = build_report(ui.registry, rec, annotated,
                             review_selection=selection if scope == "review_selected_only" else None)
     st.metric(ui.t("flag_count"), len(prepared["findings"]))

@@ -58,6 +58,12 @@ def _recording(ui: UI) -> dict | None:
     return records[identifier]
 
 
+def _open_saved_report(recording_id: str):
+    st.session_state["active_recording"] = recording_id
+    st.session_state["review_scope_" + recording_id] = "review_selected_only"
+    st.session_state["studio_page"] = "report"
+
+
 def _policies(ui: UI) -> tuple[GroupPolicy, PriorityPolicy]:
     with st.expander(ui.t("review_grouping_settings")):
         a, b = st.columns(2)
@@ -247,6 +253,8 @@ def findings_page(ui: UI):
             "budget": summary, "selected_ids": [group["id"] for group in selected],
         }
         st.success(ui.t("review_selection_ready"))
+    if "review_report_" + record["id"] in st.session_state:
+        st.button(ui.t("review_open_report"), on_click=_open_saved_report, args=(record["id"],))
     if history:
         with st.expander(ui.t("review_historical_groups")):
             ui.show([{"id": identifier, "review_status": ui.t("review_state_" + row["status"]),

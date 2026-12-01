@@ -164,7 +164,7 @@ def test_matched_n2n3_keeps_participants_independent_units():
         recording_changes(source + [source[0] | {"participant":"SC410"}], {("A",1),("A",2),("B",1)})
 
 
-def test_specialist_workspace_persists_group_review_and_selects_report(recording, monkeypatch):
+def test_specialist_workspace_persists_group_review_and_selects_report(recording, monkeypatch, caplog):
     registry, rec = recording
     monkeypatch.setenv("HYPNOTRUST_STUDIO_DATA", str(registry.root))
     app = AppTest.from_file(Path(__file__).resolve().parents[2] / "app" / "studio.py", default_timeout=60).run()
@@ -180,6 +180,13 @@ def test_specialist_workspace_persists_group_review_and_selects_report(recording
     assert [row["status"] for row in persisted.values()] == ["further"]
     assert next(iter(persisted.values()))["correction"] == "Check adjacent window"
     next(w for w in app.button if w.label == "Save this selection for the report").click().run()
-    app.sidebar.button(key="nav_report").click().run()
-    next(w for w in app.radio if w.label == "Report scope").set_value("review_selected_only").run()
+    next(w for w in app.button if w.label == "Open the saved selection in Report").click().run()
+    assert app.sidebar.selectbox(key="active_recording").value == rec["id"]
+    assert next(w for w in app.radio if w.label == "Report scope").value == "review_selected_only"
     assert not app.exception and len(app.get("download_button")) == 4
+    app.sidebar.button(key="nav_findings").click().run()
+    next(w for w in app.button if w.label == translate("en", "open_lab")).click().run()
+    assert app.session_state["studio_page"] == "lab"
+    assert app.number_input(key=f"lab_{rec['id']}_start").value == persisted[next(iter(persisted))]["snapshot"]["start"]
+    assert not app.exception and not app.error
+    assert "created with a default value" not in caplog.text

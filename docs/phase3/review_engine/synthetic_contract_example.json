@@ -1,0 +1,49 @@
+{
+  "recording_context": {
+    "schema": "ht-review-integration/1",
+    "recording": "synthetic-night-1",
+    "participant": "SIM-001",
+    "night": 1,
+    "recording_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "duration_s": 180.0,
+    "time_base": "elapsed_seconds",
+    "channels": [
+      {"index": 0, "label": "EEG Fpz-Cz", "kind": "EEG", "fs": 100.0, "unit": "uV"},
+      {"index": 1, "label": "Airflow", "kind": "Airflow", "fs": 10.0, "unit": "a.u."},
+      {"index": 2, "label": "Thoracic", "kind": "Thoracic", "fs": 10.0, "unit": "a.u."},
+      {"index": 3, "label": "SpO2", "kind": "SpO2", "fs": 1.0, "unit": "%"}
+    ],
+    "evidence_revisions": {"deviations": "synthetic-deviation-revision"}
+  },
+  "window_request": {
+    "recording": "synthetic-night-1",
+    "recording_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "start": 60.0,
+    "end": 75.0,
+    "channel_indices": [0],
+    "max_points": 500
+  },
+  "budget": {"kind": "minutes", "amount": 5, "scope": "recording"},
+  "respiratory_evidence": {
+    "schema": "ht-respiratory-evidence/1",
+    "recording": "synthetic-night-1",
+    "recording_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "time_base": "elapsed_seconds",
+    "alignment_verified": true,
+    "alignment_provenance": {"origin": "synthetic fixture", "offset_s": 0.0},
+    "available_channels": [1, 2, 3],
+    "reference_revision": "synthetic-resp-reference",
+    "expert_events": [{
+      "id": "synthetic-reference-1", "source": "expert_reference", "recording": "synthetic-night-1",
+      "start": 60.0, "end": 72.0, "event_label": "synthetic_reference_interval",
+      "uncertainty": null, "source_revision": "synthetic-resp-reference", "methods": {"origin": "fixture"},
+      "channel_indices": [1, 2, 3]
+    }],
+    "candidate_events": [{
+      "id": "synthetic-candidate-1", "source": "experimental_candidate", "recording": "synthetic-night-1",
+      "start": 59.0, "end": 71.0, "event_label": "synthetic_candidate_interval",
+      "uncertainty": 0.3, "source_revision": "synthetic-candidate-revision", "methods": {"origin": "fixture"},
+      "channel_indices": [1, 2]
+    }]
+  }
+}

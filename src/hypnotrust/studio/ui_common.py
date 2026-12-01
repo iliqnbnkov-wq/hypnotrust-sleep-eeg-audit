@@ -75,7 +75,7 @@ def picked_channels(ui: UI, channels: list[dict], key: str, defaults=(), limit=8
     if not by_id:
         return []
     choices = st.multiselect(ui.t("choose_channels"), list(by_id),
-                             default=[c for c in defaults if c in by_id],
+                             default=None if key in st.session_state else [c for c in defaults if c in by_id],
                              format_func=lambda i: channel_text(by_id[i]), key=key, max_selections=limit)
     return [by_id[i] for i in choices]
 
@@ -83,14 +83,18 @@ def picked_channels(ui: UI, channels: list[dict], key: str, defaults=(), limit=8
 def configure_window(ui: UI, duration: float, key: str, default=20.0) -> tuple[float, float]:
     max_span = min(duration, MAX_WINDOW_S)
     minimum = min(0.1, max_span)
-    for name, upper in [(key + "_start", max(0.0, duration - minimum)), (key + "_span", max_span)]:
-        if name in st.session_state and st.session_state[name] > upper:
-            st.session_state[name] = upper
+    last_start = max(0.0, duration - minimum)
+    start_key, span_key = key + "_start", key + "_span"
+    for name, lower, upper, initial in ((start_key, 0.0, last_start, 0.0),
+                                         (span_key, minimum, max_span, min(float(default), max_span))):
+        value = st.session_state.get(name)
+        if value is None:
+            st.session_state[name] = initial
+        elif value < lower or value > upper:
+            st.session_state[name] = min(max(value, lower), upper)
     a, b = st.columns(2)
-    start = a.number_input(ui.t("start"), 0.0, max(0.0, duration - minimum), 0.0,
-                           step=0.5, format="%.3f", key=key + "_start")
-    span = b.number_input(ui.t("window"), minimum, max_span, min(float(default), max_span),
-                          step=0.5, format="%.3f", key=key + "_span")
+    start = a.number_input(ui.t("start"), 0.0, last_start, step=0.5, format="%.3f", key=start_key)
+    span = b.number_input(ui.t("window"), minimum, max_span, step=0.5, format="%.3f", key=span_key)
     return start, min(span, duration - start)
 
 
