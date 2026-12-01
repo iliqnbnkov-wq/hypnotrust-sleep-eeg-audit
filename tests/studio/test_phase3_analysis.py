@@ -90,6 +90,7 @@ def test_evidence_keeps_all_sources_and_human_review_and_exports_pdf(tmp_path):
     assert [g["id"] for g in group_findings(data)] == [g["id"] for g in group_findings(list(reversed(data)))]
     assert combined[0]["evidence"][0]["review_status"] == "expert"
     assert combined[0]["evidence"][0]["analysis_config"] == {"window": 5}
+    assert combined[0]["evidence"][0]["reference"]["rule"] == "configured_threshold"
     assert "Measured" in explanation(combined[0]["evidence"][0], "en")
     assert "Измерена" in explanation(combined[0]["evidence"][0], "bg")
 

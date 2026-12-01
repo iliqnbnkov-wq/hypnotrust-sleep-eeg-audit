@@ -147,6 +147,13 @@ def findings(registry: Registry, recording: dict, analysis_ids: dict | None = No
             }
             if category == "stage_uncertainty":
                 reference["rule"] = "confidence_queue_reference"
+            elif reference["rule"] is None:
+                if detail.get("median") is not None:
+                    reference["rule"] = "eligible_window_median_and_mad"
+                elif detail.get("baseline") is not None:
+                    reference["rule"] = "window_variance_median"
+                else:
+                    reference["rule"] = "configured_threshold"
             priority = ("informational" if event["severity"] == "informational" else
                         "priority_high" if event["method"] in {"invalid", "flatline", "clipping"} else "review")
             result.append(event | {"participant": recording["participant"], "recording": recording["id"],
