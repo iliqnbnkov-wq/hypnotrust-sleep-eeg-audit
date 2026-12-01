@@ -1,0 +1,13 @@
+# Explainable review priority
+
+`ht-priority/1` is a deterministic research workload policy, with range 0–100. The parameters below were set in code before evaluating the development cohort. Each group has separate components, effective factors, and available evidence. Technical flags, statistical deviations, uncertainty, annotated observations and respiratory observations have separate review queues.
+
+- **Magnitude, weight 0.42.** For a detector statistic x with limit L > 0, the dimensionless excess is max(0, x − L) divided by max(0, x − L) + L. Signed robust z uses its absolute value. A flatline uses max(0, (L − x)/L), capped at one. A zero-threshold flag only uses a measured fraction on [0,1]. Group magnitude is the largest available normalized excess.
+- **Duration, weight 0.12.** Group span divided by 60 seconds, capped at one.
+- **Recurrence, weight 0.10.** Additional distinct evidence intervals divided by two, capped at one. Metrics on the same interval contribute one interval.
+- **Agreement, weight 0.10.** Cross-channel support is one for multiple comparable EEG channels, zero for one comparable EEG channel, and unavailable otherwise. This measures co-occurrence.
+- **Uncertainty, weight 0.26.** Mean of one minus confidence, normalized entropy, and one minus the prediction margin with weights .55, .30, and .15. Available terms are renormalized. A group uses its largest available epoch uncertainty.
+
+The group base score divides the weighted sum by the sum of weights for available components. It multiplies by 100 and applies the factors in the priority record. For deviations, overlapping technical flags multiply by .25 and unassessed quality by .60. Assessed quality without detected flags uses 1. Technical flags and review of model uncertainty have no quality penalty. Opposite signs of the same robust-z metric multiply by .80. A resolved group-level review multiplies by .25. Missing components are explicit and a base with no supported weight returns zero. Levels are high at 67 and above, medium from 34, and low otherwise. Sorting uses descending score followed by participant, recording, start, end, and stable ID.
+
+The score expresses a research review order. It estimates neither disease nor urgency. Cross-channel observations within a recording can share correlated noise and physiology. An available quality assessment establishes coverage and the detector's technical flags. Epoch comparison uses equal 30-second candidates with the same duration, uncertainty components only, and reference labels solely for matched error evaluation. It uses no audit labels to select the policy.

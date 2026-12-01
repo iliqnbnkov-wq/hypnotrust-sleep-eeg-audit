@@ -65,6 +65,17 @@ CREATE TABLE IF NOT EXISTS reviews (
     status TEXT NOT NULL, notes TEXT NOT NULL, created TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS event_reviews ON reviews(event, id DESC);
+CREATE TABLE IF NOT EXISTS review_groups (
+    id TEXT PRIMARY KEY, recording TEXT NOT NULL REFERENCES recordings(id) ON DELETE CASCADE,
+    snapshot TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS review_groups_recording ON review_groups(recording);
+CREATE TABLE IF NOT EXISTS group_reviews (
+    id INTEGER PRIMARY KEY,
+    source_group TEXT NOT NULL REFERENCES review_groups(id) ON DELETE CASCADE,
+    status TEXT NOT NULL, notes TEXT NOT NULL, correction TEXT NOT NULL, created TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS group_reviews_latest ON group_reviews(source_group,id DESC);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
@@ -415,12 +426,19 @@ class Registry:
             """, (recording, end, start, pending_only, limit))
             return [dict(row) | {"threshold": json.loads(row["threshold"])} for row in rows]
 
-    def events(self, analysis: str) -> list[dict]:
+    def events(self, analysis: str, event_ids: tuple[str, ...] | None = None) -> list[dict]:
+        if event_ids == ():
+            return []
+        constraint = ""
+        parameters = (analysis,)
+        if event_ids is not None:
+            constraint = " AND e.id IN (SELECT value FROM json_each(?))"
+            parameters = (analysis, _json(event_ids))
         with self.connect() as db:
             rows = db.execute(
                 "SELECT e.*, COALESCE(r.status, 'unreviewed') review_status, r.notes review_notes "
                 "FROM events e LEFT JOIN reviews r ON r.id=(SELECT MAX(id) FROM reviews WHERE event=e.id) "
-                "WHERE e.analysis=? ORDER BY e.start, e.channel, e.method", (analysis,)
+                "WHERE e.analysis=?" + constraint + " ORDER BY e.start, e.channel, e.method", parameters
             )
             return [dict(row) | {"threshold": json.loads(row["threshold"])} for row in rows]
 
