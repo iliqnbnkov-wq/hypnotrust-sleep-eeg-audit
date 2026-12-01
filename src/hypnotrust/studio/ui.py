@@ -143,7 +143,7 @@ def _sidebar(db: Registry, lang: str, records: list[dict], page: str) -> UI:
             elif current not in by_id:
                 st.session_state["active_recording"] = previous if previous in by_id else next(iter(by_id))
             selected = st.selectbox(ui.t("active_recording"), list(by_id), index=None,
-                                    format_func=lambda key: ui.label(by_id[key]), key="active_recording")
+                                    format_func=lambda key: ui.label(by_id[key], compact=True), key="active_recording")
             if selected:
                 st.session_state["studio_saved_active"] = selected
         else:

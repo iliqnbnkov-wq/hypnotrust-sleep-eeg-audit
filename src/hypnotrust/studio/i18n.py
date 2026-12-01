@@ -36,7 +36,7 @@ MESSAGES = {
     "activate_record": ("Set active", "Задай активен запис"),
     "none_found": ("No entries match these filters.", "Няма записи по тези филтри."),
     "create_first_participant": ("Register a participant to import a local recording.", "Регистрирай участник, за да импортираш локален запис."),
-    "theme_guide": ("Choose Light or Dark under Settings in the menu at the top right.", "Избери светла или тъмна тема от Settings в менюто горе вдясно."),
+    "theme_guide": ("Choose Light or Dark in the Theme group in the top-right menu.", "Избери Light или Dark в групата Theme от менюто горе вдясно."),
     "dataset_local": ("Local EDF", "Локален EDF"),
     "dataset_synthetic": ("Synthetic EDF", "Синтетичен EDF"),
     "dataset_sleep_edf": ("Sleep-EDF development", "Sleep-EDF развойна кохорта"),

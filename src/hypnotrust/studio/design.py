@@ -19,9 +19,9 @@ def plot_tokens() -> dict:
 
 
 def workspace_style() -> None:
-    st.markdown("""
+    css = """
 <style>
-:root { --ht-space: .65rem; --ht-radius: .4rem; }
+:root { --ht-radius: .4rem; --ht-ink: STUDIO_INK; }
 [data-testid="stAppViewContainer"] { font-family: Segoe UI, system-ui, sans-serif; }
 [data-testid="stMainBlockContainer"] { max-width: 1720px; padding: 2.4rem clamp(1.05rem,2.25vw,2.8rem) 2.2rem; }
 [data-testid="stMainBlockContainer"] h1 { font-size: clamp(1.75rem,2.2vw,2.35rem); line-height: 1.16; padding: .18rem 0 .28rem; letter-spacing: -.025em; }
@@ -31,7 +31,8 @@ def workspace_style() -> None:
 [data-testid="stSidebar"] [data-testid="stVerticalBlock"] { gap: .45rem; }
 [data-testid="stSidebar"] .st-key-studio_nav [data-testid="stVerticalBlock"] { gap: .1rem; }
 .st-key-studio_nav [data-testid="stButton"] button { justify-content: flex-start; text-align: left; min-height: 1.95rem; padding: .14rem .55rem; border-radius: var(--ht-radius); }
-.st-key-studio_nav [data-testid="stButton"] p { font-size: .91rem; line-height: 1.22; }
+.st-key-studio_nav [data-testid="stButton"] button > div { width: 100%; }
+.st-key-studio_nav [data-testid="stButton"] p { font-size: .91rem; line-height: 1.22; text-align: left; }
 .st-key-studio_nav [data-testid="stCaptionContainer"] { padding: .2rem .55rem 0; font-weight: 650; }
 .ht-brand { padding: .18rem 0 .5rem; border-bottom: 1px solid currentColor; line-height: 1.25; }
 .ht-brand strong { font-size: 1.35rem; letter-spacing: -.04em; }
@@ -42,8 +43,10 @@ def workspace_style() -> None:
 .st-key-lab_toolbar [data-testid="stVerticalBlock"] { gap: .45rem; }
 .st-key-lab_toolbar [data-testid="stButton"] button { padding: .21rem .48rem; min-height: 2.1rem; }
 [data-testid="stDataFrame"] { border-radius: var(--ht-radius); }
+[data-testid="stTabs"] button[role="tab"][aria-selected="true"] { color: var(--ht-ink); font-weight: 650; }
 @media (max-width: 900px) {
   [data-testid="stMainBlockContainer"] { padding-left: 1rem; padding-right: 1rem; }
 }
 </style>
-""", unsafe_allow_html=True)
+"""
+    st.markdown(css.replace("STUDIO_INK", plot_tokens()["ink"]), unsafe_allow_html=True)

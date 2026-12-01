@@ -8,7 +8,7 @@ It is a proof-of-concept **trust and audit workflow** for automatic sleep stagin
 
 ## Research Studio on Windows
 
-The Studio adds a local EDF/EDF+ registry, EEG plots and measurements, sleep staging, signal review, cohort analytics and bilingual exports.
+The Studio adds searchable participant and recording libraries, synchronized EEG and hypnogram review, sleep staging, cohort analytics and bilingual exports. Dataset Management registers the authorized Sleep-EDF development nights from local files or the official PhysioNet source.
 
 On a computer with Python 3.12, open PowerShell in this checkout and run:
 
@@ -16,9 +16,9 @@ On a computer with Python 3.12, open PowerShell in this checkout and run:
 .\run_studio.ps1 -Install
 ```
 
-The first launch provisions `.venv-studio` from `requirements-studio.txt`. Use `.\run_studio.ps1` for subsequent launches. Choose **Participants and Recordings** to import an authorized recording or load synthetic examples. The legacy dashboard continues to use `.\run_app.ps1`.
+The first launch provisions `.venv-studio` from `requirements-studio.txt`. Use `.\run_studio.ps1` for subsequent launches. Open **Dataset Management** for the approved development cohort or **Recording Library** for manual EDF imports and synthetic examples. The legacy dashboard continues to use `.\run_app.ps1`. A clean checkout launches with an empty registry.
 
-[English guide](docs/phase3/USER_GUIDE_EN.md) · [Ръководство на български](docs/phase3/USER_GUIDE_BG.md) · [Scientific methods](docs/phase3/SCIENTIFIC_METHODS.md) · [Verification](docs/phase3/IMPLEMENTATION_PROGRESS.md)
+[English guide](docs/phase3/USER_GUIDE_EN.md) · [Ръководство на български](docs/phase3/USER_GUIDE_BG.md) · [Dataset workflow](docs/phase3/DATASET_WORKFLOW.md) · [Scientific methods](docs/phase3/SCIENTIFIC_METHODS.md) · [Verification](docs/phase3/IMPLEMENTATION_PROGRESS.md)
 
 ## Core idea
 

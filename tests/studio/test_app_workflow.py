@@ -21,7 +21,7 @@ def test_research_studio_end_to_end_and_locale(tmp_path, monkeypatch):
         assert not app.error
 
     def go(page):
-        app.sidebar.radio(key="studio_page").set_value(page).run()
+        app.sidebar.button(key="nav_" + page).click().run()
         clean()
 
     def click(label):
@@ -44,6 +44,9 @@ def test_research_studio_end_to_end_and_locale(tmp_path, monkeypatch):
 
     go("lab")
     charts(5)
+    waveform = json.loads(app.get("plotly_chart")[0].proto.spec)
+    assert waveform["data"][0]["name"] == "Hypnogram"
+    assert waveform["layout"]["xaxis"]["matches"] == "x3"
     click("Save measurements to recording")
     go("sleep")
     charts(2)
@@ -67,9 +70,13 @@ def test_research_studio_end_to_end_and_locale(tmp_path, monkeypatch):
     click("Save review")
     assert registry.review_history(found["id"])[0]["status"] == "artifact"
     click("Open interval in EEG Laboratory")
-    assert app.sidebar.radio(key="studio_page").value == "lab"
+    assert app.session_state["studio_page"] == "lab"
     assert app.number_input(key=f"lab_{active}_start").value == found["start"]
     assert app.multiselect(key=f"lab_{active}_channels").value == [0]
+    focused = json.loads(app.get("plotly_chart")[0].proto.spec)["layout"]
+    assert any(marker["x0"] == found["start"] and marker["x1"] == found["end"] for marker in focused["shapes"])
+    click("Next epoch")
+    assert app.number_input(key=f"lab_{active}_start").value == found["start"] + 30
 
     go("deviations")
     click("Detect statistical deviations")
@@ -93,13 +100,20 @@ def test_research_studio_end_to_end_and_locale(tmp_path, monkeypatch):
     charts(3)
     go("report")
     assert len(app.get("download_button")) == 3
-    go("clinical")
+    go("breathing")
     charts(2)
+    go("biomarkers")
     app.selectbox(key="cognitive_second").set_value(1).run()
     clean()
-    charts(3)
+    charts(1)
     go("settings")
+    go("docs")
     assert any("Using HypnoTrust Research Studio" in row.value for row in app.markdown)
+    go("participants")
+    app.text_input(key="people_search").set_value("demo-a").run()
+    assert len(app.dataframe[0].value) == 1
+    go("datasets")
+    assert app.metric[3].value == "0"
     go("overview")
     assert app.metric[0].value == "2"
     assert app.metric[1].value == "2"
@@ -130,7 +144,7 @@ def test_upload_forms_can_submit_without_waiting_for_a_rerun(tmp_path, monkeypat
     person = registry.register("R1")
     rec = registry.import_recording(person, "synthetic.edf", synthetic_edf(), "synthetic")
     app = AppTest.from_file(APP).run()
-    app.sidebar.radio(key="studio_page").set_value("registry").run()
+    app.sidebar.button(key="nav_registry").click().run()
     assert app.sidebar.selectbox(key="active_recording").value == rec
     for label, message in [
         ("Import recording", "Choose an EDF recording to import."),

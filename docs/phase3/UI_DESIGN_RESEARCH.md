@@ -8,3 +8,8 @@
 | Luna | Sample lists and named commands define reproducible multi-record processing. Result tables are organized by command and output level. | Bind comparison and batch work to a named cohort. Report per-record status and expose actual counts, configuration and source versions. [Overview and workflows](https://zzz-luna.org/luna/) |
 
 The recording selector remains at the top of a compact, grouped sidebar. The workspace shows the recording ID, cohort and duration above its tools. Participant and recording tables carry the scan and review state and use sortable columns. Dense traces use a clear grid, small unobtrusive legends and distinct colors for raw, processed and event data. Text and chart palettes adapt to the selected light or dark theme. Bulgarian labels use the same layouts as English. These are original Studio layouts based on the workflow patterns above.
+
+The browser check covered fourteen pages at 1366×768 and 1920×1080 with a synthetic registry. Each main content container fit its viewport width. The final screenshots use synthetic data. The active spectrum or signal tab uses a theme-specific text color, and the recording selector keeps its label compact.
+
+- Overview in the original and updated layout. [Before](screenshots/before-overview-1366.jpg) · [After in light mode](screenshots/after-overview-1366.jpg)
+- EEG Laboratory in the original and updated layout. [Before](screenshots/before-lab-1920.jpg) · [After in dark mode](screenshots/after-lab-1920.jpg)

@@ -8,4 +8,4 @@
 - Relative spectral powers use an explicit bandwidth. Differences in calibration, montage, sampling, artefacts and preprocessing affect comparisons. Plot display reduction can miss short peaks. Shorten the window to inspect events in detail.
 - The default store is intended for a single local workspace. It uses filesystem permissions and does not implement application-level roles or encryption. Research notes, original EDF headers and downloaded files require local handling appropriate to their contents.
 - CAP and SHHS are planned profiles. Disease-specific detectors and clinical validation are outside this release. Native PDF export is unavailable. The HTML report opens in a browser and can be printed there.
-- The current feature checkout uses the original local repository's Git objects through alternates. Keep that Git object store available for Git history and checkouts. Studio runtime imports use the files present in the feature folder.
+- This local feature checkout uses the original local repository's Git objects through alternates. A normal GitHub clone uses its own object store. Studio runtime imports use the files present in the checkout.

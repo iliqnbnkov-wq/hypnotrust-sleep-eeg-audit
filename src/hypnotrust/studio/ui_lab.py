@@ -217,6 +217,7 @@ def _review_queue(ui: UI, rec: dict, start: float, end: float):
         st.caption(ui.t("timeline_limit", visible=len(events), total="≥150"))
     if chosen:
         event = by_id[chosen]
+        st.caption(ui.t(event["method"]))
         channel = event["channel"] if event["channel"] >= 0 else None
         st.button(ui.t("open_lab"), on_click=jump_to_lab, args=(rec, event["start"], event["end"], channel),
                   width="stretch", key="lab_jump_event")

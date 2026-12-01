@@ -83,3 +83,17 @@ with TemporaryDirectory(prefix="studio-dev-") as target:
 ```
 
 These windows describe one recording and use Studio's documented spectral method. They are distinct from the historical E1 results.
+
+## HT-P3-002 verification on Windows
+
+The original demonstration store held three synthetic participants and three synthetic recordings. Two came from the built-in generator and one from the prior browser import test. The durable Studio registry did not yet exist. There was no participant cap. The first verified development import created nine participants, ten PSG recordings and ten matching annotation revisions from the MNE cache and PhysioNet.
+
+The browser exercised all fourteen pages at 1366×768 and 1920×1080 without horizontal overflow in the main content or a rendered application exception. The screenshot pairs were captured in a separate synthetic store. At the detail rendering size of 1920×1080 the browser temporarily reserves part of its viewport, and its JPEG export for both laboratory images is 1920×1061. See the [design references and screenshots](UI_DESIGN_RESEARCH.md).
+
+```powershell
+python -B -m pytest -q -rs -p no:cacheprovider tests/studio tests/test_temporal.py tests/test_validation.py tests/test_uncertainty.py tests/test_edf_evaluation.py
+```
+
+Exit 0. The suite reported `118 passed, 4 warnings, 10 subtests passed in 10.28s`. The warnings are the existing scikit-learn class-order warnings in the legacy EDF evaluation tests. Coverage includes synchronized axes, exact flagged intervals, cohort identities and paired nights, idempotent imports and batch quality runs, checksum failures and resumed HTTP transfers in a simulated partial-response test.
+
+The commands for current cohort counts, authorized data retrieval and missing-file recovery are in the [dataset workflow](DATASET_WORKFLOW.md).

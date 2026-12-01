@@ -29,10 +29,10 @@ class UI:
     def t(self, key: str, **values) -> str:
         return translate(self.language, key, **values)
 
-    def label(self, rec: dict) -> str:
+    def label(self, rec: dict, *, compact: bool = False) -> str:
         detail = f"{self.t('night')} {rec['night']}" if rec.get("night") else rec["id"][:8]
         base = f"{rec['participant']} · {detail}"
-        if rec["dataset"] == "synthetic":
+        if rec["dataset"] == "synthetic" and not compact:
             return f"{base} · {self.t('synthetic_data')}"
         return base
 
