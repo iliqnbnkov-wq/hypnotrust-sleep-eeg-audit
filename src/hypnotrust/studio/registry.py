@@ -16,6 +16,7 @@ from uuid import uuid4
 
 from .datasets import check_identifier, check_scope, check_upload, validate_mapping
 from .signal_io import companion_epochs, inspect_edf
+from .sleep_edf import COHORT, NIGHTS_BY_KEY, Night
 
 MAX_UPLOAD = 512 * 1024 * 1024
 MAX_ANNOTATIONS = 8 * 1024 * 1024
@@ -31,6 +32,11 @@ CREATE TABLE IF NOT EXISTS recordings (
     dataset TEXT NOT NULL, digest TEXT NOT NULL UNIQUE,
     duration REAL NOT NULL, channels TEXT NOT NULL,
     notes TEXT NOT NULL, created TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS development_sources (
+    recording TEXT PRIMARY KEY REFERENCES recordings(id) ON DELETE CASCADE,
+    source_key TEXT NOT NULL UNIQUE,
+    night INTEGER NOT NULL CHECK(night IN (1, 2))
 );
 CREATE TABLE IF NOT EXISTS analyses (
     id TEXT PRIMARY KEY,
@@ -151,49 +157,92 @@ class Registry:
                 temp.unlink(missing_ok=True)
 
     def import_recording(self, participant: str, name: str, source: BinaryIO,
-                         dataset: str, notes: str = "") -> str:
+                         dataset: str, notes: str = "", *, night: Night | None = None) -> str:
         check_upload(name, dataset, participant)
         check_scope(notes)
+        if night and (NIGHTS_BY_KEY.get(night.key) != night or dataset != "sleep_edf"
+                      or participant != night.participant or name != night.psg.name):
+            raise ValueError("outside_development")
         identifier = uuid4().hex
         target = self._raw_path(identifier)
         mapping = self.setting(f"mapping:{dataset}", {})
         moved = False
         try:
             with self._staged_edf(source, MAX_UPLOAD) as (temp, digest):
+                if night and digest != night.psg.digest:
+                    raise ValueError("checksum_mismatch")
                 duration, channels = inspect_edf(temp, mapping)
                 with self.connect() as db:
                     db.execute("BEGIN IMMEDIATE")
-                    if not db.execute("SELECT 1 FROM participants WHERE id=?", (participant,)).fetchone():
-                        raise ValueError("unknown_participant")
-                    if db.execute("SELECT 1 FROM recordings WHERE digest=?", (digest,)).fetchone():
+                    if night:
+                        matched = db.execute(
+                            "SELECT recording FROM development_sources WHERE source_key=?", (night.key,)
+                        ).fetchone()
+                        if matched:
+                            self.raw_path(matched["recording"])
+                            return matched["recording"]
+                    duplicate = db.execute(
+                        "SELECT id,participant,dataset FROM recordings WHERE digest=?", (digest,)
+                    ).fetchone()
+                    if duplicate:
+                        if night:
+                            raise ValueError("existing_unclassified")
                         raise ValueError("duplicate_recording")
+                    person = db.execute("SELECT cohort FROM participants WHERE id=?", (participant,)).fetchone()
+                    if night and person is None:
+                        db.execute("INSERT INTO participants VALUES (?, ?, ?, ?)", (participant, COHORT, "", now()))
+                    elif night and person["cohort"] != COHORT:
+                        raise ValueError("cohort_conflict")
+                    elif person is None:
+                        raise ValueError("unknown_participant")
                     os.replace(temp, target)
                     moved = True
                     db.execute("INSERT INTO recordings VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
                                (identifier, participant, dataset, digest, duration,
                                 _json(channels), notes.strip(), now()))
+                    if night:
+                        db.execute("INSERT INTO development_sources VALUES (?, ?, ?)",
+                                   (identifier, night.key, night.night))
             return identifier
         except BaseException:
             if moved:
                 target.unlink(missing_ok=True)
             raise
 
-    def attach_annotations(self, recording: str, name: str, source: BinaryIO, *, confirmed=False) -> str:
+    def attach_annotations(self, recording: str, name: str, source: BinaryIO, *, confirmed=False,
+                           night: Night | None = None) -> str:
         if not confirmed:
             raise ValueError("confirm_annotation")
         with self.connect() as db:
-            rec = db.execute("SELECT dataset,participant FROM recordings WHERE id=?", (recording,)).fetchone()
+            rec = db.execute(
+                "SELECT dataset,participant,source_key FROM recordings r LEFT JOIN development_sources s "
+                "ON s.recording=r.id WHERE r.id=?", (recording,)
+            ).fetchone()
         if rec is None:
             raise ValueError("unknown_recording")
         check_upload(name, rec["dataset"], rec["participant"], annotations=True)
+        if night and (NIGHTS_BY_KEY.get(night.key) != night or night.key != rec["source_key"]
+                      or name != night.hypnogram.name):
+            raise ValueError("outside_development")
         path = self.raw_path(recording)
         with self._staged_edf(source, MAX_ANNOTATIONS) as (temp, digest):
+            if night and digest != night.hypnogram.digest:
+                raise ValueError("checksum_mismatch")
             epochs = companion_epochs(path, temp)
         identifier = uuid4().hex
         with self.connect() as db:
             db.execute("BEGIN IMMEDIATE")
             if not db.execute("SELECT 1 FROM recordings WHERE id=?", (recording,)).fetchone():
                 raise ValueError("unknown_recording")
+            if night:
+                current = db.execute(
+                    "SELECT id,digest FROM annotations WHERE recording=? ORDER BY created DESC,id LIMIT 1",
+                    (recording,),
+                ).fetchone()
+                if current:
+                    if current["digest"] == digest:
+                        return current["id"]
+                    raise ValueError("annotation_conflict")
             if db.execute("SELECT 1 FROM annotations WHERE recording=? AND digest=?",
                           (recording, digest)).fetchone():
                 raise ValueError("duplicate_annotations")
@@ -207,10 +256,18 @@ class Registry:
                              (recording,)).fetchone()
             return (dict(row) | {"epochs": json.loads(row["epochs"])}) if row else None
 
+    def annotation_digests(self) -> dict[str, str]:
+        with self.connect() as db:
+            return {row["recording"]: row["digest"] for row in db.execute(
+                "SELECT recording,digest FROM (SELECT recording,digest,ROW_NUMBER() OVER "
+                "(PARTITION BY recording ORDER BY created DESC,id) AS position FROM annotations) WHERE position=1"
+            )}
+
     def recordings(self) -> list[dict]:
         with self.connect() as db:
             rows = db.execute(
-                "SELECT r.*, p.cohort FROM recordings r JOIN participants p ON p.id=r.participant "
+                "SELECT r.*, p.cohort, s.source_key, s.night FROM recordings r "
+                "JOIN participants p ON p.id=r.participant LEFT JOIN development_sources s ON s.recording=r.id "
                 "ORDER BY r.created DESC"
             )
             return [dict(row) | {"channels": json.loads(row["channels"])} for row in rows]
@@ -268,15 +325,56 @@ class Registry:
             rows = db.execute(query + " ORDER BY created DESC, id LIMIT ?", (*params, limit))
             return [dict(row) | {k: json.loads(row[k]) for k in ("settings", "result")} for row in rows]
 
-    def latest(self, recording: str) -> dict[str, dict]:
+    def latest(self, recording: str, kind: str | None = None) -> dict[str, dict]:
         with self.connect() as db:
             rows = db.execute(
                 "SELECT * FROM analyses WHERE id IN ("
                 "SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY kind ORDER BY created DESC,id) AS pos "
-                "FROM analyses WHERE recording=? AND status='complete') WHERE pos=1)",
-                (recording,),
+                "FROM analyses WHERE recording=? AND status='complete' AND (? IS NULL OR kind=?)) WHERE pos=1)",
+                (recording, kind, kind),
             )
             return {row["kind"]: dict(row) | {k: json.loads(row[k]) for k in ("settings", "result")} for row in rows}
+
+    def progress(self) -> dict[str, dict]:
+        """Return small status summaries without decoding per-window result JSON."""
+        with self.connect() as db:
+            rows = db.execute("""
+                WITH recent AS (
+                    SELECT id, recording, kind, status,
+                        ROW_NUMBER() OVER(PARTITION BY recording,kind ORDER BY created DESC,id) AS position
+                    FROM analyses
+                )
+                SELECT a.recording,a.kind,a.status,
+                    SUM(CASE WHEN e.id IS NOT NULL AND COALESCE(r.status,'unreviewed')
+                        IN ('unreviewed','expert') THEN 1 ELSE 0 END) AS pending
+                FROM recent a LEFT JOIN events e ON e.analysis=a.id
+                LEFT JOIN reviews r ON r.id=(SELECT MAX(id) FROM reviews WHERE event=e.id)
+                WHERE a.position=1 GROUP BY a.recording,a.kind
+            """)
+            result = {}
+            for row in rows:
+                status = result.setdefault(row["recording"], {"kinds": {}, "pending": 0})
+                status["kinds"][row["kind"]] = row["status"]
+                status["pending"] += row["pending"]
+            return result
+
+    def window_events(self, recording: str, start: float, end: float,
+                      *, pending_only: bool = False, limit: int = 150) -> list[dict]:
+        with self.connect() as db:
+            rows = db.execute("""
+                WITH recent AS (
+                    SELECT id,kind,ROW_NUMBER() OVER(PARTITION BY kind ORDER BY created DESC,id) AS position
+                    FROM analyses WHERE recording=? AND status='complete'
+                        AND kind IN ('quality','deviations','staging')
+                )
+                SELECT e.*,a.kind,COALESCE(r.status,'unreviewed') review_status,r.notes review_notes
+                FROM recent a JOIN events e ON e.analysis=a.id
+                LEFT JOIN reviews r ON r.id=(SELECT MAX(id) FROM reviews WHERE event=e.id)
+                WHERE a.position=1 AND e.start < ? AND e.end > ?
+                    AND (?=0 OR COALESCE(r.status,'unreviewed') IN ('unreviewed','expert'))
+                ORDER BY e.start,e.channel,e.method,e.id LIMIT ?
+            """, (recording, end, start, pending_only, limit))
+            return [dict(row) | {"threshold": json.loads(row["threshold"])} for row in rows]
 
     def events(self, analysis: str) -> list[dict]:
         with self.connect() as db:

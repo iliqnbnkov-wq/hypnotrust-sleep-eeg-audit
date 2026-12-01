@@ -61,10 +61,13 @@ def build_report(registry, recording: dict, annotated: dict | None = None) -> di
         missing.append("sleep")
     if uncertainty is None:
         missing.append("uncertainty")
+    provenance = {k: recording[k] for k in ("id", "participant", "cohort", "dataset", "duration",
+                                               "channels", "digest", "created")}
+    if recording.get("source_key"):
+        provenance.update(source_key=recording["source_key"], night=recording["night"])
     return {
         "schema": SCHEMA_VERSION,
-        "recording": {k: recording[k] for k in ("id", "participant", "cohort", "dataset", "duration",
-                                                  "channels", "digest", "created")},
+        "recording": provenance,
         "stages": summaries, "uncertainty": uncertainty, "analyses": evidence,
         "findings": sorted(findings, key=lambda row: (row["start"], row["channel"], row["method"])),
         "missing": missing,
@@ -135,6 +138,7 @@ def html_report(report: dict, language: str) -> bytes:
             (t("participant"), rec["participant"]), (t("recording"), rec["id"]),
             (t("dataset"), rec["dataset"]), (t("duration"), rec["duration"]),
             (t("digest"), rec["digest"]), (t("created"), rec["created"]),
+            *(((t("night"), rec["night"]), (t("provenance"), rec["source_key"])) if "source_key" in rec else ()),
         ]),
         f"<p>{shown(t('synthetic_warning' if rec['dataset'] == 'synthetic' else 'research_data'))}</p>",
         f"<h2>{shown(t('channels'))}</h2>",
