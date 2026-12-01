@@ -41,9 +41,6 @@ jobs:
       PYTHONIOENCODING: utf-8
       PYTHONDONTWRITEBYTECODE: "1"
       MPLBACKEND: Agg
-      HYPNOTRUST_STUDIO_DATA: ${{ runner.temp }}/hypnotrust-studio
-      MPLCONFIGDIR: ${{ runner.temp }}/matplotlib
-      _MNE_FAKE_HOME_DIR: ${{ runner.temp }}
     steps:
       - uses: actions/checkout@v7
         with:
@@ -58,6 +55,8 @@ jobs:
           python -m pip install -r requirements-studio.txt pytest==9.2.0
           python -m pip check
           python -c 'import os; print(f"PYTHONPATH=.{os.pathsep}src")' >> "$GITHUB_ENV"
+          printf 'HYPNOTRUST_STUDIO_DATA=%s/hypnotrust-studio\nMPLCONFIGDIR=%s/matplotlib\n_MNE_FAKE_HOME_DIR=%s\n' \
+            "$RUNNER_TEMP" "$RUNNER_TEMP" "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Check Python syntax
         run: python -m compileall -q src/hypnotrust/studio app/studio.py tests/studio
       - name: Test ingestion, full-record equivalence and resume, findings, reporting and protected scope
