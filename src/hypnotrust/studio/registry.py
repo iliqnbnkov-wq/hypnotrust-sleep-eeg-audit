@@ -347,10 +347,14 @@ class Registry:
             rows = db.execute(query + " ORDER BY created DESC, id LIMIT ?", (*params, limit))
             return [dict(row) | {k: json.loads(row[k]) for k in ("settings", "result")} for row in rows]
 
-    def latest(self, recording: str, kind: str | None = None) -> dict[str, dict]:
+    def latest(self, recording: str, kind: str | None = None, *, report_projection: bool = False) -> dict[str, dict]:
+        fields = ("id,recording,kind,status,settings,created,CASE kind "
+                  "WHEN 'quality' THEN json_remove(result,'$.features') "
+                  "WHEN 'staging' THEN json_remove(result,'$.probabilities','$.variants') ELSE result END AS result"
+                  if report_projection else "*")
         with self.connect() as db:
             rows = db.execute(
-                "SELECT * FROM analyses WHERE id IN ("
+                "SELECT " + fields + " FROM analyses WHERE id IN ("
                 "SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY kind ORDER BY created DESC,id) AS pos "
                 "FROM analyses WHERE recording=? AND status='complete' AND (? IS NULL OR kind=?)) WHERE pos=1)",
                 (recording, kind, kind),

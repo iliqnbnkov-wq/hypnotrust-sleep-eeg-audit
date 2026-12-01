@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from dataclasses import asdict
 import json
 
 from .cohort_analysis import QualityMask
@@ -58,6 +59,15 @@ def _epochs(registry, revision):
     return {entry["start"]: entry for entry in json.loads(row[0])} if row and row[0] else {}
 
 
+def _interval_quality(mask: QualityMask, index: int, start: float, end: float) -> str:
+    state = mask.status(index, start, end)
+    if state == "unassessed" and mask.coverage:
+        left, right = max(start, mask.coverage["start"]), min(end, mask.coverage["end"])
+        if left < right and mask.status(index, left, right) == "flagged":
+            return "flagged"
+    return state
+
+
 def build_groups(registry: Registry, recording: dict, policy: GroupPolicy = GroupPolicy(),
                  revisions: dict[str, str] | None = None, *, detailed: bool = False) -> list[dict]:
     check_review_recording(recording)
@@ -75,7 +85,7 @@ def build_groups(registry: Registry, recording: dict, policy: GroupPolicy = Grou
     mask = quality_context(registry, revisions.get("quality"))
     for group in groups:
         channels = [i for i in group["channel_indices"] if i >= 0]
-        states = {mask.status(index, group["start"], group["end"]) for index in channels or eeg}
+        states = {_interval_quality(mask, index, group["start"], group["end"]) for index in channels or eeg}
         quality = "flagged" if "flagged" in states else "clear" if states == {"clear"} else "unassessed"
         group.update(quality=quality, quality_revision=revisions.get("quality"),
                      eeg_comparable=bool(channels) and all(i in eeg for i in channels))
@@ -158,7 +168,15 @@ def review_mapping(groups: list[dict], history: dict[str, dict]) -> dict[str, li
 
 
 def ranked_groups(groups: list[dict], history: dict[str, dict], policy: PriorityPolicy = PriorityPolicy()) -> list[dict]:
-    return sorted((prioritize_group(g | {"review_status": history.get(g["id"], {}).get("status", "unreviewed"),
-                                          "human_review": {k: v for k, v in history.get(g["id"], {}).items()
-                                                           if k != "snapshot"} or None}, policy)
-                   for g in groups), key=ranking_key)
+    definition = asdict(policy)
+    ranked = []
+    for group in groups:
+        review = history.get(group["id"], {})
+        if (not review and group.get("review_status") == "unreviewed"
+                and group.get("priority", {}).get("policy") == definition):
+            ranked.append(group)
+            continue
+        human = {k: v for k, v in review.items() if k != "snapshot"} or None
+        ranked.append(prioritize_group(group | {"review_status": review.get("status", "unreviewed"),
+                                                "human_review": human}, policy))
+    return sorted(ranked, key=ranking_key)

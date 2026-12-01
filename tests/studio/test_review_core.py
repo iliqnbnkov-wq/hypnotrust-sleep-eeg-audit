@@ -3,12 +3,13 @@ from itertools import permutations
 
 import pytest
 
+from hypnotrust.studio.cohort_analysis import QualityMask
 from hypnotrust.studio.registry import Registry
 from hypnotrust.studio.review_budget import ReviewBudget, duration_and_epochs, interval_union, select_budget
 from hypnotrust.studio.review_engine import GroupPolicy, consolidate
 from hypnotrust.studio.review_priority import PriorityPolicy, detector_magnitude, epoch_priority, prioritize_group, ranking_key
 from hypnotrust.studio.review_store import (
-    build_groups, check_review_recording, evidence_detail, group_history, ranked_groups, review_mapping,
+    _interval_quality, build_groups, check_review_recording, evidence_detail, group_history, ranked_groups, review_mapping,
     save_group_review, saved_group_reviews,
 )
 from hypnotrust.studio.signal_io import synthetic_edf
@@ -139,3 +140,11 @@ def test_review_scope_and_large_synthetic_collection():
     groups = consolidate(entries, GroupPolicy(gap_s=0))
     assert sum(len(g["evidence_ids"]) for g in groups) == 50_865
     assert len({g["id"] for g in groups}) == len(groups)
+
+
+def test_quality_at_the_boundary_preserves_a_known_flag():
+    mask = QualityMask({"start": 10, "end": 60, "channels": [1]},
+                       [{"channel": 1, "start": 10, "end": 13}])
+    assert _interval_quality(mask, 1, 0, 15) == "flagged"
+    assert _interval_quality(mask, 1, 55, 65) == "unassessed"
+    assert _interval_quality(mask, 1, 14, 50) == "clear"

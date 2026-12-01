@@ -548,6 +548,11 @@ MESSAGES = {
 }
 
 
+from .review_text import MESSAGES as REVIEW_MESSAGES
+
+MESSAGES.update(REVIEW_MESSAGES)
+
+
 def translate(language: str, key: str, **values) -> str:
     strings = MESSAGES.get(key)
     return strings[language == "bg"].format(**values) if strings else key

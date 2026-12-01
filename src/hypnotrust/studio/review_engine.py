@@ -32,6 +32,8 @@ class GroupPolicy:
                 or not math.isfinite(self.max_duration_s)
                 or not 0 <= self.gap_s <= self.max_duration_s or self.max_duration_s <= 0):
             raise ValueError("review_invalid_policy")
+        object.__setattr__(self, "gap_s", float(self.gap_s))
+        object.__setattr__(self, "max_duration_s", float(self.max_duration_s))
 
 
 def _stage(row: dict) -> str:

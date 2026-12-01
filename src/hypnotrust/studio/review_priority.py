@@ -28,6 +28,7 @@ class PriorityPolicy:
                 or any(not 0 <= x <= 1 for x in (self.flagged_deviation, self.unverified_deviation,
                                                  self.disagreement, self.reviewed))):
             raise ValueError("review_invalid_priority")
+        object.__setattr__(self, "weights", tuple(self.weights))
 
 
 def _number(value) -> bool:

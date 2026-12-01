@@ -12,9 +12,11 @@ import json
 from statistics import mean
 
 from .datasets import CHANNEL_KINDS
-from .findings import explanation, findings as collect_findings
+from .findings import REVIEW_KINDS, explanation, findings as collect_findings
 from .i18n import translate
 from .report_figures import hypnogram, png, wave
+from .review_capabilities import assess_capabilities
+from .review_report import evidence_explanation, report_review, review_summary_fields
 from .signal_io import open_edf, read_window
 from .sleep import stage_summary
 from .spectral import display_indices
@@ -62,10 +64,10 @@ def _coverage(analysis: dict, recording: dict) -> dict:
             "by_method_seconds": methods}
 
 
-def _selected_evidence(registry, recording, findings) -> tuple[list[dict], str | None]:
+def _selected_evidence(registry, recording, findings, order) -> tuple[list[dict], str | None]:
     candidates = sorted(findings, key=lambda row: (
-        {"priority_high": 0, "review": 1, "informational": 2}[row["priority"]],
-        row["review_status"] not in {"unreviewed", "expert"}, -abs(row["score"] or 0), row["id"]))
+        order.get(row.get("review_group"), len(order)),
+        row["review_status"] not in {"unreviewed", "expert"}, row["start"], row["id"]))
     selected, categories = [], set()
     for row in candidates:
         if row["category"] not in categories:
@@ -103,9 +105,15 @@ def _selected_evidence(registry, recording, findings) -> tuple[list[dict], str |
     return selected, "report_signal_evidence_unavailable" if unavailable else None
 
 
-def build_report(registry, recording: dict, annotated: dict | None = None) -> dict:
-    analysis = registry.latest(recording["id"])
-    findings = collect_findings(registry, recording, {kind: item["id"] for kind, item in analysis.items()})
+def build_report(registry, recording: dict, annotated: dict | None = None, *, review_selection: dict | None = None) -> dict:
+    analysis = registry.latest(recording["id"], report_projection=True)
+    revisions = {kind: item["id"] for kind, item in analysis.items() if kind in REVIEW_KINDS}
+    review = report_review(registry, recording, revisions, review_selection)
+    group_for_entry = {identifier: g["id"] for g in review["groups"] for identifier in g["evidence_ids"]}
+    selected_ids = tuple(group_for_entry) if review_selection is not None else None
+    findings = collect_findings(registry, recording, revisions, event_ids=selected_ids)
+    for row in findings:
+        row["review_group"] = group_for_entry.get(row["id"])
     staging = analysis.get("staging")
     predictions = staging["result"] if staging else None
     summaries = {}
@@ -136,7 +144,8 @@ def build_report(registry, recording: dict, annotated: dict | None = None) -> di
         missing.append("sleep")
     if uncertainty is None:
         missing.append("uncertainty")
-    selected, waveform_issue = _selected_evidence(registry, recording, findings)
+    order = {row["id"]: i for i, row in enumerate(review["groups"])}
+    selected, waveform_issue = _selected_evidence(registry, recording, findings, order)
     if waveform_issue:
         missing.append(waveform_issue)
     provenance = {k: recording[k] for k in ("id", "participant", "cohort", "dataset", "duration",
@@ -148,6 +157,8 @@ def build_report(registry, recording: dict, annotated: dict | None = None) -> di
         "recording": provenance,
         "stages": summaries, "uncertainty": uncertainty, "analyses": evidence,
         "coverage": _coverage(analysis, recording),
+        "capabilities": assess_capabilities(registry, recording, revisions=revisions),
+        "review": review,
         "findings": findings, "finding_counts": dict(sorted(Counter(row["category"] for row in findings).items())),
         "selected_evidence": selected,
         "unavailable_channels": [kind for kind in CHANNEL_KINDS if kind != "Other" and
@@ -157,9 +168,11 @@ def build_report(registry, recording: dict, annotated: dict | None = None) -> di
 
 
 def json_report(report: dict, language: str) -> bytes:
+    groups = {g["id"]: g for g in report["review"]["groups"]}
     return json.dumps(report | {
         "language": language,
-        "findings": [row | {"explanation": explanation(row, language)} for row in report["findings"]],
+        "findings": [row | {"explanation": evidence_explanation(row, groups, language) or explanation(row, language)}
+                     for row in report["findings"]],
         "limitations": translate(language, "report_limits"),
         "review_actions": [translate(language, "inspect_flags"), translate(language, "finish_missing")],
     }, indent=2, ensure_ascii=False, allow_nan=False).encode("utf-8")
@@ -174,15 +187,41 @@ def _safe_csv_cell(value):
 
 
 def findings_csv(report: dict, language: str) -> bytes:
+    def t(key):
+        return translate(language, key)
+
     stream = StringIO()
     writer = csv.writer(stream)
-    writer.writerow([translate(language, k) for k in EVENT_FIELDS])
+    summary = review_summary_fields(report, language) | {
+        "duration": report["recording"]["duration"], "analyzed_duration": report["coverage"]["analyzed_seconds"],
+        "review_capabilities": {t("capability_" + key): {"status": t("capability_status_" + value["status"]),
+                                "reasons": [t(reason) for reason in value["reasons"]]}
+                                for key, value in report["capabilities"]["checks"].items()},
+        "review_method_configuration": {key: report["review"][key]
+                                       for key in ("grouping", "prioritization", "source_revisions", "filters")},
+        "missing_information": ", ".join(t(reason) for reason in report["missing"]),
+        "scientific_limits": t("report_limits"),
+    }
+    group_fields = ("review_group", "review_rank", "review_group_decision", "review_group_notes", "review_correction")
+    fields = ("review_row_type", *EVENT_FIELDS, *group_fields, *summary)
+    writer.writerow([t(k) for k in fields])
+    header = summary | {"review_row_type": t("review_summary_row"), "recording": report["recording"]["id"],
+                        "participant": report["recording"]["participant"]}
+    writer.writerow([_safe_csv_cell(header.get(k)) for k in fields])
+    groups = {g["id"]: g for g in report["review"]["groups"]}
     for event in report["findings"]:
         row = dict(event)
         for key in ("source", "method", "category", "priority", "review_status"):
-            row[key] = translate(language, event[key])
-        row["explanation"] = explanation(event, language)
-        writer.writerow([_safe_csv_cell(row.get(k)) for k in EVENT_FIELDS])
+            row[key] = t(event[key])
+        row["review_row_type"] = t("review_evidence_row")
+        group = groups.get(event.get("review_group"))
+        row["explanation"] = evidence_explanation(event, groups, language) or explanation(event, language)
+        if group:
+            human = group["human_review"] or {}
+            row.update(review_rank=group["priority"]["value"], review_group_notes=human.get("notes"),
+                       review_group_decision=t("review_state_" + group["review_status"]),
+                       review_correction=human.get("correction"))
+        writer.writerow([_safe_csv_cell(row.get(k)) for k in fields])
     return stream.getvalue().encode("utf-8-sig")
 
 
@@ -244,6 +283,26 @@ def html_report(report: dict, language: str) -> bytes:
         f"{shown(', '.join(t(v) for v in report['unavailable_channels']) or '—')}</p>",
         table(("kind", "analyzed_seconds"), [(t(k), v) for k, v in report["coverage"]["by_method_seconds"].items()]),
     ]
+    review = report["review"]
+    groups = {g["id"]: g for g in review["groups"]}
+    body.append(f"<h2>{shown(t('review_report_scope'))}</h2>")
+    body.append(table(("features", "value"), [(t(k), v) for k, v in review_summary_fields(report, language).items()]))
+    if review["scope"] == "review_selected_only":
+        body.append(f"<p>{shown(t('review_scope_selected_note'))}</p>")
+    body.append(f"<h2>{shown(t('review_capabilities'))}</h2>" +
+                table(("kind", "status", "review_reasons"),
+                      [(t("capability_" + key), t("capability_status_" + item["status"]),
+                        ", ".join(t(reason) for reason in item["reasons"]))
+                       for key, item in report["capabilities"]["checks"].items()]))
+    if groups:
+        body.append("<details><summary>" + shown(t("review_selected_groups")) + "</summary>" +
+                    table(("id", "start", "end", "review_lane", "review_rank", "review_group_decision", "review_group_notes",
+                           "review_correction"),
+                          [(g["id"], g["start"], g["end"], t("review_lane_" + g["lane"]), g["priority"]["value"],
+                            t("review_state_" + g["review_status"]), (g["human_review"] or {}).get("notes"),
+                            (g["human_review"] or {}).get("correction")) for g in groups.values()]) + "</details>")
+    body.append(f"<details><summary>{shown(t('review_method_configuration'))}</summary>"
+                f"<pre>{shown({key: review[key] for key in ('grouping','prioritization','source_revisions','filters')})}</pre></details>")
     for kind, evidence in report["analyses"].items():
         body.append(f"<h2>{shown(t(kind))}</h2>")
         if kind == "spectral":
@@ -288,7 +347,8 @@ def html_report(report: dict, language: str) -> bytes:
     if report["findings"]:
         body.append(table(("category", "count"), [(t(k), v) for k, v in report["finding_counts"].items()]))
         for item in report["selected_evidence"]:
-            body.append(f"<h3>{shown(t(item['category']))}</h3><p>{shown(explanation(item, language))}</p>")
+            text = evidence_explanation(item, groups, language) or explanation(item, language)
+            body.append(f"<h3>{shown(t(item['category']))}</h3><p>{shown(text)}</p>")
             if item.get("trace"):
                 body.append(offline_plot(t("localized_evidence"), lambda axis: wave(axis, item, t("elapsed"))))
         body.append(f"<details><summary>{shown(t('findings'))} ({len(report['findings'])})</summary>" +

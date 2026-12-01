@@ -1,0 +1,79 @@
+"""Report selection, provenance and common scientific values for all formats."""
+
+from __future__ import annotations
+
+from dataclasses import asdict
+
+from .i18n import translate
+from .review_budget import ReviewBudget, duration_and_epochs, interval_union
+from .review_engine import GroupPolicy
+from .review_explanation import describe_evidence
+from .review_priority import PriorityPolicy
+from .review_store import build_groups, ranked_groups, saved_group_reviews
+
+
+def report_review(registry, recording, revisions: dict[str, str], selection: dict | None = None) -> dict:
+    grouping, priority = GroupPolicy(), PriorityPolicy()
+    if selection is not None:
+        if (selection.get("schema") != "ht-review-selection/1" or selection["recording"] != recording["id"]
+                or selection["revisions"] != revisions):
+            raise ValueError("review_selection_stale")
+        grouping = GroupPolicy(**selection["grouping"])
+        priority = PriorityPolicy(**selection["priority"])
+    history = saved_group_reviews(registry, recording["id"])
+    all_groups = ranked_groups(build_groups(registry, recording, grouping, revisions), history, priority)
+    budget = ReviewBudget("all", 1)
+    groups = all_groups
+    filters = {}
+    if selection is not None:
+        by_id = {group["id"]: group for group in all_groups}
+        ids = selection["selected_ids"]
+        if len(set(ids)) != len(ids) or set(ids) - by_id.keys():
+            raise ValueError("review_selection_stale")
+        groups = [by_id[i] for i in ids]
+        budget = ReviewBudget(**selection["budget"]["budget"])
+        filters = selection["filters"]
+    seconds, epochs, intersecting = duration_and_epochs(interval_union(groups))
+    if budget.kind == "minutes" and seconds > 60 * budget.amount + 1e-9:
+        raise ValueError("review_selection_stale")
+    return {"schema": "ht-review-report/1",
+            "scope": "review_selected_only" if selection is not None else "review_full_evidence",
+            "original_entries": sum(len(g["evidence_ids"]) for g in all_groups),
+            "consolidated_groups": len(all_groups),
+            "selected_groups": len(groups),
+            "selected_entries": sum(len(g["evidence_ids"]) for g in groups),
+            "unreviewed_total": sum(g["review_status"] == "unreviewed" for g in all_groups),
+            "unreviewed_selected": sum(g["review_status"] == "unreviewed" for g in groups),
+            "unique_seconds": seconds, "unique_full_epochs": epochs, "unique_intersecting_epochs": intersecting,
+            "budget": asdict(budget), "eligible_groups": selection["budget"]["eligible_groups"] if selection else len(groups),
+            "unused_seconds": max(0.0, 60 * budget.amount - seconds) if budget.kind == "minutes" else None,
+            "filters": filters, "source_revisions": revisions, "grouping": asdict(grouping),
+            "prioritization": asdict(priority),
+            "groups": [{k: v for k, v in g.items() if k != "evidence"} for g in groups]}
+
+
+def review_summary_fields(report: dict, language: str) -> dict:
+    def t(key, **data):
+        return translate(language, key, **data)
+
+    review = report["review"]
+    budget = review["budget"]
+    return {
+        "review_report_scope": t(review["scope"]),
+        "review_budget": t("review_" + budget["kind"], amount=budget["amount"]),
+        "review_original_total": review["original_entries"],
+        "review_groups_total": review["consolidated_groups"],
+        "review_selected_groups": review["selected_groups"],
+        "review_exported_entries": review["selected_entries"],
+        "review_unique_s": review["unique_seconds"],
+        "review_epochs_full": review["unique_full_epochs"],
+        "review_epochs_intersecting": review["unique_intersecting_epochs"],
+        "review_unreviewed_groups": review["unreviewed_total"],
+        "review_unreviewed_selected": review["unreviewed_selected"],
+        "review_unused_seconds": review["unused_seconds"],
+    }
+
+
+def evidence_explanation(event, groups_by_id, language):
+    group = groups_by_id.get(event.get("review_group"))
+    return describe_evidence(event, group, language) if group else ""
