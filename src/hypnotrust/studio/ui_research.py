@@ -27,6 +27,8 @@ DOC_NAMES = {
     "methods": {"en": "SCIENTIFIC_METHODS.md", "bg": "SCIENTIFIC_METHODS.md"},
     "limitations": {"en": "KNOWN_LIMITATIONS.md", "bg": "KNOWN_LIMITATIONS.md"},
     "roadmap": {"en": "CLINICAL_RESEARCH_ROADMAP.md", "bg": "CLINICAL_RESEARCH_ROADMAP.md"},
+    "dataset_workflow": {"en": "DATASET_WORKFLOW.md", "bg": "DATASET_WORKFLOW.md"},
+    "design_research": {"en": "UI_DESIGN_RESEARCH.md", "bg": "UI_DESIGN_RESEARCH.md"},
 }
 
 
@@ -341,24 +343,21 @@ def _cognitive(ui: UI, rec: dict, edf):
             plot(ui, layout(fig, ui.t("frequency"), ui.t("coherence")), "coherence", export=True)
 
 
-def clinical_page(ui: UI):
+def breathing_page(ui: UI):
     rec = ui.need_recording()
-    if rec is None:
-        return
-    a, b, c = st.tabs([ui.t("respiratory"), ui.t("cognitive"), ui.t("extensions")])
-    edf = open_edf(ui.raw(rec))
-    for tab, fn in [(a, _respiratory), (b, _cognitive)]:
-        with tab:
-            try:
-                fn(ui, rec, edf)
-            except OPERATION_ERRORS as error:
-                ui.error(error)
-    with c:
-        st.info(ui.t("planned_modules"))
+    if rec:
+        _respiratory(ui, rec, open_edf(ui.raw(rec)))
+
+
+def biomarkers_page(ui: UI):
+    rec = ui.need_recording()
+    if rec:
+        _cognitive(ui, rec, open_edf(ui.raw(rec)))
 
 
 def settings_page(ui: UI):
     st.caption(f"{ui.t('local_data')} · {ui.registry.root}")
+    st.caption(ui.t("theme_guide"))
     st.subheader(ui.t("bands_settings"))
     configured = ui.registry.setting("bands", DEFAULT_BANDS)
     with st.form("frequency_bands"):
@@ -377,8 +376,8 @@ def settings_page(ui: UI):
     st.subheader(ui.t("dataset"))
     st.caption(ui.t("dataset_note"))
     dataset = st.selectbox(ui.t("dataset"), list(DATASETS),
-                           format_func=lambda key: DATASETS[key]["label"], key="configured_dataset")
-    ui.show([{"dataset": v["label"], "status": ui.t(v["state"])} for v in DATASETS.values()])
+                           format_func=ui.dataset, key="configured_dataset")
+    ui.show([{"dataset": ui.dataset(key), "status": ui.t(value["state"])} for key, value in DATASETS.items()])
     value = json.dumps(ui.registry.setting(f"mapping:{dataset}", {}), indent=2, ensure_ascii=False)
     with st.form("map_" + dataset):
         raw_mapping = st.text_area(ui.t("dataset_mapping"), value, max_chars=5000)
@@ -389,8 +388,11 @@ def settings_page(ui: UI):
                 st.success(ui.t("saved"))
             except json.JSONDecodeError:
                 st.error(ui.t("invalid_mapping"))
-    st.subheader(ui.t("docs_access"))
+
+
+def documentation_page(ui: UI):
     doc = st.selectbox(ui.t("choose_doc"), list(DOC_NAMES), format_func=ui.t)
     source = DOCS / DOC_NAMES[doc][ui.language]
     if source.is_file():
         st.markdown(source.read_text(encoding="utf-8"))
+    st.caption(ui.t("planned_modules"))

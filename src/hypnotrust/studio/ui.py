@@ -1,4 +1,4 @@
-"""Application navigation and local participant/recording workflows."""
+"""The persistent Research Studio shell and overview."""
 
 from __future__ import annotations
 
@@ -6,14 +6,18 @@ from pathlib import Path
 
 import streamlit as st
 
-from .datasets import CHANNEL_KINDS, DATASETS
+from .design import workspace_style
 from .i18n import translate
-from .registry import MAX_ANNOTATIONS, Registry, default_root
-from .signal_io import synthetic_edf
+from .registry import Registry, default_root
 from .sleep import MODEL_RELEASE, model_status
 from .ui_common import OPERATION_ERRORS, UI
 
-PAGES = ("overview", "registry", "lab", "sleep", "quality", "deviations", "analytics", "report", "clinical", "settings")
+NAVIGATION = {
+    "research_area": ("overview", "participants", "registry", "lab", "sleep", "quality", "deviations", "analytics", "report"),
+    "clinical_area": ("breathing", "biomarkers"),
+    "system_area": ("datasets", "settings", "docs"),
+}
+RECORDING_PAGES = {"registry", "lab", "sleep", "quality", "deviations", "report", "breathing", "biomarkers"}
 WORKFLOWS = ("spectral", "staging", "quality", "deviations")
 
 
@@ -92,210 +96,110 @@ def overview(ui: UI):
         ("analyzed_h", f"{sum(_coverage(x) for x in intervals.values())/3600:.2f}"),
         ("completed", completed), ("incomplete", incomplete), ("review_segments", review),
     ]
-    for pos in range(0, len(metrics), 3):
-        for column, (key, value) in zip(st.columns(3), metrics[pos:pos + 3]):
-            column.metric(ui.t(key), value, border=True)
+    with st.container(key="overview_metrics"):
+        for column, (key, value) in zip(st.columns(len(metrics)), metrics):
+            column.metric(ui.t(key), value)
     st.caption(ui.t("overview_scope"))
-    a, b = st.columns(2)
-    with a.container(border=True):
+    activity, signal = st.columns((2.3, 1))
+    with activity:
+        st.subheader(ui.t("recent"))
+        if history:
+            by_id = {r["id"]: ui.label(r) for r in records}
+            ui.show([
+                {"recording": by_id[h["recording"]], "kind": ui.t(h["kind"]),
+                 "status": ui.t(h["status"]), "created": h["created"]} for h in history[:12]
+            ])
+        else:
+            st.info(ui.t("empty_history"))
+    with signal.container(border=True):
         st.subheader(ui.t("model"))
-        st.write(MODEL_RELEASE)
-        st.caption(ui.t(model_status()))
-    with b.container(border=True):
+        st.write(f"{MODEL_RELEASE} · {ui.t(model_status())}")
         st.subheader(ui.t("quality_status"))
         st.write(f"{sum((r['id'], 'quality') in latest_complete for r in records)} / {len(records)}")
         st.caption(f"{ui.t('flag_count')} {quality_flags} · {ui.t('window_count')} {quality_windows}")
         st.caption(f"{ui.t('channels')} · "
                    + (", ".join(sorted({ui.t(c["kind"]) for r in records for c in r["channels"]})) or "—"))
-    st.subheader(ui.t("recent"))
-    if history:
-        by_id = {r["id"]: ui.label(r) for r in records}
-        ui.show([
-            {"recording": by_id[h["recording"]], "kind": ui.t(h["kind"]),
-             "status": ui.t(h["status"]), "created": h["created"]} for h in history[:12]
-        ])
-    else:
-        st.info(ui.t("empty_history"))
     if not records:
         st.info(ui.t("empty_records"))
 
 
-def _flash(key: str):
-    st.session_state["studio_flash"] = key
-    st.rerun()
+def _change_page(page: str):
+    st.session_state["studio_page"] = page
 
 
-def _load_demo(ui: UI):
-    people = {p["id"] for p in ui.registry.participants()}
-    for variant, name in enumerate(("DEMO-A", "DEMO-B")):
-        if name not in people:
-            ui.registry.register(name, "Synthetic")
-        try:
-            ui.registry.import_recording(name, f"studio-{variant}.edf", synthetic_edf(variant), "synthetic")
-        except ValueError as error:
-            if str(error) != "duplicate_recording":
-                raise
-    _flash("record_saved")
-
-
-def recording_registry(ui: UI):
-    people = ui.registry.participants()
-    st.caption(ui.t("privacy_note"))
-    a, b = st.columns(2)
-    with a.container(border=True):
-        st.subheader(ui.t("register"))
-        with st.form("register"):
-            participant = st.text_input(ui.t("participant_id"), max_chars=32)
-            cohort = st.text_input(ui.t("cohort"), max_chars=64)
-            notes = st.text_area(ui.t("notes"), max_chars=2000)
-            if st.form_submit_button(ui.t("create_participant"), type="primary"):
-                try:
-                    ui.registry.register(participant, cohort, notes)
-                    _flash("participant_saved")
-                except OPERATION_ERRORS as error:
-                    ui.error(error)
-    with b.container(border=True):
-        st.subheader(ui.t("import_edf"))
-        with st.form("import_recording", clear_on_submit=False):
-            person = st.selectbox(ui.t("participant"), [p["id"] for p in people])
-            dataset = st.selectbox(
-                ui.t("dataset"), [k for k, v in DATASETS.items() if v["state"] == "manual"],
-                format_func=lambda key: DATASETS[key]["label"],
-            )
-            upload = st.file_uploader(ui.t("edf_file"), type=["edf", "edf+"], max_upload_size=512)
-            recording_notes = st.text_area(ui.t("notes"), max_chars=2000)
-            if st.form_submit_button(ui.t("save_record"), type="primary", disabled=not person):
-                if upload is None:
-                    st.info(ui.t("select_edf_file"))
-                else:
-                    try:
-                        upload.seek(0)
-                        identifier = ui.registry.import_recording(
-                            person, upload.name, upload, dataset, recording_notes,
-                        )
-                        st.session_state["studio_imported_recording"] = identifier
-                        _flash("record_saved")
-                    except OPERATION_ERRORS as error:
-                        ui.error(error)
-    with st.expander(ui.t("synthetic_data")):
-        st.write(ui.t("synthetic_info"))
-        if st.button(ui.t("synthetic_setup")):
-            try:
-                _load_demo(ui)
-            except OPERATION_ERRORS as error:
-                ui.error(error)
-    if people:
-        st.subheader(ui.t("participants"))
-        ui.show([{"participant": p["id"], "cohort": p["cohort"], "notes": p["notes"]} for p in people])
-    rec = ui.recording
-    if not rec:
-        return
-    st.subheader(ui.t("record_details"))
-    st.write(f"{ui.label(rec)} · {DATASETS[rec['dataset']]['label']} · {rec['duration']:.2f} s")
-    st.caption(f"{ui.t('digest')} · {rec['digest']}")
-    ui.show([{"channel": channel["label"], "channel_kind": channel["kind"],
-              "fs": channel["fs"], "unit": channel["unit"] or ui.t("unknown_unit")}
-             for channel in rec["channels"]])
-    absent = [kind for kind in CHANNEL_KINDS if kind not in {ch["kind"] for ch in rec["channels"]} and kind != "Other"]
-    st.caption(f"{ui.t('missing_kinds')} · {', '.join(ui.t(kind) for kind in absent) or '—'}")
-    annotations = ui.registry.latest_annotations(rec["id"])
-    with st.expander(ui.t("attach_hypnogram")):
-        if annotations:
-            st.caption(f"{ui.t('annotations_companion')} · {annotations['created']} · {annotations['digest']}")
-        with st.form("attach_hypnogram_" + rec["id"]):
-            hypnogram = st.file_uploader(ui.t("hypnogram_file"), type=["edf", "edf+"],
-                                         max_upload_size=MAX_ANNOTATIONS // (1024 * 1024))
-            confirmed = st.checkbox(ui.t("confirm_annotation"))
-            if st.form_submit_button(ui.t("attach_hypnogram")):
-                if hypnogram is None:
-                    st.info(ui.t("select_hypnogram_file"))
-                else:
-                    try:
-                        hypnogram.seek(0)
-                        ui.registry.attach_annotations(rec["id"], hypnogram.name, hypnogram, confirmed=confirmed)
-                        _flash("annotation_saved")
-                    except OPERATION_ERRORS as error:
-                        ui.error(error)
-    history = ui.registry.history(rec["id"], limit=30)
-    if history:
-        st.subheader(ui.t("analysis_history"))
-        ui.show([{"kind": ui.t(h["kind"]), "status": ui.t(h["status"]), "created": h["created"]} for h in history])
-    with st.form("record_notes_" + rec["id"]):
-        updated = st.text_area(ui.t("notes"), value=rec["notes"], max_chars=2000)
-        if st.form_submit_button(ui.t("save_notes")):
-            try:
-                ui.registry.notes(rec["id"], updated)
-                _flash("saved")
-            except OPERATION_ERRORS as error:
-                ui.error(error)
-    with st.expander(ui.t("remove")):
-        confirmed = st.checkbox(ui.t("remove_confirm"), key="remove_confirm_" + rec["id"])
-        if st.button(ui.t("remove"), disabled=not confirmed):
-            try:
-                ui.registry.remove_recording(rec["id"], confirmed=confirmed)
-                _flash("record_removed")
-            except OPERATION_ERRORS as error:
-                ui.error(error)
+def _sidebar(db: Registry, lang: str, records: list[dict], page: str) -> UI:
+    with st.sidebar:
+        st.markdown('<div class="ht-brand"><strong>HypnoTrust</strong><span>Research Studio</span></div>',
+                    unsafe_allow_html=True)
+        ui = UI(db, lang, records, None)
+        by_id = {rec["id"]: rec for rec in records}
+        selected = None
+        if by_id:
+            imported = st.session_state.pop("studio_imported_recording", None)
+            current = st.session_state.get("active_recording")
+            previous = st.session_state.get("studio_saved_active")
+            if imported in by_id:
+                st.session_state["active_recording"] = imported
+            elif current not in by_id:
+                st.session_state["active_recording"] = previous if previous in by_id else next(iter(by_id))
+            selected = st.selectbox(ui.t("active_recording"), list(by_id), index=None,
+                                    format_func=lambda key: ui.label(by_id[key]), key="active_recording")
+            if selected:
+                st.session_state["studio_saved_active"] = selected
+        else:
+            st.selectbox(ui.t("active_recording"), [], key="empty_active_recording", disabled=True)
+        with st.container(key="studio_nav"):
+            for group, routes in NAVIGATION.items():
+                st.caption(ui.t(group))
+                for route in routes:
+                    st.button(ui.t(route), key=f"nav_{route}", type="primary" if route == page else "tertiary",
+                              width="stretch", on_click=_change_page, args=(route,))
+        language = st.selectbox(ui.t("language"), ("en", "bg"), index=int(lang == "bg"),
+                                format_func={"en": "English", "bg": "Български"}.get, key="studio_language")
+        if language != lang:
+            db.set_setting("language", language)
+            st.rerun()
+        st.caption(ui.t("prototype"))
+    return UI(db, lang, records, by_id.get(selected))
 
 
 def main():
     from .ui_analysis import deviations_page, quality_page, sleep_page
+    from .ui_datasets import dataset_page
     from .ui_lab import lab_page
-    from .ui_research import analytics_page, clinical_page, report_page, settings_page
+    from .ui_records import participants_page, recording_library
+    from .ui_research import analytics_page, biomarkers_page, breathing_page, documentation_page, report_page, settings_page
 
-    st.set_page_config(page_title="HypnoTrust Research Studio", page_icon="🌙", layout="wide")
-    st.markdown("""
-<style>
-[data-testid="stMainBlockContainer"] {max-width: 1340px; padding-top: 2rem;}
-[data-testid="stSidebar"] [data-testid="stRadio"] label {margin-bottom: .14rem;}
-[data-testid="stVerticalBlockBorderWrapper"] {border-color: #d7e4e6;}
-</style>
-""", unsafe_allow_html=True)
-    path = str(default_root())
+    st.set_page_config(page_title="HypnoTrust Research Studio", page_icon=":material/monitoring:", layout="wide")
+    workspace_style()
     try:
-        db = registry_at(path)
+        db = registry_at(str(default_root()))
         lang = db.setting("language", "en")
         records = db.recordings()
     except OPERATION_ERRORS as error:
         st.title("HypnoTrust Research Studio")
         st.error(translate("en", str(error) if isinstance(error, ValueError) else "registry_storage"))
         return
-    with st.sidebar:
-        st.markdown("### HypnoTrust\nResearch Studio")
-        language = st.selectbox(translate(lang, "language"), ("en", "bg"),
-                                index=int(lang == "bg"), format_func={"en": "English", "bg": "Български"}.get,
-                                key="studio_language")
-        if language != lang:
-            db.set_setting("language", language)
-            st.rerun()
-        ui = UI(db, language, records, None)
-        page = st.radio(ui.t("workspace"), PAGES, format_func=ui.t, key="studio_page")
-        by_id = {r["id"]: r for r in records}
-        if by_id:
-            imported = st.session_state.pop("studio_imported_recording", None)
-            if imported in by_id:
-                st.session_state["active_recording"] = imported
-            elif st.session_state.get("active_recording") not in by_id:
-                st.session_state["active_recording"] = next(iter(by_id))
-            picked = st.selectbox(ui.t("active_recording"), list(by_id), index=None,
-                                  format_func=lambda key: ui.label(by_id[key]), key="active_recording")
-        else:
-            picked = None
-            st.selectbox(ui.t("active_recording"), [], key="empty_active_recording", disabled=True)
-        ui = UI(db, language, records, by_id.get(picked))
-        st.caption(ui.t("prototype"))
-    st.title(ui.t(page))
-    flash = st.session_state.pop("studio_flash", None)
-    if flash:
-        st.success(ui.t(flash))
-    if ui.recording and ui.recording["dataset"] == "synthetic" and page not in {"overview", "settings"}:
-        st.caption(ui.t("synthetic_warning"))
     render = {
-        "overview": overview, "registry": recording_registry, "lab": lab_page,
-        "sleep": sleep_page, "quality": quality_page, "deviations": deviations_page,
-        "analytics": analytics_page, "report": report_page, "clinical": clinical_page,
-        "settings": settings_page,
+        "overview": overview, "participants": participants_page, "registry": recording_library,
+        "lab": lab_page, "sleep": sleep_page, "quality": quality_page, "deviations": deviations_page,
+        "analytics": analytics_page, "report": report_page, "breathing": breathing_page,
+        "biomarkers": biomarkers_page, "datasets": dataset_page, "settings": settings_page, "docs": documentation_page,
     }
+    page = st.session_state.get("studio_page", "overview")
+    if page not in render:
+        page = "overview"
+    ui = _sidebar(db, lang, records, page)
+    with st.container(key="studio_context"):
+        st.title(ui.t(page))
+        if ui.recording and page in RECORDING_PAGES:
+            rec = ui.recording
+            st.caption(
+                f"{ui.label(rec)}  ·  {ui.dataset(rec['dataset'])}  ·  {ui.cohort(rec['cohort'], rec['dataset'])}"
+                f"  ·  {rec['duration'] / 3600:.2f} h  ·  {ui.t('channels')} {len(rec['channels'])}"
+            )
+    if flash := st.session_state.pop("studio_flash", None):
+        st.success(ui.t(flash))
     try:
         render[page](ui)
     except OPERATION_ERRORS as error:
