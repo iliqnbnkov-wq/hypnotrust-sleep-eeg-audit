@@ -29,7 +29,7 @@ def inventory(registry: Registry, roots: list[Path], records: list[dict] | None 
                 stored = True
             except (OSError, ValueError):
                 pass
-        status = progress.get(record_id, {"kinds": {}, "pending": 0})
+        status = progress.get(record_id, {"kinds": {}, "coverage": {}, "pending": 0})
         result.append({
             "key": night.key, "participant": night.participant, "night": night.night,
             "psg": night.psg.name, "hypnogram": night.hypnogram.name, "cohort": COHORT,
@@ -38,7 +38,9 @@ def inventory(registry: Registry, roots: list[Path], records: list[dict] | None 
             "recording": record_id, "stored": stored, "bytes": size,
             "verified_hypnogram": annotation_digests.get(record_id) == night.hypnogram.digest,
             "quality": status["kinds"].get("quality", "pending"),
+            "quality_coverage": status["coverage"].get("quality"),
             "staging": status["kinds"].get("staging", "pending"),
+            "staging_coverage": status["coverage"].get("staging"),
             "reviews_pending": status["pending"],
         })
     return result

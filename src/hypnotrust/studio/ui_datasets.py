@@ -18,7 +18,11 @@ from .ui_common import OPERATION_ERRORS, UI
 def _result_table(ui: UI, rows: list[dict]):
     fields = ("file", "participant", "night", "kind", "status", "recording_status", "annotation_status")
     labels = {"status", "recording_status", "annotation_status", "kind"}
-    ui.show([{key: ui.t(row[key]) if key in labels else row[key] for key in fields if key in row} for row in rows])
+    display = [
+        row | {"status": "saved"} if "kind" in row and row.get("status") == "complete" else row
+        for row in rows
+    ]
+    ui.show([{key: ui.t(row[key]) if key in labels else row[key] for key in fields if key in row} for row in display])
 
 
 def _notify(ui: UI, total: int):
@@ -160,13 +164,22 @@ def dataset_page(ui: UI):
                 _result_table(ui, result)
 
     st.subheader(ui.t("inventory_data"))
-    ui.show([{
+    inventory_rows = [{
         "participant": row["participant"], "night": row["night"], "cohort": ui.cohort(row["cohort"]),
         "psg": row["psg"], "local_psg": row["local_psg"], "local_hypnogram": row["local_hypnogram"],
         "stored": row["stored"], "verified_hypnogram": row["verified_hypnogram"],
-        "quality_state": ui.t(row["quality"]), "staging": ui.t(row["staging"]),
+        "quality_state": ui.t(row["quality"]), "quality_coverage": row["quality_coverage"],
+        "staging": ui.t(row["staging"]), "staging_coverage": row["staging_coverage"],
         "reviews_pending": row["reviews_pending"],
-    } for row in rows])
+    } for row in rows]
+    st.dataframe(
+        inventory_rows,
+        column_config={key: st.column_config.NumberColumn(ui.t(key), format="percent")
+                       if key in ("quality_coverage", "staging_coverage") else ui.t(key)
+                       for key in inventory_rows[0]},
+        hide_index=True,
+        width="stretch",
+    )
     _batch_controls(ui, rows)
     _catalog(ui)
 

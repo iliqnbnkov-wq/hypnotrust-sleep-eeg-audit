@@ -347,25 +347,53 @@ class Registry:
             return {row["kind"]: dict(row) | {k: json.loads(row[k]) for k in ("settings", "result")} for row in rows}
 
     def progress(self) -> dict[str, dict]:
-        """Return small status summaries without decoding per-window result JSON."""
+        """Summarize actual coverage of the latest quality and staging revisions."""
         with self.connect() as db:
             rows = db.execute("""
                 WITH recent AS (
                     SELECT id, recording, kind, status,
                         ROW_NUMBER() OVER(PARTITION BY recording,kind ORDER BY created DESC,id) AS position
                     FROM analyses
+                ), pending AS (
+                    SELECT e.analysis, COUNT(*) AS count
+                    FROM recent a JOIN events e ON e.analysis=a.id
+                    LEFT JOIN reviews r ON r.id=(SELECT MAX(id) FROM reviews WHERE event=e.id)
+                    WHERE a.position=1 AND COALESCE(r.status,'unreviewed') IN ('unreviewed','expert')
+                    GROUP BY e.analysis
                 )
-                SELECT a.recording,a.kind,a.status,
-                    SUM(CASE WHEN e.id IS NOT NULL AND COALESCE(r.status,'unreviewed')
-                        IN ('unreviewed','expert') THEN 1 ELSE 0 END) AS pending
-                FROM recent a LEFT JOIN events e ON e.analysis=a.id
-                LEFT JOIN reviews r ON r.id=(SELECT MAX(id) FROM reviews WHERE event=e.id)
-                WHERE a.position=1 GROUP BY a.recording,a.kind
+                SELECT a.recording,a.kind,a.status,rec.duration,
+                    CASE WHEN a.status = 'complete' THEN
+                        CASE a.kind
+                            WHEN 'quality' THEN COALESCE(
+                                json_extract(revision.settings,'$.coverage.analyzed_seconds'),
+                                json_extract(revision.result,'$.scan_end') -
+                                json_extract(revision.result,'$.scan_start'))
+                            WHEN 'staging' THEN COALESCE(
+                                json_extract(revision.result,'$.coverage.staged_seconds'),
+                                30 * json_array_length(revision.result,'$.epochs'))
+                        END
+                    END AS analyzed_seconds,
+                    COALESCE(p.count, 0) AS pending
+                FROM recent a
+                JOIN analyses revision ON revision.id=a.id
+                JOIN recordings rec ON rec.id=a.recording
+                LEFT JOIN pending p ON p.analysis=a.id
+                WHERE a.position=1
             """)
             result = {}
             for row in rows:
-                status = result.setdefault(row["recording"], {"kinds": {}, "pending": 0})
-                status["kinds"][row["kind"]] = row["status"]
+                status = result.setdefault(row["recording"], {"kinds": {}, "coverage": {}, "pending": 0})
+                kind, state = row["kind"], row["status"]
+                if state == "complete" and kind in ("quality", "staging"):
+                    seconds = row["analyzed_seconds"]
+                    if seconds is None:
+                        state = "coverage_unknown"
+                    else:
+                        coverage = max(0.0, min(1.0, seconds / row["duration"]))
+                        status["coverage"][kind] = coverage
+                        if coverage < 1:
+                            state = "partial"
+                status["kinds"][kind] = state
                 status["pending"] += row["pending"]
             return result
 

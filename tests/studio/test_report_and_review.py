@@ -38,3 +38,25 @@ def test_persisted_review_and_bilingual_traceable_reports(tmp_path):
         assert "'=<script>" in findings_csv(report, language).decode("utf-8-sig")
     assert translate("bg", "lab") == "ЕЕГ лаборатория"
     assert translate("en", "lab") == "EEG Signal Laboratory"
+
+
+def test_report_preserves_evidence_but_omits_waveforms_from_a_changed_edf(tmp_path):
+    registry = Registry(tmp_path / "store")
+    person = registry.register("DEMO-1", "Synthetic")
+    identifier = registry.import_recording(person, "synthetic.edf", synthetic_edf(), "synthetic")
+    registry.save_analysis(
+        identifier, "quality", {"window": 5}, {"flag_count": 1, "scan_start": 30, "scan_end": 35},
+        [{"channel": 0, "start": 30, "end": 35, "method": "flatline", "value": 0,
+          "threshold": {"limit": 0.4, "unit": "µV"}, "severity": "review"}],
+    )
+    recording = registry.recordings()[0]
+    original = build_report(registry, recording)
+    assert "trace" in original["selected_evidence"][0]
+
+    registry.raw_path(identifier).write_bytes(synthetic_edf(variant=1).getvalue())
+    report = build_report(registry, recording)
+    assert report["findings"] == original["findings"]
+    assert "trace" not in report["selected_evidence"][0]
+    assert "report_source_changed" in report["missing"]
+    for language in ("bg", "en"):
+        assert translate(language, "report_source_changed") in html_report(report, language).decode("utf-8")

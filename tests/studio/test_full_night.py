@@ -87,6 +87,9 @@ def test_interruption_resume_and_reuse_without_duplicate_events(permitted_fixtur
     complete = jobs.status(identifier)[0]
     assert complete["state"] == "complete" and complete["coverage"] == 1
     assert complete["summary"]["staged_seconds"] == 360
+    progress = registry.progress()[recording["id"]]
+    assert progress["kinds"]["quality"] == progress["kinds"]["staging"] == "complete"
+    assert progress["coverage"] == {"quality": 1.0, "staging": 1.0}
     analyses = complete["summary"]["analyses"]
     most = registry.analysis(analyses["quality"])
     assert most["result"]["window_count"] == 72 * 2
@@ -99,7 +102,7 @@ def test_interruption_resume_and_reuse_without_duplicate_events(permitted_fixtur
 
 
 def test_cancellation_and_partial_actual_coverage(permitted_fixture, monkeypatch):
-    _, recording, jobs = permitted_fixture
+    registry, recording, jobs = permitted_fixture
     identifier = jobs.enqueue(recording, start=2, end=98, chunk_windows=3)
     measure = full_night.measure_block
 
@@ -122,6 +125,9 @@ def test_cancellation_and_partial_actual_coverage(permitted_fixture, monkeypatch
     assert outcome["summary"]["unmeasured_tail_seconds"] == 1
     assert outcome["summary"]["staged_seconds"] == 60
     assert outcome["summary"]["baseline_scope"] == "interval"
+    progress = registry.progress()[recording["id"]]
+    assert progress["kinds"]["quality"] == progress["kinds"]["staging"] == "partial"
+    assert progress["coverage"] == {"quality": 95 / 360, "staging": 60 / 360}
 
 
 def test_rejects_protected_changed_corrupt_and_missing_channels(permitted_fixture, monkeypatch):

@@ -83,7 +83,7 @@ def test_identity_idempotence_and_authorized_batch(tmp_path, monkeypatch):
     assert [row["status"] for row in again] == ["already_analyzed", "already_analyzed"]
     states = development.inventory(registry, [root])
     assert sum(row["verified_hypnogram"] for row in states) == 2
-    assert all(row["quality"] == "complete" for row in states)
+    assert all(row["quality"] == "partial" and row["quality_coverage"] == 60 / 360 for row in states)
     recording = next(rec for rec in registry.recordings() if rec["source_key"] == fixtures[0].key)
     assert build_report(registry, recording)["recording"]["source_key"] == fixtures[0].key
 

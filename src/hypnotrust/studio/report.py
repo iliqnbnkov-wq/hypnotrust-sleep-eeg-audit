@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 from collections import Counter
 import csv
+from hashlib import file_digest
 from html import escape
 from io import StringIO
 import json
@@ -61,7 +62,7 @@ def _coverage(analysis: dict, recording: dict) -> dict:
             "by_method_seconds": methods}
 
 
-def _selected_evidence(registry, recording, findings):
+def _selected_evidence(registry, recording, findings) -> tuple[list[dict], str | None]:
     candidates = sorted(findings, key=lambda row: (
         {"priority_high": 0, "review": 1, "informational": 2}[row["priority"]],
         row["review_status"] not in {"unreviewed", "expert"}, -abs(row["score"] or 0), row["id"]))
@@ -73,11 +74,15 @@ def _selected_evidence(registry, recording, findings):
         if len(selected) == 3:
             break
     if not selected:
-        return selected
+        return selected, None
     try:
-        edf = open_edf(registry.raw_path(recording["id"]))
+        source = registry.raw_path(recording["id"])
+        with source.open("rb") as stream:
+            if file_digest(stream, "sha256").hexdigest() != recording["digest"]:
+                return selected, "report_source_changed"
+        edf = open_edf(source)
     except (OSError, ValueError):
-        return selected
+        return selected, "report_signal_evidence_unavailable"
     channels = {row["index"]: row for row in recording["channels"]}
     eeg = next((row for row in channels.values() if row["kind"] == "EEG"), None)
     for row in selected:
@@ -94,7 +99,8 @@ def _selected_evidence(registry, recording, findings):
         row["trace"] = {"channel": channel["label"], "unit": reading.unit,
                         "time": reading.time[indices].tolist(),
                         "values": reading.values[indices].tolist()}
-    return selected
+    unavailable = any("trace" not in row for row in selected)
+    return selected, "report_signal_evidence_unavailable" if unavailable else None
 
 
 def build_report(registry, recording: dict, annotated: dict | None = None) -> dict:
@@ -130,6 +136,9 @@ def build_report(registry, recording: dict, annotated: dict | None = None) -> di
         missing.append("sleep")
     if uncertainty is None:
         missing.append("uncertainty")
+    selected, waveform_issue = _selected_evidence(registry, recording, findings)
+    if waveform_issue:
+        missing.append(waveform_issue)
     provenance = {k: recording[k] for k in ("id", "participant", "cohort", "dataset", "duration",
                                                "channels", "digest", "created")}
     if recording.get("source_key"):
@@ -140,7 +149,7 @@ def build_report(registry, recording: dict, annotated: dict | None = None) -> di
         "stages": summaries, "uncertainty": uncertainty, "analyses": evidence,
         "coverage": _coverage(analysis, recording),
         "findings": findings, "finding_counts": dict(sorted(Counter(row["category"] for row in findings).items())),
-        "selected_evidence": _selected_evidence(registry, recording, findings),
+        "selected_evidence": selected,
         "unavailable_channels": [kind for kind in CHANNEL_KINDS if kind != "Other" and
                                  kind not in {channel["kind"] for channel in recording["channels"]}],
         "missing": missing,
