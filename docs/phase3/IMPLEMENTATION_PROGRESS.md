@@ -97,3 +97,17 @@ python -B -m pytest -q -rs -p no:cacheprovider tests/studio tests/test_temporal.
 Exit 0. The suite reported `118 passed, 4 warnings, 10 subtests passed in 10.28s`. The warnings are the existing scikit-learn class-order warnings in the legacy EDF evaluation tests. Coverage includes synchronized axes, exact flagged intervals, cohort identities and paired nights, idempotent imports and batch quality runs, checksum failures and resumed HTTP transfers in a simulated partial-response test.
 
 The commands for current cohort counts, authorized data retrieval and missing-file recovery are in the [dataset workflow](DATASET_WORKFLOW.md).
+
+### Completed cohort on 2026-12-01
+
+The final local inventory reports 9 development participants, 18 registered PSGs, 18 verified corresponding hypnograms and 0 missing PSGs. All 18 recordings were imported successfully. Transfers of the second nights were completed after retrying interrupted downloads and checking the full official SHA-256 for each delivered file. The two nights per participant share one SC400–SC408 subject identifier. The original demonstration remains a separate synthetic store.
+
+```powershell
+python -B -m hypnotrust.studio.manage_dataset import
+python -B -m hypnotrust.studio.manage_dataset quality --seconds 300
+python -B -m hypnotrust.studio.manage_dataset inventory
+```
+
+In the final import, 16 PSG/annotation pairs were already present and 2 new pairs were added. The quality batch reused 16 runs and completed 2 new runs. A signal check opened each authorized recording and measured both EEG channels in the 30–60 s interval. All 18 yielded finite native-rate EEG, FFT, Welch PSD, a spectrogram and delta power. Each attached hypnogram had one row per complete 30-second epoch. These checks cover ingestion, display inputs and the stated time windows.
+
+A separate clean snapshot of the committed source and three existing runtime assets opened an empty registry, showed Dataset Management and detected the frozen model. `pip check` returned `No broken requirements found.` The preserved baseline includes the legacy application, core methods, model weights and frozen results.
