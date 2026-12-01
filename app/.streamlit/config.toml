@@ -6,16 +6,37 @@ maxUploadSize = 512
 gatherUsageStats = false
 
 [client]
-toolbarMode = "minimal"
+toolbarMode = "viewer"
 
 [theme]
-base = "light"
-primaryColor = "#14695d"
-backgroundColor = "#fafcfc"
-secondaryBackgroundColor = "#edf4f4"
-textColor = "#172f3a"
-font = "sans serif"
+font = "sans-serif"
+baseFontSize = 14
+baseRadius = "0.4rem"
+buttonRadius = "0.4rem"
+showWidgetBorder = true
 
-[theme.sidebar]
-backgroundColor = "#e7f0f0"
-secondaryBackgroundColor = "#f8fbfb"
+[theme.light]
+primaryColor = "#075a59"
+backgroundColor = "#f8fbfd"
+secondaryBackgroundColor = "#eaf1f5"
+textColor = "#142b3c"
+linkColor = "#075a59"
+borderColor = "#cad9e3"
+dataframeHeaderBackgroundColor = "#eaf1f5"
+
+[theme.light.sidebar]
+backgroundColor = "#eaf2f6"
+secondaryBackgroundColor = "#f8fbfd"
+
+[theme.dark]
+primaryColor = "#11656a"
+backgroundColor = "#101d29"
+secondaryBackgroundColor = "#1c2d3b"
+textColor = "#e9f2f8"
+linkColor = "#78d8d1"
+borderColor = "#3e5565"
+dataframeHeaderBackgroundColor = "#1c2d3b"
+
+[theme.dark.sidebar]
+backgroundColor = "#152634"
+secondaryBackgroundColor = "#233745"
