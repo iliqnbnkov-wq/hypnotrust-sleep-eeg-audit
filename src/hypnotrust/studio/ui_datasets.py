@@ -3,10 +3,14 @@
 from __future__ import annotations
 
 from pathlib import Path
+import os
+import subprocess
+import sys
 
 import streamlit as st
 
 from .development import batch_analyze, import_development, inventory
+from .full_night import NightJobs
 from .sleep_edf import RELEASE_URL, SUBSETS, VERSION, default_cache, default_source, download_development
 from .ui_common import OPERATION_ERRORS, UI
 
@@ -36,6 +40,80 @@ def _catalog(ui: UI):
                  for name, participants, recordings in SUBSETS])
         st.link_button("PhysioNet", RELEASE_URL)
         st.caption(ui.t("cohort_policy"))
+
+
+def _start_worker(ui: UI):
+    repo = Path(__file__).resolve().parents[3]
+    env = os.environ.copy() | {"PYTHONPATH": os.pathsep.join(map(str, (repo, repo / "src"))),
+                              "PYTHONIOENCODING": "utf-8"}
+    log = ui.registry.root / "night-worker.log"
+    if log.is_symlink():
+        raise ValueError("registry_storage")
+    with log.open("ab") as output:
+        subprocess.Popen([sys.executable, "-B", "-m", "hypnotrust.studio.full_night",
+                          "--root", str(ui.registry.root), "work"],
+                         cwd=repo, env=env, stdin=subprocess.DEVNULL, stdout=output, stderr=output,
+                         creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+                         start_new_session=os.name != "nt")
+
+
+@st.fragment(run_every=4)
+def _full_night_status(ui: UI, jobs: NightJobs):
+    rows = jobs.status()
+    if not rows:
+        return
+    ui.show([{"participant": job["participant"], "night": job["night"], "status": ui.t(job["state"]),
+              "start": job["config"]["start"], "end": job["config"]["end"],
+              "analyzed_h": round(job["analyzed_seconds"] / 3600, 3),
+              "recording_coverage": round(100 * job["coverage"], 2),
+              "interval_progress": round(100 * job["interval_progress"], 2),
+              "elapsed_processing": round(job["elapsed"], 1),
+              "error": ui.t(job["error"]) if job["error"] else "",
+              "missing_information": ", ".join(ui.t(e) for e in job["summary"].get("problems", {}).values())}
+             for job in rows])
+    actionable = {job["id"]: job for job in rows if job["state"] not in {"complete", "partial"}}
+    if actionable:
+        identifier = st.selectbox(ui.t("night_job"), list(actionable), key="night_job_selected",
+                                 format_func=lambda key: f"{actionable[key]['participant']} · "
+                                 f"{ui.t('night')} {actionable[key]['night']} · {key[:8]}")
+        job = actionable[identifier]
+        a, b = st.columns(2)
+        if a.button(ui.t("cancel_analysis"), disabled=job["state"] not in {"pending", "running", "interrupted"}
+                    or bool(job["cancellation"])):
+            jobs.cancel(identifier)
+            st.rerun()
+        if b.button(ui.t("resume_analysis")):
+            jobs.resume(identifier)
+            _start_worker(ui)
+            st.rerun()
+
+
+def _full_night_controls(ui: UI, eligible: dict):
+    with st.expander(ui.t("full_night"), expanded=True):
+        st.caption(ui.t("full_night_scope"))
+        rows = [rec for rec in ui.recordings if rec["id"] in eligible]
+        by_id = {rec["id"]: rec for rec in rows}
+        selected = st.multiselect(ui.t("batch_records"), list(by_id), default=list(by_id),
+                                  format_func=lambda key: ui.label(by_id[key], compact=True), key="night_records")
+        interval = st.checkbox(ui.t("custom_interval"))
+        start, end = 0.0, None
+        if interval:
+            a, b = st.columns(2)
+            start = a.number_input(ui.t("start"), min_value=0.0, step=30.0, key="night_start")
+            end = b.number_input(ui.t("end"), min_value=0.0, value=300.0, step=30.0, key="night_end")
+        jobs = NightJobs(ui.registry)
+        if st.button(ui.t("enqueue_analysis"), type="primary", disabled=not selected):
+            scheduled = 0
+            for key in selected:
+                try:
+                    jobs.enqueue(by_id[key], start=start, end=end)
+                    scheduled += 1
+                except OPERATION_ERRORS as error:
+                    st.caption(ui.label(by_id[key]))
+                    ui.error(error)
+            if scheduled:
+                _start_worker(ui)
+        _full_night_status(ui, jobs)
 
 
 def dataset_page(ui: UI):
@@ -95,6 +173,7 @@ def dataset_page(ui: UI):
 
 def _batch_controls(ui: UI, rows: list[dict]):
     eligible = {row["recording"]: row for row in rows if row["stored"]}
+    _full_night_controls(ui, eligible)
     with st.expander(ui.t("batch_analysis")):
         a, b = st.columns(2)
         kind = a.selectbox(ui.t("batch_kind"), ("quality", "staging"), format_func=ui.t)

@@ -12,7 +12,7 @@ import re
 import sqlite3
 from tempfile import NamedTemporaryFile
 from typing import BinaryIO
-from uuid import uuid4
+from uuid import UUID, uuid4, uuid5
 
 from .datasets import check_identifier, check_scope, check_upload, validate_mapping
 from .signal_io import companion_epochs, inspect_edf
@@ -21,7 +21,7 @@ from .sleep_edf import COHORT, NIGHTS_BY_KEY, Night
 MAX_UPLOAD = 512 * 1024 * 1024
 MAX_ANNOTATIONS = 8 * 1024 * 1024
 REVIEW_STATES = ("unreviewed", "reviewed", "artifact", "variation", "expert")
-ANALYSIS_KINDS = ("spectral", "staging", "quality", "deviations", "transitions")
+ANALYSIS_KINDS = ("spectral", "staging", "quality", "deviations", "transitions", "observations")
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS participants (
     id TEXT PRIMARY KEY, cohort TEXT NOT NULL, notes TEXT NOT NULL, created TEXT NOT NULL
@@ -302,18 +302,29 @@ class Registry:
 
     def save_analysis(self, recording: str, kind: str, settings: dict, result: dict,
                       events: list[dict] | None = None, status: str = "complete") -> str:
-        if kind not in ANALYSIS_KINDS or status not in {"complete", "failed"}:
-            raise ValueError("invalid_analysis")
         identifier = uuid4().hex
         with self.connect() as db:
-            db.execute("INSERT INTO analyses VALUES (?, ?, ?, ?, ?, ?, ?)",
-                       (identifier, recording, kind, status, _json(settings), _json(result), now()))
-            db.executemany("INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", [
-                (uuid4().hex, identifier, event["channel"], event["start"], event["end"],
-                 event["method"], event.get("value"), _json(event["threshold"]), event["severity"])
-                for event in events or ()
-            ])
+            self.insert_analysis(db, identifier, recording, kind, settings, result, events, status)
         return identifier
+
+    @staticmethod
+    def insert_analysis(db, identifier, recording, kind, settings, result, events=None, status="complete"):
+        if kind not in ANALYSIS_KINDS or status not in {"complete", "failed"}:
+            raise ValueError("invalid_analysis")
+        db.execute("INSERT INTO analyses VALUES (?, ?, ?, ?, ?, ?, ?)",
+                   (identifier, recording, kind, status, _json(settings), _json(result), now()))
+        namespace = UUID(identifier)
+        db.executemany("INSERT INTO events VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)", (
+            (uuid5(namespace, _json([event[k] for k in ("channel", "start", "end", "method")])).hex,
+             identifier, event["channel"], event["start"], event["end"], event["method"],
+             event.get("value"), _json(event["threshold"]), event["severity"])
+            for event in events or ()
+        ))
+
+    def analysis(self, identifier: str) -> dict | None:
+        with self.connect() as db:
+            row = db.execute("SELECT * FROM analyses WHERE id=?", (identifier,)).fetchone()
+            return dict(row) | {k: json.loads(row[k]) for k in ("settings", "result")} if row else None
 
     def history(self, recording: str | None = None, limit: int = 100) -> list[dict]:
         query = "SELECT * FROM analyses"

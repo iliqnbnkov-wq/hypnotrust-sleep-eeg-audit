@@ -13,11 +13,12 @@ from .sleep import MODEL_RELEASE, model_status
 from .ui_common import OPERATION_ERRORS, UI
 
 NAVIGATION = {
-    "research_area": ("overview", "participants", "registry", "lab", "sleep", "quality", "deviations", "analytics", "report"),
+    "research_area": ("overview", "participants", "registry", "lab", "sleep", "quality", "deviations", "findings", "analytics",
+                      "reliability", "report"),
     "clinical_area": ("breathing", "biomarkers"),
     "system_area": ("datasets", "settings", "docs"),
 }
-RECORDING_PAGES = {"registry", "lab", "sleep", "quality", "deviations", "report", "breathing", "biomarkers"}
+RECORDING_PAGES = {"registry", "lab", "sleep", "quality", "deviations", "findings", "report", "breathing", "biomarkers"}
 WORKFLOWS = ("spectral", "staging", "quality", "deviations")
 
 
@@ -49,10 +50,11 @@ def overview(ui: UI):
         history = [dict(row) for row in db.execute(
             "SELECT id,recording,kind,status,created, "
             "CASE kind WHEN 'spectral' THEN json_extract(settings,'$.start') "
-            "WHEN 'quality' THEN json_extract(result,'$.scan_start') WHEN 'staging' THEN 0 END AS start, "
+            "WHEN 'quality' THEN json_extract(result,'$.scan_start') "
+            "WHEN 'staging' THEN COALESCE(json_extract(result,'$.epochs[0].start'),0) END AS start, "
             "CASE kind WHEN 'spectral' THEN json_extract(settings,'$.end') "
             "WHEN 'quality' THEN json_extract(result,'$.scan_end') "
-            "WHEN 'staging' THEN 30*json_array_length(result,'$.epochs') END AS end "
+            "WHEN 'staging' THEN 30+json_extract(result,'$.epochs[#-1].start') END AS end "
             "FROM analyses ORDER BY created DESC,id"
         ) if row["recording"] in identifiers]
         review_counts = {r["analysis"]: r["n"] for r in db.execute(
@@ -166,8 +168,10 @@ def _sidebar(db: Registry, lang: str, records: list[dict], page: str) -> UI:
 def main():
     from .ui_analysis import deviations_page, quality_page, sleep_page
     from .ui_datasets import dataset_page
+    from .ui_findings import findings_page
     from .ui_lab import lab_page
     from .ui_records import participants_page, recording_library
+    from .ui_reliability import reliability_page
     from .ui_research import analytics_page, biomarkers_page, breathing_page, documentation_page, report_page, settings_page
 
     st.set_page_config(page_title="HypnoTrust Research Studio", page_icon=":material/monitoring:", layout="wide")
@@ -182,8 +186,8 @@ def main():
         return
     render = {
         "overview": overview, "participants": participants_page, "registry": recording_library,
-        "lab": lab_page, "sleep": sleep_page, "quality": quality_page, "deviations": deviations_page,
-        "analytics": analytics_page, "report": report_page, "breathing": breathing_page,
+        "lab": lab_page, "sleep": sleep_page, "quality": quality_page, "deviations": deviations_page, "findings": findings_page,
+        "analytics": analytics_page, "reliability": reliability_page, "report": report_page, "breathing": breathing_page,
         "biomarkers": biomarkers_page, "datasets": dataset_page, "settings": settings_page, "docs": documentation_page,
     }
     page = st.session_state.get("studio_page", "overview")

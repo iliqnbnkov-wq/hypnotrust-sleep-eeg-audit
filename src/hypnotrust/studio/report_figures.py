@@ -1,0 +1,190 @@
+"""Offline figures shared by HTML and PDF reports."""
+
+from __future__ import annotations
+
+from io import BytesIO
+
+HYP_STAGES = ("Unknown", "N3", "N2", "N1", "REM", "Wake")
+TEAL = "#17644f"
+BLUE = "#234e73"
+
+
+def hypnogram(axis, rows, elapsed: str, language: str = "en"):
+    from .i18n import translate
+
+    codes = {stage: index for index, stage in enumerate(HYP_STAGES)}
+    if rows:
+        start, end, stage = zip(*rows)
+        axis.hlines([codes.get(name, 0) for name in stage], start, end, color=TEAL, linewidth=1.1)
+        contiguous = [(right[0], codes.get(left[2], 0), codes.get(right[2], 0))
+                      for left, right in zip(rows, rows[1:]) if left[1] == right[0]]
+        if contiguous:
+            axis.vlines(*zip(*contiguous), color=TEAL, linewidth=0.7)
+    axis.set_yticks(range(len(HYP_STAGES)), [translate(language, name) for name in HYP_STAGES])
+    axis.set_xlabel(elapsed)
+    axis.margins(x=0.01)
+    axis.grid(alpha=0.2)
+
+
+def wave(axis, evidence, elapsed: str):
+    signal = evidence["trace"]
+    axis.plot(signal["time"], signal["values"], color=BLUE, linewidth=0.75)
+    axis.axvspan(evidence["start"], min(evidence["end"], signal["time"][-1]),
+                 color="#b25319", alpha=0.16)
+    axis.set_xlim(signal["time"][0], signal["time"][-1])
+    axis.set_title(signal["channel"], loc="left")
+    axis.set_xlabel(elapsed)
+    axis.set_ylabel(signal["unit"])
+    axis.grid(alpha=0.2)
+
+
+def png(draw, *, height=2.2):
+    from matplotlib.figure import Figure
+    from matplotlib.backends.backend_agg import FigureCanvasAgg
+
+    output = BytesIO()
+    figure = Figure(figsize=(8.4, height), layout="constrained")
+    FigureCanvasAgg(figure)
+    draw(figure.subplots())
+    figure.savefig(output, format="png", dpi=135)
+    return output.getvalue()
+
+
+def _wrap(value: str, width: int):
+    from textwrap import wrap
+
+    return [line for text in str(value).splitlines() for line in (wrap(text, width) or [""])]
+
+
+def pdf_report(report: dict, language: str) -> bytes:
+    from matplotlib.backends.backend_pdf import PdfPages
+    from matplotlib.figure import Figure
+    from matplotlib import rc_context
+
+    from .findings import explanation
+    from .i18n import translate
+
+    def t(key):
+        return translate(language, key)
+
+    def format_number(value):
+        return f"{value:.5g}" if isinstance(value, float) else str(value) if value is not None else "—"
+
+    recording = report["recording"]
+    stream = BytesIO()
+    with rc_context({"font.family": "DejaVu Sans", "pdf.fonttype": 42}), PdfPages(stream, metadata={
+            "Title": "HypnoTrust Research Studio", "Subject": t("report_intro")}) as document:
+        page_count = 0
+
+        def page(title):
+            nonlocal page_count
+            page_count += 1
+            figure = Figure(figsize=(8.27, 11.69))
+            figure.text(0.08, 0.957, "HypnoTrust Research Studio", fontsize=10, color=TEAL, weight="bold")
+            figure.text(0.08, 0.92, t(title), fontsize=18, color="#193542", weight="bold")
+            figure.text(0.08, 0.042, f"{recording['participant']}  ·  {recording['id'][:12]}", fontsize=8, color="#4c6170")
+            figure.text(0.9, 0.042, str(page_count), fontsize=8, ha="right")
+            return figure
+
+        def flow(figure, label, value, y, width=92):
+            if label:
+                figure.text(0.08, y, label, fontsize=11, weight="bold", color=TEAL, va="top")
+                y -= 0.024
+            for line in _wrap(value, width):
+                figure.text(0.08, y, line, fontsize=9, va="top", parse_math=False)
+                y -= 0.017
+            return y - 0.014
+
+        details = page("record_details")
+        y = 0.87
+        lines = [
+            (t("participant"), recording["participant"]), (t("recording"), recording["id"]),
+            (t("dataset"), t("dataset_" + recording["dataset"])),
+            (t("duration"), f"{recording['duration'] / 3600:.3f} h ({recording['duration']:.1f} s)"),
+            (t("analyzed_duration"), f"{report['coverage']['analyzed_seconds'] / 3600:.3f} h · "
+                                       f"{report['coverage']['coverage_percent']:.2f} %"),
+            (t("channels"), "\n".join(f"{ch['label']} · {t(ch['kind'])} · {ch['fs']:g} Hz · {ch['unit']}"
+                                        for ch in recording["channels"][:12]) or "—"),
+            (t("missing_kinds"), ", ".join(t(k) for k in report["unavailable_channels"]) or "—"),
+            (t("missing_information"), ", ".join(t(key) for key in report["missing"]) or "—"),
+            (t("scientific_limits"), t("report_limits")),
+        ]
+        for label, value in lines:
+            y = flow(details, label, value, y)
+        document.savefig(details)
+
+        if report["stages"]:
+            stage_page = page("hypnogram")
+            for i, (source, data) in enumerate(report["stages"].items()):
+                upper = 0.86 - 0.39 * i
+                stage_page.text(0.08, upper, t(source), fontsize=12, color=TEAL, weight="bold")
+                hypnogram(stage_page.add_axes((0.16, upper - 0.20, 0.72, 0.175)),
+                         data["hypnogram"], t("elapsed"), language)
+                line = "   |   ".join(f"{t(row['stage'])} {row['seconds'] / 60:.1f} {t('minutes_short')}"
+                                     for row in data["durations"])
+                flow(stage_page, t("sleep"), line, upper - 0.255)
+            document.savefig(stage_page)
+
+        analysis = page("quality")
+        y = 0.875
+        for kind in ("quality", "deviations", "staging", "spectral"):
+            entry = report["analyses"].get(kind)
+            if not entry:
+                continue
+            result = entry["result"]
+            text = []
+            if kind == "quality":
+                for key in ("flag_count", "window_count", "analyzed_seconds", "scan_start", "scan_end"):
+                    if key in result:
+                        text.append(f"{t(key)}  {format_number(result[key])}")
+            if kind == "deviations":
+                text.append(f"{t('flag_count')}  {result.get('flag_count', 0)}")
+            if kind == "staging" and report["uncertainty"]:
+                for key, value in report["uncertainty"].items():
+                    text.append(f"{t(key)}  {format_number(value)}")
+            if kind == "spectral":
+                absolute = [row for row in result.get("bands", []) if row["metric"] == "band_power"]
+                for channel in recording["channels"]:
+                    name = channel["label"]
+                    values = [f"{t(row['band'])} {format_number(row['median'])} {row['unit']}"
+                              for row in absolute if row["channel"] == channel["index"]]
+                    if values:
+                        text.append(f"{name} · " + " / ".join(values))
+                for row in result.get("channels", [])[:4]:
+                    values = " / ".join(f"{t(key)} {format_number(value)}" for key, value in row["measurements"].items())
+                    text.append(f"{row['label']} · {values}")
+                if absolute:
+                    text.append(t("report_welch_method"))
+            if text:
+                y = flow(analysis, t("uncertainty" if kind == "staging" else kind), "\n".join(text[:8]), y)
+        y = flow(analysis, t("next_actions"), t("inspect_flags") + " " + t("finish_missing"), y)
+        flow(analysis, t("findings"), " · ".join(f"{t(k)} {v}" for k, v in report["finding_counts"].items()), y)
+        document.savefig(analysis)
+
+        if report["selected_evidence"]:
+            subs = page("localized_evidence")
+            top = 0.87
+            for item in report["selected_evidence"][:3]:
+                y = flow(subs, t(item["category"]), explanation(item, language), top, width=97)
+                if item.get("trace"):
+                    wave(subs.add_axes((0.17, y - 0.107, 0.69, 0.105)), item, t("elapsed"))
+                    top = y - 0.168
+                else:
+                    top = y - 0.027
+            document.savefig(subs)
+
+        provenance = page("provenance")
+        y = flow(provenance, t("digest"), recording["digest"], 0.87)
+        y = flow(provenance, t("created"), recording["created"], y)
+        if "source_key" in recording:
+            y = flow(provenance, t("source"), recording["source_key"], y)
+        for key, value in report["analyses"].items():
+            description = value["settings"].get("method") or value["settings"].get("origin") or ""
+            y = flow(provenance, t(key), f"{value['id']}  ·  {value['created']}\n{description}", y)
+        for key, value in report["stages"].items():
+            if "provenance" in value:
+                detail = value["provenance"]
+                y = flow(provenance, t(key), f"{t(detail['origin'])}  {detail.get('sha256', '')}", y)
+        flow(provenance, "", t("detailed_export_note"), y)
+        document.savefig(provenance)
+    return stream.getvalue()

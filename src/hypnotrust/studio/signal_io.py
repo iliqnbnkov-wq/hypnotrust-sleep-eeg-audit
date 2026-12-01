@@ -108,16 +108,21 @@ def inspect_edf(path: Path, overrides: dict[str, str]) -> tuple[float, list[dict
 
 
 def read_window(edf, channel: dict, start: float, length: float) -> SignalWindow:
-    if not math.isfinite(start) or not math.isfinite(length) or start < 0 or length <= 0:
+    if not math.isfinite(length) or not 0 < length <= MAX_WINDOW_S:
         raise ValueError("invalid_window")
-    if length > MAX_WINDOW_S or not 0 <= channel["index"] < len(edf.signals):
+    return read_interval(edf, channel, start, min(start + length, edf.duration))
+
+
+def read_interval(edf, channel: dict, start: float, stop: float) -> SignalWindow:
+    if (not math.isfinite(start) or not math.isfinite(stop) or not 0 <= start < stop <= edf.duration
+            or stop - start > MAX_WINDOW_S + 1e-10 or not 0 <= channel["index"] < len(edf.signals)):
         raise ValueError("invalid_window")
     signal = edf.signals[channel["index"]]
     fs = signal.sampling_frequency
     if not math.isfinite(fs) or fs <= 0:
         raise ValueError("invalid_sampling")
     start_index = round(start * fs)
-    stop_index = round(min(start + length, edf.duration) * fs)
+    stop_index = round(stop * fs)
     if stop_index <= start_index or stop_index - start_index > MAX_WINDOW_SAMPLES:
         raise ValueError("invalid_window")
     unit, scale = _unit_pair(signal.physical_dimension, channel["kind"])

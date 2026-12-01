@@ -2,43 +2,112 @@
 
 from __future__ import annotations
 
+import base64
+from collections import Counter
 import csv
 from html import escape
 from io import StringIO
 import json
 from statistics import mean
 
+from .datasets import CHANNEL_KINDS
+from .findings import explanation, findings as collect_findings
 from .i18n import translate
-from .sleep import stage_summary, uncertainty_events
+from .report_figures import hypnogram, png, wave
+from .signal_io import open_edf, read_window
+from .sleep import stage_summary
+from .spectral import display_indices
 
-SCHEMA_VERSION = "hypnotrust-studio-report/1"
-EVENT_FIELDS = ("recording", "analysis", "source", "method", "channel", "start",
-                "end", "value", "threshold", "severity", "review_status", "review_notes")
+SCHEMA_VERSION = "hypnotrust-studio-report/2"
+EVENT_FIELDS = ("id", "participant", "recording", "analysis", "source", "category", "method", "channel", "start",
+                "end", "value", "unit", "reference", "threshold", "priority", "review_status", "review_notes",
+                "analysis_config", "explanation")
+
+
+def _stage_intervals(epochs: list[dict]) -> list[list]:
+    intervals = []
+    for row in epochs:
+        start, stage = row["start"], row["stage"]
+        if intervals and intervals[-1][1:] == [start, stage]:
+            intervals[-1][1] = start + 30
+        else:
+            intervals.append([start, start + 30, stage])
+    return intervals
+
+
+def _coverage(analysis: dict, recording: dict) -> dict:
+    intervals, methods = [], {}
+    for kind in ("spectral", "quality", "staging"):
+        entry = analysis.get(kind)
+        if not entry:
+            continue
+        result = entry["result"]
+        if kind == "staging":
+            spans = [(row["start"], row["start"] + 30) for row in result.get("epochs", [])]
+        else:
+            saved = result if kind == "quality" else result.get("coverage", {})
+            start = saved.get("scan_start", entry["settings"].get("start"))
+            end = saved.get("scan_end", entry["settings"].get("end"))
+            spans = [(start, end)] if start is not None and end is not None else []
+        methods[kind] = sum(b - a for a, b in spans)
+        intervals.extend(spans)
+    seconds, cursor = 0.0, 0.0
+    for start, end in sorted(intervals):
+        clipped = min(end, recording["duration"])
+        if clipped > max(cursor, start):
+            seconds += clipped - max(cursor, start)
+            cursor = clipped
+    return {"analyzed_seconds": seconds, "coverage_percent": 100 * seconds / recording["duration"],
+            "by_method_seconds": methods}
+
+
+def _selected_evidence(registry, recording, findings):
+    candidates = sorted(findings, key=lambda row: (
+        {"priority_high": 0, "review": 1, "informational": 2}[row["priority"]],
+        row["review_status"] not in {"unreviewed", "expert"}, -abs(row["score"] or 0), row["id"]))
+    selected, categories = [], set()
+    for row in candidates:
+        if row["category"] not in categories:
+            categories.add(row["category"])
+            selected.append(row.copy())
+        if len(selected) == 3:
+            break
+    if not selected:
+        return selected
+    try:
+        edf = open_edf(registry.raw_path(recording["id"]))
+    except (OSError, ValueError):
+        return selected
+    channels = {row["index"]: row for row in recording["channels"]}
+    eeg = next((row for row in channels.values() if row["kind"] == "EEG"), None)
+    for row in selected:
+        channel = channels.get(row["channel_index"], eeg)
+        if channel is None:
+            continue
+        start = max(0.0, row["start"] - 3)
+        end = min(edf.duration, start + 24, row["end"] + 3)
+        try:
+            reading = read_window(edf, channel, start, end - start)
+        except (OSError, ValueError):
+            continue
+        indices = display_indices(len(reading.values), 3000)
+        row["trace"] = {"channel": channel["label"], "unit": reading.unit,
+                        "time": reading.time[indices].tolist(),
+                        "values": reading.values[indices].tolist()}
+    return selected
 
 
 def build_report(registry, recording: dict, annotated: dict | None = None) -> dict:
     analysis = registry.latest(recording["id"])
-    by_channel = {c["index"]: c["label"] for c in recording["channels"]}
-    findings = []
-    for kind in ("quality", "deviations"):
-        if kind in analysis:
-            for event in registry.events(analysis[kind]["id"]):
-                findings.append(event | {"recording": recording["id"], "source": kind,
-                                        "channel": by_channel.get(event["channel"], "unknown_channel")})
+    findings = collect_findings(registry, recording, {kind: item["id"] for kind, item in analysis.items()})
     staging = analysis.get("staging")
     predictions = staging["result"] if staging else None
-    if predictions:
-        inputs = ", ".join(predictions.get("input_channels", [])) or "stage_window"
-        events = registry.events(staging["id"]) or uncertainty_events(predictions)
-        for event in events:
-            findings.append({"review_status": "unreviewed", "review_notes": None, **event,
-                             "recording": recording["id"], "analysis": staging["id"],
-                             "source": "predicted", "channel": inputs})
     summaries = {}
     for value in (annotated, predictions):
         if value and value["epochs"]:
             durations, transitions = stage_summary(value["epochs"])
-            summaries[value["source"]] = {"durations": durations, "transitions": transitions}
+            summaries[value["source"]] = {"durations": durations, "transitions": transitions,
+                                          "hypnogram": _stage_intervals(value["epochs"])}
             if "provenance" in value:
                 summaries[value["source"]]["provenance"] = value["provenance"]
     uncertainty = None
@@ -53,7 +122,7 @@ def build_report(registry, recording: dict, annotated: dict | None = None) -> di
     for kind, entry in analysis.items():
         result = entry["result"]
         # Window-level quality feature arrays and epoch vectors have dedicated exports.
-        exclude = {"features"} if kind == "quality" else {"epochs"} if kind == "staging" else set()
+        exclude = {"features"} if kind == "quality" else {"epochs", "probabilities", "variants"} if kind == "staging" else set()
         evidence[kind] = {"id": entry["id"], "created": entry["created"], "settings": entry["settings"],
                           "result": {k: v for k, v in result.items() if k not in exclude}}
     missing = [k for k in ("spectral", "quality", "deviations") if k not in evidence]
@@ -69,7 +138,11 @@ def build_report(registry, recording: dict, annotated: dict | None = None) -> di
         "schema": SCHEMA_VERSION,
         "recording": provenance,
         "stages": summaries, "uncertainty": uncertainty, "analyses": evidence,
-        "findings": sorted(findings, key=lambda row: (row["start"], row["channel"], row["method"])),
+        "coverage": _coverage(analysis, recording),
+        "findings": findings, "finding_counts": dict(sorted(Counter(row["category"] for row in findings).items())),
+        "selected_evidence": _selected_evidence(registry, recording, findings),
+        "unavailable_channels": [kind for kind in CHANNEL_KINDS if kind != "Other" and
+                                 kind not in {channel["kind"] for channel in recording["channels"]}],
         "missing": missing,
     }
 
@@ -77,6 +150,7 @@ def build_report(registry, recording: dict, annotated: dict | None = None) -> di
 def json_report(report: dict, language: str) -> bytes:
     return json.dumps(report | {
         "language": language,
+        "findings": [row | {"explanation": explanation(row, language)} for row in report["findings"]],
         "limitations": translate(language, "report_limits"),
         "review_actions": [translate(language, "inspect_flags"), translate(language, "finish_missing")],
     }, indent=2, ensure_ascii=False, allow_nan=False).encode("utf-8")
@@ -96,8 +170,9 @@ def findings_csv(report: dict, language: str) -> bytes:
     writer.writerow([translate(language, k) for k in EVENT_FIELDS])
     for event in report["findings"]:
         row = dict(event)
-        for key in ("source", "method", "severity", "review_status"):
+        for key in ("source", "method", "category", "priority", "review_status"):
             row[key] = translate(language, event[key])
+        row["explanation"] = explanation(event, language)
         writer.writerow([_safe_csv_cell(row.get(k)) for k in EVENT_FIELDS])
     return stream.getvalue().encode("utf-8-sig")
 
@@ -130,6 +205,16 @@ def html_report(report: dict, language: str) -> bytes:
         body = "".join("<tr>" + "".join(f"<td>{shown(v)}</td>" for v in row) + "</tr>" for row in rows)
         return "<table><thead><tr>" + head + "</tr></thead><tbody>" + body + "</tbody></table>"
 
+    def figure(image, label):
+        data = base64.b64encode(image).decode("ascii")
+        return f"<figure><img alt='{shown(label)}' src='data:image/png;base64,{data}'></figure>"
+
+    def offline_plot(label, draw, fallback=""):
+        try:
+            return figure(png(draw), label)
+        except ImportError:
+            return fallback
+
     rec = report["recording"]
     body = [
         f"<h1>HypnoTrust Research Studio</h1><p>{shown(t('prototype'))}</p>",
@@ -137,13 +222,18 @@ def html_report(report: dict, language: str) -> bytes:
         table(("features", "value"), [
             (t("participant"), rec["participant"]), (t("recording"), rec["id"]),
             (t("dataset"), rec["dataset"]), (t("duration"), rec["duration"]),
+            (t("analyzed_duration"), f"{report['coverage']['analyzed_seconds']:.2f} s"),
+            (t("recording_coverage"), f"{report['coverage']['coverage_percent']:.2f} %"),
             (t("digest"), rec["digest"]), (t("created"), rec["created"]),
             *(((t("night"), rec["night"]), (t("provenance"), rec["source_key"])) if "source_key" in rec else ()),
         ]),
         f"<p>{shown(t('synthetic_warning' if rec['dataset'] == 'synthetic' else 'research_data'))}</p>",
         f"<h2>{shown(t('channels'))}</h2>",
         table(("channel", "channel_kind", "fs", "unit"),
-              [(c["label"], c["kind"], c["fs"], c["unit"]) for c in rec["channels"]]),
+              [(c["label"], t(c["kind"]), c["fs"], c["unit"]) for c in rec["channels"]]),
+        f"<p>{shown(t('missing_kinds'))} · "
+        f"{shown(', '.join(t(v) for v in report['unavailable_channels']) or '—')}</p>",
+        table(("kind", "analyzed_seconds"), [(t(k), v) for k, v in report["coverage"]["by_method_seconds"].items()]),
     ]
     for kind, evidence in report["analyses"].items():
         body.append(f"<h2>{shown(t(kind))}</h2>")
@@ -151,6 +241,11 @@ def html_report(report: dict, language: str) -> bytes:
             for value in evidence["result"].get("channels", []):
                 body.append(f"<h3>{shown(value['label'])} · {shown(value['start'])}–{shown(value['end'])} s</h3>")
                 body.append(table(("features", "value"), [(t(k), v) for k, v in value["measurements"].items()]))
+            if bands := evidence["result"].get("bands"):
+                names = {ch["index"]: ch["label"] for ch in rec["channels"]}
+                body.append(table(("channel", "band", "kind", "unit", "window_count", "median"),
+                                  [(names.get(r["channel"], "—"), t(r["band"]), t(r["metric"]), r["unit"],
+                                    r["windows"], r["median"]) for r in bands]))
         if kind == "quality":
             body.append(table(("features", "value"), [(t(k), v) for k, v in evidence["result"].items()]))
         if kind == "deviations":
@@ -164,12 +259,16 @@ def html_report(report: dict, language: str) -> bytes:
         body.append(f"<h2>{shown(t('sleep'))}</h2><p>{shown(t('stage_pct_note'))}</p>")
         for source, value in report["stages"].items():
             body.append(f"<h3>{shown(t(source))}</h3>")
+            body.append(offline_plot(t(source) + " · " + t("hypnogram"),
+                                     lambda axis: hypnogram(axis, value["hypnogram"], t("elapsed"), language),
+                                     table(("start", "end", "stage"),
+                                           [(a, b, t(stage)) for a, b, stage in value["hypnogram"]])))
             if "provenance" in value:
                 provenance = value["provenance"]
                 body.append(f"<p>{shown(t(provenance['origin']))} "
                             f"{shown(provenance.get('sha256', ''))}</p>")
             body.append(table(("stage", "seconds", "percent"),
-                              [(r["stage"], r["seconds"], r["percent"]) for r in value["durations"]]))
+                              [(t(r["stage"]), r["seconds"], r["percent"]) for r in value["durations"]]))
     if report["uncertainty"]:
         present = report["uncertainty"]
         body.append(f"<h2>{shown(t('uncertainty'))}</h2>")
@@ -178,11 +277,17 @@ def html_report(report: dict, language: str) -> bytes:
     review_count = sum(r["review_status"] in {"unreviewed", "expert"} for r in report["findings"])
     body.append(f"<h2>{shown(t('review_segments'))} · {review_count}</h2>")
     if report["findings"]:
-        body.append(table(("event_type", "channel", "start", "end", "value", "threshold",
-                           "severity", "review_status", "review_notes"),
-                          [(t(e["method"]), t(e["channel"]), e["start"], e["end"], e["value"],
-                            e["threshold"], t(e["severity"]), t(e["review_status"]), e["review_notes"])
-                           for e in report["findings"]]))
+        body.append(table(("category", "count"), [(t(k), v) for k, v in report["finding_counts"].items()]))
+        for item in report["selected_evidence"]:
+            body.append(f"<h3>{shown(t(item['category']))}</h3><p>{shown(explanation(item, language))}</p>")
+            if item.get("trace"):
+                body.append(offline_plot(t("localized_evidence"), lambda axis: wave(axis, item, t("elapsed"))))
+        body.append(f"<details><summary>{shown(t('findings'))} ({len(report['findings'])})</summary>" +
+                    table(("event_type", "channel", "start", "end", "value", "unit", "threshold",
+                           "priority", "review_status", "review_notes"),
+                          [(t(e["method"]), t(e["channel"]), e["start"], e["end"], e["value"], t(e["unit"] or ""),
+                            e["threshold"], t(e["priority"]), t(e["review_status"]), e["review_notes"])
+                           for e in report["findings"]]) + "</details>")
     else:
         body.append(f"<p>{shown(t('no_events'))}</p>")
     body.extend([
@@ -193,7 +298,9 @@ def html_report(report: dict, language: str) -> bytes:
     style = """body{font:15px system-ui;color:#172d39;max-width:1050px;margin:40px auto;padding:0 20px}
 h1,h2,h3{color:#164c45} h2{margin-top:32px} table{width:100%;border-collapse:collapse}
 th,td{text-align:left;padding:8px;border:1px solid #d5e0e1;overflow-wrap:anywhere}
-th{background:#e8f1f0} pre{white-space:pre-wrap} details{margin:12px 0}
+th{background:#e8f1f0} pre{white-space:pre-wrap;overflow-wrap:anywhere} details{margin:12px 0}
+figure{margin:16px 0;break-inside:avoid} img{max-width:100%;height:auto}
+@media print{body{margin:0;padding:0} h2,h3{break-after:avoid}}
 """
     lang = "bg" if language == "bg" else "en"
     return (

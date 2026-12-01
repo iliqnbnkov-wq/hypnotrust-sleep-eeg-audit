@@ -9,7 +9,7 @@ from .quality import DEFAULT_QUALITY, scan
 from .registry import Registry
 from .signal_io import open_edf
 from .sleep import model_status, stage_record, uncertainty_events
-from .sleep_edf import COHORT, DEVELOPMENT_NIGHTS, NIGHTS_BY_KEY, local_files, verified_file
+from .sleep_edf import COHORT, DEVELOPMENT_NIGHTS, approved_night, local_files, verified_file
 
 
 def inventory(registry: Registry, roots: list[Path], records: list[dict] | None = None) -> list[dict]:
@@ -105,10 +105,8 @@ def batch_analyze(registry: Registry, kind: str, *, seconds=300.0, record_ids=No
         raise ValueError("invalid_window")
     rows = []
     for rec in registry.recordings():
-        night = NIGHTS_BY_KEY.get(rec["source_key"])
-        if (night is None or rec["dataset"] != "sleep_edf" or rec["cohort"] != COHORT
-                or rec["participant"] != night.participant or rec["digest"] != night.psg.digest
-                or (record_ids is not None and rec["id"] not in record_ids)):
+        night = approved_night(rec)
+        if night is None or (record_ids is not None and rec["id"] not in record_ids):
             continue
         result = {"participant": rec["participant"], "night": rec["night"], "kind": kind}
         settings = {"origin": "development_batch", "recording_sha256": rec["digest"], "source_key": night.key}

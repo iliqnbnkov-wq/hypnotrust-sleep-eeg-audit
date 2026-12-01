@@ -99,7 +99,14 @@ def test_research_studio_end_to_end_and_locale(tmp_path, monkeypatch):
     click("Calculate delta trajectories")
     charts(3)
     go("report")
-    assert len(app.get("download_button")) == 3
+    assert len(app.get("download_button")) == 4
+    go("findings")
+    click("Extract reference and respiratory observations")
+    charts(1)
+    click("Open interval in EEG Laboratory")
+    assert app.session_state["studio_page"] == "lab"
+    go("reliability")
+    assert any("development cohort" in caption.value for caption in app.caption)
     go("breathing")
     charts(2)
     go("biomarkers")
@@ -121,6 +128,9 @@ def test_research_studio_end_to_end_and_locale(tmp_path, monkeypatch):
     clean()
     assert app.title[0].value == "Общ преглед"
     assert registry.setting("language") == "bg"
+    go("findings")
+    assert app.title[0].value == "Находки"
+    charts(1)
 
 
 def test_overview_counts_union_of_saved_intervals(tmp_path, monkeypatch):

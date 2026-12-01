@@ -253,6 +253,10 @@ def analytics_page(ui: UI):
 
 
 def report_page(ui: UI):
+    import importlib.util
+
+    from .report_figures import pdf_report
+
     rec = ui.need_recording()
     if rec is None:
         return
@@ -271,20 +275,32 @@ def report_page(ui: UI):
     st.subheader(t("scientific_limits"))
     st.write(t("report_limits"))
     prefix = f"hypnotrust-{rec['id'][:8]}-{language}"
-    for column, (key, make, extension, mime) in zip(st.columns(3), (
+    formats = [
         ("report_html", html_report, "html", "text/html"),
         ("report_json", json_report, "json", "application/json"),
         ("report_csv", findings_csv, "csv", "text/csv"),
-    )):
-        column.download_button(ui.t(key), data=make(prepared, language), file_name=f"{prefix}.{extension}",
+    ]
+    if importlib.util.find_spec("matplotlib"):
+        formats.append(("report_pdf", pdf_report, "pdf", "application/pdf"))
+    else:
+        st.info(t("pdf_unavailable"))
+    for column, (key, make, extension, mime) in zip(st.columns(len(formats)), formats):
+        column.download_button(ui.t(key), data=lambda formatter=make: formatter(prepared, language),
+                               file_name=f"{prefix}.{extension}",
                                mime=mime, on_click="ignore")
 
 
 def _respiratory(ui: UI, rec: dict, edf):
+    from .cap import respiratory_endpoint_requirements
+
     st.caption(ui.t("respiratory_note"))
     kinds = ("Airflow", "Thoracic", "Abdominal", "Respiratory", "SpO2", "Heart rate")
     channels = [ch for ch in rec["channels"] if ch["kind"] in kinds]
     st.caption(f"{ui.t('missing_kinds')} · {', '.join(k for k in kinds if k not in {ch['kind'] for ch in channels}) or '—'}")
+    endpoint = respiratory_endpoint_requirements(channels)
+    if not endpoint["requirements_met"]:
+        st.info(ui.t("respiratory_events_missing"))
+        st.caption(" · ".join(ui.t(key) for key in endpoint["missing"]))
     if not channels:
         st.info(ui.t("no_resp"))
         return

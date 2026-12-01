@@ -68,6 +68,15 @@ NIGHTS_BY_KEY = {night.key: night for night in DEVELOPMENT_NIGHTS}
 ASSETS = {asset.name: asset for night in DEVELOPMENT_NIGHTS for asset in (night.psg, night.hypnogram)}
 
 
+def approved_night(recording: dict) -> Night | None:
+    night = NIGHTS_BY_KEY.get(recording.get("source_key"))
+    if (night and recording["dataset"] == "sleep_edf" and recording["cohort"] == COHORT
+            and recording["participant"] == night.participant and recording["digest"] == night.psg.digest
+            and recording["night"] == night.night):
+        return night
+    return None
+
+
 def default_source() -> Path:
     return Path.home() / "mne_data" / "physionet-sleep-data"
 

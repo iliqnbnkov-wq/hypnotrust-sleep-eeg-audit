@@ -61,8 +61,33 @@ def _artifact_digest(path: Path, _modified: int, _size: int) -> str:
         return file_digest(artifact, "sha256").hexdigest()
 
 
+def model_artifact_hashes(*, calibration=False) -> dict:
+    from core.config import get_default_app_config
+
+    config = get_default_app_config()
+    paths = [config.model_path, config.features_path]
+    if calibration:
+        paths.append(config.calibrator_path)
+    artifacts = {}
+    for path in paths:
+        if path is not None and path.is_file():
+            stat = path.stat()
+            artifacts[path.name] = _artifact_digest(path, stat.st_mtime_ns, stat.st_size)
+    return artifacts
+
+
 def stage_record(path: Path, channels: list[dict], review_fraction: float,
                  *, calibration: bool = False) -> dict:
+    key = "v3b" if calibration else "v2"
+    result = stage_versions(path, channels, review_fraction, calibration=calibration)[key]
+    result.pop("probabilities")
+    result.pop("stage_order")
+    return result
+
+
+def stage_versions(path: Path, channels: list[dict], review_fraction: float, *,
+                   calibration: bool = True, start: float = 0, end: float | None = None) -> dict:
+    """Extract frozen features once, with separate raw and calibrated predictions."""
     from core.config import get_default_app_config, get_default_pipeline_config
     from core.pipeline import run_full_pipeline
     from core.prediction import load_model, predict_stages_from_probabilities
@@ -72,56 +97,57 @@ def stage_record(path: Path, channels: list[dict], review_fraction: float,
     from sklearn.exceptions import InconsistentVersionWarning
     import mne
 
-    app_config = replace(get_default_app_config(), apply_calibration=calibration)
-    state = model_status(app_config)
+    state = model_status(replace(get_default_app_config(), apply_calibration=calibration))
     if state != "model_available":
         raise ValueError(state)
     if not inputs_supported(channels):
         raise ValueError("incompatible_model_channels")
     required = _required_labels(channels)
-    raw = mne.io.read_raw_edf(path, include=required,
-                             preload=False, verbose="ERROR")
-    n_epochs = int(raw.n_times / raw.info["sfreq"] // EPOCH_S)
-    if n_epochs <= 0:
-        raise ValueError("short_window")
-    if raw.n_times * len(required) > 30_000_000:
-        raise ValueError("staging_size")
-    config = replace(get_default_pipeline_config(), apply_calibration=calibration)
+    config = get_default_pipeline_config()
     try:
-        with warnings.catch_warnings():
-            warnings.simplefilter("error", InconsistentVersionWarning)
-            warnings.filterwarnings("ignore", message="Setting the shape on a NumPy array",
-                                    category=DeprecationWarning, module=r"joblib\.numpy_pickle")
-            warnings.filterwarnings("ignore", message="X has feature names, but RandomForestClassifier",
-                                    category=UserWarning, module=r"sklearn\.utils\.validation")
-            result = run_full_pipeline(raw, config=config, subject=0, recording=1)
-            predicted, uncertainty = result.predicted_stages, result.uncertainty_df
-            if calibration:
-                calibrated = apply_calibrator(load_model(config.calibrator_path), result.probabilities)
-                predicted = predict_stages_from_probabilities(calibrated, config.stage_order)
-                uncertainty = compute_uncertainty_dataframe(calibrated, predicted, config)
+        with mne.io.read_raw_edf(path, include=required, preload=False, verbose="ERROR") as raw:
+            n_epochs = int(raw.n_times / raw.info["sfreq"] // EPOCH_S)
+            if n_epochs <= 0:
+                raise ValueError("short_window")
+            if raw.n_times * len(required) > 30_000_000:
+                raise ValueError("staging_size")
+            with warnings.catch_warnings():
+                warnings.simplefilter("error", InconsistentVersionWarning)
+                warnings.filterwarnings("ignore", message="Setting the shape on a NumPy array",
+                                        category=DeprecationWarning, module=r"joblib\.numpy_pickle")
+                warnings.filterwarnings("ignore", message="X has feature names, but RandomForestClassifier",
+                                        category=UserWarning, module=r"sklearn\.utils\.validation")
+                result = run_full_pipeline(raw, config=config, subject=0, recording=1)
+                probabilities = {"v2": result.probabilities}
+                if calibration:
+                    probabilities["v3b"] = apply_calibrator(load_model(config.calibrator_path), result.probabilities)
     except InconsistentVersionWarning as error:
         raise ValueError("model_version_mismatch") from error
-    queue = build_review_queue(uncertainty, predicted, review_fraction)
-    review = set(queue.review_table["epoch"].tolist())
-    epochs = [
-        {"start": int(row.epoch) * EPOCH_S, "stage": row.predicted_stage,
-         "confidence": float(row.confidence), "entropy": float(row.entropy),
-         "margin": float(row.margin), "review": int(row.epoch) in review}
-        for row in uncertainty.itertuples(index=False)
-    ]
-    paths = [config.model_path, app_config.features_path]
-    if calibration:
-        paths.append(config.calibrator_path)
-    artifacts = {}
-    for artifact in paths:
-        stat = artifact.stat()
-        artifacts[artifact.name] = _artifact_digest(artifact, stat.st_mtime_ns, stat.st_size)
-    return {"source": "predicted", "model": MODEL_RELEASE,
-            "calibrated": calibration, "model_artifacts": artifacts, "input_channels": required,
-            "epochs": epochs,
-            "review_fraction": review_fraction, "policy": config.uncertainty_policy,
-            "review_cutoff": float(queue.confidence_threshold)}
+
+    epoch_start = np.arange(len(result.probabilities)) * EPOCH_S
+    use = (epoch_start >= start) & (epoch_start + EPOCH_S <= (float("inf") if end is None else end))
+    timeline = epoch_start[use]
+    if not len(timeline):
+        raise ValueError("short_window")
+    variants = {}
+    for key, matrix in probabilities.items():
+        matrix = matrix[use]
+        predicted = predict_stages_from_probabilities(matrix, config.stage_order)
+        uncertainty = compute_uncertainty_dataframe(matrix, predicted, config)
+        queue = build_review_queue(uncertainty, predicted, review_fraction)
+        review = set(queue.review_table["epoch"].tolist())
+        epochs = [
+            {"start": int(time), "stage": row.predicted_stage, "confidence": float(row.confidence),
+             "entropy": float(row.entropy), "margin": float(row.margin), "review": int(row.epoch) in review}
+            for time, row in zip(timeline, uncertainty.itertuples(index=False))
+        ]
+        variants[key] = {"source": "predicted", "model": MODEL_RELEASE, "calibrated": key == "v3b",
+                         "model_artifacts": model_artifact_hashes(calibration=key == "v3b"),
+                         "input_channels": required, "epochs": epochs, "stage_order": list(config.stage_order),
+                         "probabilities": matrix.tolist(), "review_fraction": review_fraction,
+                         "policy": config.uncertainty_policy,
+                         "review_cutoff": float(queue.confidence_threshold)}
+    return variants
 
 
 def uncertainty_events(result: dict) -> list[dict]:

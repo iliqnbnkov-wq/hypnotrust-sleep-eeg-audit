@@ -293,7 +293,9 @@ def _statistical_deviations(ui: UI, rec: dict, latest: dict):
             st.success(ui.t("saved"))
     last = ui.registry.latest(rec["id"]).get("deviations")
     if last:
-        st.caption(ui.t(last["settings"]["stage_source"]))
+        settings = last["settings"]
+        baseline = "interval_baseline" if settings.get("coverage", {}).get("baseline_scope") == "interval" else "whole_record"
+        st.caption(ui.t(settings.get("stage_source", baseline)))
         with st.expander(ui.t("baseline_table")):
             ui.show(last["result"]["baselines"])
         events_view(ui, rec, last)

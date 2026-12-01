@@ -3,12 +3,13 @@
 from __future__ import annotations
 
 from collections import defaultdict
+from decimal import Decimal
 import math
 
 import numpy as np
 
-from .signal_io import MAX_WINDOW_S, MAX_WINDOW_SAMPLES, read_window
-from .spectral import band_power, spectral_entropy, welch
+from .signal_io import MAX_WINDOW_S, MAX_WINDOW_SAMPLES, read_interval
+from .spectral import band_power, spectral_entropy, welch, welch_rows
 
 DEFAULT_QUALITY = {
     "window": 5.0,
@@ -45,7 +46,8 @@ def _ratio(f, psd, low, high, total):
     return power / total if power is not None and total else None
 
 
-def measure_window(values, fs: float, limits: tuple[float, float], line_hz: float) -> dict:
+def measure_window(values, fs: float, limits: tuple[float, float], line_hz: float,
+                   *, spectrum=None, bands: dict | None = None) -> dict:
     values = np.asarray(values, dtype=float)
     finite = np.isfinite(values)
     available = values[finite]
@@ -70,12 +72,19 @@ def measure_window(values, fs: float, limits: tuple[float, float], line_hz: floa
         valid_jumps = finite[1:] & finite[:-1]
         row["jump"] = float(np.max(np.abs(values[1:][valid_jumps] - values[:-1][valid_jumps])))
     if len(values) >= 8 and finite.all():
-        f, psd = welch(values, fs)
+        f, psd = welch(values, fs) if spectrum is None else spectrum
         fmax = float(f[-1])
         limit = min(45.0, fmax)
         reference = band_power(f, psd, 0.5, limit)
         row["relative_delta"] = _ratio(f, psd, 0.5, 4, reference)
         row["band_entropy"] = spectral_entropy(f, psd, 0.5, limit)
+        if bands:
+            row["band_power"] = {name: band_power(f, psd, low, high) for name, (low, high) in bands.items()}
+            row["relative_power"] = {
+                name: (row["band_power"][name] / reference if reference and row["band_power"][name] is not None
+                       and 0.5 <= low < high <= limit else None)
+                for name, (low, high) in bands.items()
+            }
         if limit >= 35:
             row["hf_fraction"] = _ratio(f, psd, 25, limit, reference)
         if line_hz + 1 <= fmax:
@@ -90,36 +99,51 @@ def _event(row: dict, method: str, value: float, threshold: dict, severity: str 
     }
 
 
-def scan(edf, channels: list[dict], start: float, stop: float, config: dict) -> tuple[dict, list[dict]]:
-    config = validate_quality(config)
-    span = config["window"]
-    if not channels or not math.isfinite(start) or not math.isfinite(stop) or not 0 <= start < stop <= edf.duration:
-        raise ValueError("invalid_window")
-    count = int((stop - start) // span)
-    if count < 1:
-        raise ValueError("short_window")
-    if count * len(channels) > MAX_WINDOWS:
-        raise ValueError("scan_size")
+def window_count(start: float, stop: float, span: float) -> int:
+    return int((Decimal(str(stop)) - Decimal(str(start))) // Decimal(str(span)))
+
+
+def measure_block(edf, channels: list[dict], start: float, span: float, first: int, count: int,
+                  line_hz: float, bands: dict | None = None) -> list[dict]:
+    """Measure exact, non-overlapping native-rate windows on one common grid."""
     rows = []
-    flags = []
+    grid_start, grid_span = Decimal(str(start)), Decimal(str(span))
     for channel in channels:
         fs = channel["fs"]
-        per_chunk = min(int(MAX_WINDOW_S // span), int(MAX_WINDOW_SAMPLES / (span * fs)))
-        if per_chunk < 1:
+        per_read = min(int(MAX_WINDOW_S // span), int(MAX_WINDOW_SAMPLES / (span * fs)))
+        if per_read < 1:
             raise ValueError("invalid_window")
-        group = []
-        for i in range(0, count, per_chunk):
-            length = min(per_chunk, count - i)
-            begin = start + i * span
-            reading = read_window(edf, channel, begin, length * span)
+        for i in range(first, first + count, per_read):
+            n = min(per_read, first + count - i)
+            times = [float(grid_start + j * grid_span) for j in range(i, i + n + 1)]
+            reading = read_interval(edf, channel, times[0], times[-1])
             origin = round(reading.time[0] * fs)
-            for offset in range(length):
-                a = start + (i + offset) * span
-                b = a + span
-                left, right = round(a * fs) - origin, round(b * fs) - origin
-                measured = measure_window(reading.values[left:right], fs, reading.physical_limits, config["line_hz"])
-                group.append(measured | {"channel": channel["index"], "start": a, "end": b, "unit": reading.unit})
+            edges = [round(x * fs) - origin for x in times]
+            if edges[0] != 0 or edges[-1] != len(reading.values):
+                raise ValueError("invalid_window")
+            lengths = set(b - a for a, b in zip(edges, edges[1:]))
+            spectra = None
+            if len(lengths) == 1 and (samples := next(iter(lengths))) >= 8:
+                block = reading.values[edges[0]:edges[-1]]
+                if len(block) == n * samples and np.isfinite(block).all():
+                    f, densities = welch_rows(block.reshape(n, samples), fs)
+                    spectra = f, densities
+            for j, (left, right) in enumerate(zip(edges, edges[1:])):
+                spectrum = (spectra[0], spectra[1][j]) if spectra is not None else None
+                features = measure_window(reading.values[left:right], fs, reading.physical_limits,
+                                          line_hz, spectrum=spectrum, bands=bands)
+                rows.append(features | {"channel": channel["index"], "start": times[j],
+                                         "end": times[j + 1], "unit": reading.unit})
+    return rows
 
+
+def quality_flags(rows: list[dict], config: dict) -> list[dict]:
+    """Apply one baseline per channel over the entire requested interval."""
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row["channel"]].append(row)
+    flags = []
+    for group in groups.values():
         variance = [row["variance"] for row in group if row["variance"] is not None and row["invalid_fraction"] == 0]
         median = float(np.median(variance)) if len(variance) >= MIN_BASELINE else None
         for row in group:
@@ -145,7 +169,21 @@ def scan(edf, channels: list[dict], start: float, stop: float, config: dict) -> 
             if median and row["variance"] is not None and row["variance"] / median > config["variance_ratio"]:
                 flags.append(_event(row, "variance", row["variance"] / median,
                                     {"limit": config["variance_ratio"], "unit": "ratio", "baseline": median}))
-        rows.extend(group)
+    return flags
+
+
+def scan(edf, channels: list[dict], start: float, stop: float, config: dict) -> tuple[dict, list[dict]]:
+    config = validate_quality(config)
+    span = config["window"]
+    if not channels or not math.isfinite(start) or not math.isfinite(stop) or not 0 <= start < stop <= edf.duration:
+        raise ValueError("invalid_window")
+    count = window_count(start, stop, span)
+    if count < 1:
+        raise ValueError("short_window")
+    if count * len(channels) > MAX_WINDOWS:
+        raise ValueError("scan_size")
+    rows = measure_block(edf, channels, start, span, 0, count, config["line_hz"])
+    flags = quality_flags(rows, config)
     return {"features": rows, "scan_start": start, "scan_end": start + count * span,
             "window_count": len(rows), "flag_count": len(flags)}, flags
 

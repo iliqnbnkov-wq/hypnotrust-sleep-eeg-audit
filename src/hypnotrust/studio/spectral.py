@@ -77,7 +77,12 @@ def fft(values, fs: float) -> tuple[np.ndarray, np.ndarray]:
 
 def welch(values, fs: float) -> tuple[np.ndarray, np.ndarray]:
     values = _validate(values, fs)
-    nperseg = min(len(values), max(8, round(4 * fs)))
+    return welch_rows(values, fs)
+
+
+def welch_rows(values: np.ndarray, fs: float) -> tuple[np.ndarray, np.ndarray]:
+    """Same Welch estimator independently along the last axis."""
+    nperseg = min(values.shape[-1], max(8, round(4 * fs)))
     return signal.welch(values, fs=fs, window="hann", nperseg=nperseg,
                         noverlap=nperseg // 2, scaling="density", detrend="constant")
 
