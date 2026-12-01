@@ -1,0 +1,21 @@
+{
+  "schema": "hypnotrust-proposed-cohort/1",
+  "dataset": "capslpdb",
+  "release": "1.0.0",
+  "doi": "10.13026/C2VC79",
+  "approval": "pending",
+  "authorized_download": false,
+  "assignments": [],
+  "proposed_roles": {
+    "signal_inventory": "After approval, examine sensor availability and coverage without scoring outcomes.",
+    "method_development": "Participant-disjoint assignment after approved aligned expert events and identity checks.",
+    "locked_evaluation": "Participant-disjoint reserve only after endpoint and scorer provenance are established.",
+    "unassigned": "All current records. Diagnostic grouping alone provides no event reference."
+  },
+  "release_requirements": [
+    "Human approval of participant-level assignment",
+    "Verified signal channel mapping and source hashes",
+    "Expert labels, scored negative coverage and time alignment before apnea endpoint work",
+    "Database attribution and approved local data handling"
+  ]
+}

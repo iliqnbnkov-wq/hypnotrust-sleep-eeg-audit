@@ -111,3 +111,67 @@ python -B -m hypnotrust.studio.manage_dataset inventory
 In the final import, 16 PSG/annotation pairs were already present and 2 new pairs were added. The quality batch reused 16 runs and completed 2 new runs. A signal check opened each authorized recording and measured both EEG channels in the 30–60 s interval. All 18 yielded finite native-rate EEG, FFT, Welch PSD, a spectrogram and delta power. Each attached hypnogram had one row per complete 30-second epoch. These checks cover ingestion, display inputs and the stated time windows.
 
 A separate clean snapshot of the committed source and three existing runtime assets opened an empty registry, showed Dataset Management and detected the frozen model. `pip check` returned `No broken requirements found.` The preserved baseline includes the legacy application, core methods, model weights and frozen results.
+
+## HT-P3-003 full-recording verification on Windows, 2026-12-01
+
+The full-recording run finished for all 18 authorized SC400–SC408 PSGs and both nights of all nine participants. The persisted job table reports 18 complete, 0 partial, 0 failed, 1,492,320 analyzed seconds (414.5333 h), and 278.39 seconds of recorded processing time across jobs. Each recording has 100% measured EEG-window coverage and 100% frozen staging coverage. The 414.5333 hours describe PSG time, including Wake. The completed run saved 72 core analysis revisions across quality, deviations, spectra and staging. Reference and respiratory observations saved another 18 revisions.
+
+| Findings category | Count |
+|---|---:|
+| Invalid-sample or flatline signal quality issue | 0 |
+| Potential technical artifact | 16,018 |
+| Spectral deviation | 1,435 |
+| Temporal deviation | 23,020 |
+| Uncertain stage prediction | 9,954 |
+| Annotated short N2↔N3 reversal | 402 |
+| Sleep architecture observation | 18 |
+| Respiratory sample observation | 18 |
+
+These are individual evidence entries, including overlapping metrics on the same interval. The findings workspace groups intersecting intervals and preserves the original measurements and reviews. The respiratory observations describe a 30-second sample of the oro-nasal signal for each verified recording.
+
+### Annotated N2↔N3 experiment
+
+All 18 matched hypnograms and 36 EEG channel recordings contributed to the experiment. Counts are annotated transition boundaries before spectral window exclusions.
+
+| Stability k | N2→N3 | N3→N2 |
+|---|---:|---:|
+| 1 | 371 | 338 |
+| 2 | 108 | 96 |
+| 3 | 43 | 47 |
+| 5 | 19 | 24 |
+
+At k=3 and n=9, the paired participant-level mean differences (+10 to +30 s minus −30 to −10 s) in absolute delta were +147.080 µV² on Fpz-Cz and +50.480 µV² on Pz-Oz for N2→N3, and −369.423 and −164.483 µV² for N3→N2. Relative delta changed in the same directions. The QA sensitivity analysis excluded 47 of 4,140 k=3 windows across both EEG channels and directions. The direction of each paired delta estimate held under that exclusion. Across the four stability conditions, the recorded windows fell within the EEG coverage. The verified companion hypnograms contained 11 unknown epochs, which interrupt known-stage runs. See the [Phase III methods](HT_P3_003_METHODS.md) for estimands and limits.
+
+### Frozen model reliability on matched development annotations
+
+There were 49,733 matches from 18 records and nine participants, with 11 unknown reference epochs excluded.
+
+| View | Scored epochs | Accuracy | Macro F1 | Cohen's kappa | ECE | Brier | Log loss |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Temporal V2 | 49,733 | 93.344% | .79379 | .86180 | .09064 | .11787 | .26097 |
+| V3 retained | 39,790 | 98.902% | .82615 | .96242 | .06881 | .03231 | .10493 |
+| V3b | 49,733 | 93.157% | .79109 | .85678 | .01352 | .10029 | .20952 |
+
+The original V3 queue retains 80.007% of matched epochs and captures 2,873 of 3,310 Temporal V2 errors (86.798%). V3b reporting includes its own confidence queue, which captures 2,857 of 3,403 errors (83.955%) at 80.007% coverage. These metrics are descriptive and in-sample, with overlapping development provenance. The original Stage-aware V4 policy and artifacts are unavailable. The [methods and search evidence](HT_P3_003_METHODS.md) record the blocker.
+
+### Commands and tests
+
+```powershell
+$env:PYTHONPATH="$PWD;$PWD/src"
+$env:PYTHONIOENCODING='utf-8'
+python -B -m hypnotrust.studio.full_night run
+python -B -m hypnotrust.studio.full_night status
+python -B -m hypnotrust.studio.cohort_analysis --output '../HT-P3-003 Cohort Results'
+python -B -m hypnotrust.studio.findings --all-development
+python -B -m hypnotrust.studio.reliability
+python -B -m pytest -q -rs -p no:cacheprovider tests/studio tests/test_temporal.py tests/test_validation.py tests/test_uncertainty.py tests/test_edf_evaluation.py
+python -B -m pip check
+```
+
+The cohort, observations and reliability commands returned exit code 0. The comparison exports include confusion matrices, a per-stage table, risk–coverage and participant summaries. The cohort exports include detailed and aggregated tables, a local SHA-256 manifest, Bulgarian and English reports, and two 300 DPI PNG and vector PDF figures. A frozen-staging run and report export for the approved SC400 night 1 produced both language versions of HTML, JSON, CSV and native PDF. Report coverage was 79,500 s and 100%, with separate reference and predicted timelines and three localized evidence plots. Each of the ten PDF pages was rasterized with Poppler and inspected.
+
+The test command returned exit code 0 with `129 passed, 4 warnings, 10 subtests passed`. The warnings are the existing legacy EDF class-order warnings. The suite exercised fractional and multi-rate chunk equivalence, exact boundaries, cancellation, interruption and resume, hash verification, corruption, missing channels, zero MAD, protected scope, evidence grouping and localization, stage metrics, CAP synthetic schema and both report languages. In-memory compilation accepted 38 Python files, and `pip check` reported `No broken requirements found`. Executed with Python 3.12.10, Streamlit 1.58.0, NumPy 2.5.0, SciPy 1.18.0, pandas 3.0.3, edfio 0.4.13, MNE 1.12.1, scikit-learn 1.8.0, matplotlib 3.11.0 and pytest 9.2.0.
+
+Streamlit AppTest switched the active EEG Laboratory recording through all 18 authorized PSGs. Each rendered five charts with data. The real registry also opened Dataset Management, Findings, Reliability, Report, Sleep, Quality, Deviations, Respiratory, Biomarkers and Cross-recording Analytics without application errors. An initial run exposed an optional baseline setting missing from the full-recording deviation payload. The fallback reads the persisted coverage scope and the regression suite now checks that page with a full-recording result. `run_studio.ps1 -Headless -Port 8773` served `/_stcore/health` with HTTP 200.
+
+See the [PhysioNet CAP feasibility review](CAP_DATASET_REVIEW.md) and [proposed assignment manifest](CAP_PROPOSED_COHORT.json) for the additional respiratory endpoint prerequisites.
