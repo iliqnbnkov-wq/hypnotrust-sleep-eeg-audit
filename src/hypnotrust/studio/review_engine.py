@@ -49,6 +49,14 @@ def _stage(row: dict) -> str:
     return "stage_unavailable"
 
 
+def group_namespace(definition: dict):
+    return uuid5(NAMESPACE_URL, json.dumps(definition, sort_keys=True))
+
+
+def group_identifier(namespace, participant: str, recording: str, ids: tuple[str, ...]) -> str:
+    return uuid5(namespace, json.dumps([participant, recording, *ids], separators=(",", ":"))).hex
+
+
 def consolidate(evidence: list[dict], policy: GroupPolicy = GroupPolicy(),
                 channel_kinds: dict[tuple[str, int], str] | None = None) -> list[dict]:
     """Group once per original ID with a bounded chronological sweep.
@@ -58,7 +66,7 @@ def consolidate(evidence: list[dict], policy: GroupPolicy = GroupPolicy(),
     """
     channel_kinds = channel_kinds or {}
     definition = asdict(policy)
-    namespace = uuid5(NAMESPACE_URL, json.dumps(definition, sort_keys=True))
+    namespace = group_namespace(definition)
     tracks = defaultdict(list)
     seen = set()
     for row in evidence:
@@ -105,8 +113,7 @@ def consolidate(evidence: list[dict], policy: GroupPolicy = GroupPolicy(),
         rows = group["evidence"]
         ids = tuple(sorted(row["id"] for row in rows))
         channels = {row["channel_index"]: row["channel"] for row in rows}
-        identity = [group["participant"], group["recording"], *ids]
-        group.update(id=uuid5(namespace, json.dumps(identity, separators=(",", ":"))).hex,
+        group.update(id=group_identifier(namespace, group["participant"], group["recording"], ids),
                      channel_indices=tuple(sorted(channels)),
                      channels=tuple(channels[i] for i in sorted(channels)),
                      categories=tuple(sorted({row["category"] for row in rows})),

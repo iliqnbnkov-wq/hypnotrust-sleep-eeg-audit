@@ -10,9 +10,11 @@ from .cohort_analysis import QualityMask
 from .datasets import check_scope
 from .findings import REVIEW_KINDS, findings
 from .registry import Registry, now
-from .review_engine import GroupPolicy, REVIEW_STATES, consolidate
+from .review_engine import GroupPolicy, REVIEW_STATES, consolidate, group_identifier, group_namespace
 from .review_priority import PriorityPolicy, prioritize_group, ranking_key
 from .sleep_edf import approved_night
+
+_UNCHECKED_REVISION = object()
 
 
 def check_review_recording(recording: dict):
@@ -30,6 +32,19 @@ def evidence_revisions(registry: Registry, recording: str) -> dict[str, str]:
                 AND kind IN ('quality','deviations','staging','observations')
             ) WHERE pos=1 ORDER BY kind
         """, (recording,))}
+
+
+def validate_evidence_revisions(registry: Registry, recording: str, revisions: dict[str, str]) -> None:
+    if not set(revisions).issubset(REVIEW_KINDS):
+        raise ValueError("review_invalid_revisions")
+    if revisions:
+        with registry.connect() as db:
+            rows = db.execute("""
+                SELECT kind,id FROM analyses WHERE recording=? AND status='complete'
+                AND id IN (SELECT value FROM json_each(?))
+            """, (recording, json.dumps(list(revisions.values()))))
+            if {r["kind"]: r["id"] for r in rows} != revisions:
+                raise ValueError("review_invalid_revisions")
 
 
 def quality_context(registry: Registry, revision: str | None) -> QualityMask:
@@ -71,7 +86,10 @@ def _interval_quality(mask: QualityMask, index: int, start: float, end: float) -
 def build_groups(registry: Registry, recording: dict, policy: GroupPolicy = GroupPolicy(),
                  revisions: dict[str, str] | None = None, *, detailed: bool = False) -> list[dict]:
     check_review_recording(recording)
-    revisions = evidence_revisions(registry, recording["id"]) if revisions is None else revisions
+    if revisions is None:
+        revisions = evidence_revisions(registry, recording["id"])
+    else:
+        validate_evidence_revisions(registry, recording["id"], revisions)
     if not revisions:
         return []
     items = findings(registry, recording, revisions, include_config=detailed)
@@ -94,34 +112,53 @@ def build_groups(registry: Registry, recording: dict, policy: GroupPolicy = Grou
 
 def evidence_detail(registry: Registry, recording: dict, group: dict) -> list[dict]:
     check_review_recording(recording)
+    if (group["recording"], group["participant"]) != (recording["id"], recording["participant"]):
+        raise ValueError("review_invalid_snapshot")
     pinned = {row["source"]: row["analysis"] for row in group["evidence"] if row["source"] in REVIEW_KINDS}
-    return findings(registry, recording, pinned, event_ids=group["evidence_ids"])
+    validate_evidence_revisions(registry, recording["id"], pinned)
+    rows = findings(registry, recording, pinned, event_ids=group["evidence_ids"])
+    if tuple(sorted(row["id"] for row in rows)) != group["evidence_ids"]:
+        raise ValueError("review_invalid_snapshot")
+    return rows
 
 
-def save_group_review(registry: Registry, group: dict, status: str, notes: str = "", correction: str = "") -> int:
+def save_group_review(registry: Registry, group: dict, status: str, notes: str = "", correction: str = "", *,
+                      expected_revision=_UNCHECKED_REVISION) -> int:
     if status not in REVIEW_STATES or len(notes) > 4000 or len(correction) > 4000:
         raise ValueError("invalid_review")
     check_scope(notes, correction, group["participant"])
     snapshot = {key: group[key] for key in ("id", "recording", "participant", "start", "end", "evidence_ids",
                                            "source_revisions", "grouping", "lane", "categories", "channels")}
+    ids = tuple(group["evidence_ids"])
+    definition = asdict(GroupPolicy(**group["grouping"]))
+    if (not ids or ids != tuple(sorted(set(ids))) or group["id"] !=
+            group_identifier(group_namespace(definition), group["participant"], group["recording"], ids)):
+        raise ValueError("review_invalid_snapshot")
     payload = json.dumps(snapshot, sort_keys=True, ensure_ascii=False, allow_nan=False)
     with registry.connect() as db:
         db.execute("BEGIN IMMEDIATE")
         stored = db.execute("""
             SELECT r.participant FROM recordings r WHERE r.id=?
         """, (group["recording"],)).fetchone()
-        if not stored or stored["participant"] != group["participant"] or not group["evidence_ids"]:
+        if not stored or stored["participant"] != group["participant"]:
             raise ValueError("review_invalid_snapshot")
         matched = db.execute("""
-            SELECT COUNT(*) FROM events e JOIN analyses a ON a.id=e.analysis
-            WHERE a.recording=? AND e.id IN (SELECT value FROM json_each(?))
-        """, (group["recording"], json.dumps(group["evidence_ids"]))).fetchone()[0]
-        if matched != len(group["evidence_ids"]):
+            SELECT e.start,e.end,e.analysis FROM events e JOIN analyses a ON a.id=e.analysis
+            WHERE a.recording=? AND a.status='complete' AND e.id IN (SELECT value FROM json_each(?))
+        """, (group["recording"], json.dumps(ids))).fetchall()
+        if (len(matched) != len(ids) or set(group["source_revisions"]) != {r["analysis"] for r in matched}
+                or group["start"] != min(r["start"] for r in matched)
+                or group["end"] != max(r["end"] for r in matched)):
             raise ValueError("review_invalid_snapshot")
         db.execute("INSERT OR IGNORE INTO review_groups VALUES (?,?,?)", (group["id"], group["recording"], payload))
         old = db.execute("SELECT snapshot FROM review_groups WHERE id=?", (group["id"],)).fetchone()[0]
         if old != payload:
             raise ValueError("review_invalid_snapshot")
+        if expected_revision is not _UNCHECKED_REVISION:
+            current = db.execute("SELECT MAX(id) FROM group_reviews WHERE source_group=?",
+                                 (group["id"],)).fetchone()[0]
+            if current != expected_revision:
+                raise ValueError("review_conflict")
         result = db.execute("INSERT INTO group_reviews(source_group,status,notes,correction,created) VALUES (?,?,?,?,?)",
                             (group["id"], status, notes.strip(), correction.strip(), now()))
         return result.lastrowid
@@ -136,7 +173,7 @@ def group_history(registry: Registry, group_id: str) -> list[dict]:
 def saved_group_reviews(registry: Registry, record_id: str) -> dict[str, dict]:
     with registry.connect() as db:
         rows = db.execute("""
-            SELECT g.id,g.snapshot,r.status,r.notes,r.correction,r.created
+            SELECT g.id,g.snapshot,r.id AS revision,r.status,r.notes,r.correction,r.created
             FROM review_groups g JOIN group_reviews r
             ON r.id=(SELECT MAX(id) FROM group_reviews WHERE source_group=g.id)
             WHERE g.recording=? ORDER BY r.id DESC

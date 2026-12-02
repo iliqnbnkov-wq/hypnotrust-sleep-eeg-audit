@@ -22,6 +22,10 @@ MAX_UPLOAD = 512 * 1024 * 1024
 MAX_ANNOTATIONS = 8 * 1024 * 1024
 REVIEW_STATES = ("unreviewed", "reviewed", "artifact", "variation", "expert")
 ANALYSIS_KINDS = ("spectral", "staging", "quality", "deviations", "transitions", "observations")
+RECORDING_QUERY = (
+    "SELECT r.*, p.cohort, s.source_key, s.night FROM recordings r "
+    "JOIN participants p ON p.id=r.participant LEFT JOIN development_sources s ON s.recording=r.id"
+)
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS participants (
     id TEXT PRIMARY KEY, cohort TEXT NOT NULL, notes TEXT NOT NULL, created TEXT NOT NULL
@@ -276,12 +280,16 @@ class Registry:
 
     def recordings(self) -> list[dict]:
         with self.connect() as db:
-            rows = db.execute(
-                "SELECT r.*, p.cohort, s.source_key, s.night FROM recordings r "
-                "JOIN participants p ON p.id=r.participant LEFT JOIN development_sources s ON s.recording=r.id "
-                "ORDER BY r.created DESC"
-            )
+            rows = db.execute(RECORDING_QUERY + " ORDER BY r.created DESC")
             return [dict(row) | {"channels": json.loads(row["channels"])} for row in rows]
+
+    def recording(self, identifier: str) -> dict:
+        check_scope(identifier)
+        with self.connect() as db:
+            row = db.execute(RECORDING_QUERY + " WHERE r.id=?", (identifier,)).fetchone()
+        if row is None:
+            raise ValueError("unknown_recording")
+        return dict(row) | {"channels": json.loads(row["channels"])}
 
     def remove_recording(self, identifier: str, *, confirmed: bool = False) -> None:
         if not confirmed:

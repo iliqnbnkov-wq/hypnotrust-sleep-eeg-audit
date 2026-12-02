@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import asdict
+import math
 
 from .i18n import translate
 from .review_budget import ReviewBudget, duration_and_epochs, interval_union
@@ -34,8 +35,16 @@ def report_review(registry, recording, revisions: dict[str, str], selection: dic
         budget = ReviewBudget(**selection["budget"]["budget"])
         filters = selection["filters"]
     seconds, epochs, intersecting = duration_and_epochs(interval_union(groups))
-    if budget.kind == "minutes" and seconds > 60 * budget.amount + 1e-9:
-        raise ValueError("review_selection_stale")
+    eligible = len(groups)
+    if selection is not None:
+        eligible = selection["budget"]["eligible_groups"]
+        if budget.scope != "recording" or type(eligible) is not int or not len(groups) <= eligible <= len(all_groups):
+            raise ValueError("review_selection_stale")
+        expected = (min(eligible, int(budget.amount)) if budget.kind == "count" else
+                    math.ceil(eligible * budget.amount / 100) if budget.kind == "percent" else eligible)
+        if (budget.kind != "minutes" and len(groups) != expected
+                or budget.kind == "minutes" and seconds > 60 * budget.amount + 1e-9):
+            raise ValueError("review_selection_stale")
     return {"schema": "ht-review-report/1",
             "scope": "review_selected_only" if selection is not None else "review_full_evidence",
             "original_entries": sum(len(g["evidence_ids"]) for g in all_groups),
@@ -45,7 +54,7 @@ def report_review(registry, recording, revisions: dict[str, str], selection: dic
             "unreviewed_total": sum(g["review_status"] == "unreviewed" for g in all_groups),
             "unreviewed_selected": sum(g["review_status"] == "unreviewed" for g in groups),
             "unique_seconds": seconds, "unique_full_epochs": epochs, "unique_intersecting_epochs": intersecting,
-            "budget": asdict(budget), "eligible_groups": selection["budget"]["eligible_groups"] if selection else len(groups),
+            "budget": asdict(budget), "eligible_groups": eligible,
             "unused_seconds": max(0.0, 60 * budget.amount - seconds) if budget.kind == "minutes" else None,
             "filters": filters, "source_revisions": revisions, "grouping": asdict(grouping),
             "prioritization": asdict(priority),

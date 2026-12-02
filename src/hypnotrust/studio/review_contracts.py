@@ -8,6 +8,16 @@ from typing import Literal, NotRequired, TypedDict
 CONTRACT = "ht-review-integration/1"
 CapabilityState = Literal["supported", "partial", "unavailable", "not_implemented"]
 ReviewState = Literal["unreviewed", "artifact", "expected_variation", "interesting", "further", "unresolved"]
+SignalSampling = Literal["display", "native"]
+ReportFormat = Literal["html", "pdf", "csv", "json"]
+
+
+class ChannelContext(TypedDict):
+    index: int
+    label: str
+    kind: str
+    fs: float
+    unit: str
 
 
 class RecordingContext(TypedDict):
@@ -18,8 +28,10 @@ class RecordingContext(TypedDict):
     recording_sha256: str
     duration_s: float
     time_base: Literal["elapsed_seconds"]
-    channels: list[dict]
+    channels: list[ChannelContext]
     evidence_revisions: dict[str, str]
+    analysis_revisions: NotRequired[dict[str, str]]
+    annotation_revision: NotRequired[str | None]
 
 
 class WindowRequest(TypedDict):
@@ -29,18 +41,30 @@ class WindowRequest(TypedDict):
     end: float
     channel_indices: tuple[int, ...]
     max_points: NotRequired[int]
+    sampling: NotRequired[SignalSampling]
+
+
+class WindowSpectrum(TypedDict):
+    frequency_hz: list[float]
+    power_uv2_per_hz: list[float]
+    delta_uv2: float | None
+    method: Literal["welch_native_review"]
+    density_unit: Literal["µV²/Hz"]
+    delta_unit: Literal["µV²"]
+    delta_band_hz: tuple[float, float]
 
 
 class SignalTrace(TypedDict):
     index: int
     label: str
     unit: str
+    native_unit: str
     fs_hz: float
     sample_count: int
-    valid_fraction: float
+    valid_fraction: float | None
     elapsed_s: list[float]
     values: list[float | None]
-    spectrum: dict | None
+    spectrum: WindowSpectrum | None
 
 
 class WindowResponse(TypedDict):
@@ -50,7 +74,46 @@ class WindowResponse(TypedDict):
     start: float
     end: float
     time_base: Literal["elapsed_seconds"]
+    sampling: SignalSampling
     channels: list[SignalTrace]
+
+
+class StageEpoch(TypedDict):
+    start: float
+    stage: str
+    confidence: NotRequired[float | None]
+    entropy: NotRequired[float | None]
+    margin: NotRequired[float | None]
+    review: NotRequired[bool]
+
+
+class StageSeries(TypedDict):
+    source: Literal["annotated", "predicted"]
+    epochs: list[StageEpoch]
+    provenance: dict
+
+
+class Hypnograms(TypedDict):
+    schema: Literal["ht-hypnograms/1"]
+    recording: str
+    recording_sha256: str
+    start: float
+    end: float
+    epoch_s: Literal[30]
+    time_base: Literal["elapsed_seconds"]
+    reference: StageSeries | None
+    prediction: StageSeries | None
+
+
+class SpectralSummary(TypedDict):
+    schema: Literal["ht-spectral-summary/1"]
+    source: Literal["measured"]
+    recording: str
+    recording_sha256: str
+    analysis_revision: str
+    created: str
+    settings: dict
+    result: dict
 
 
 class EvidenceEntry(TypedDict):
@@ -142,6 +205,14 @@ class ReportSelection(TypedDict):
     filters: dict
     budget: dict
     selected_ids: list[str]
+
+
+class ReviewQueue(TypedDict):
+    schema: Literal["ht-review-queue/1"]
+    selection: ReportSelection
+    groups: list[dict]
+    offset: int
+    limit: int
 
 
 class LabNavigation(TypedDict):
