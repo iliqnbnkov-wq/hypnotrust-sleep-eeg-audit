@@ -687,8 +687,11 @@ def ux_plot_layout(
     return fig
 
 
-def ux_plot(ui, fig: go.Figure, key: str, *, export: bool = False) -> None:
-    st.plotly_chart(fig, width="stretch", theme=None, key=key, config={"displaylogo": False})
+def ux_plot(ui, fig: go.Figure, key: str, *, export: bool = False, fixed_axes: bool = False) -> None:
+    st.plotly_chart(
+        fig, width="stretch", theme=None, key=key,
+        config={"displaylogo": False, "displayModeBar": not fixed_axes},
+    )
     if export:
         st.download_button(
             ui.t("figure_html"),

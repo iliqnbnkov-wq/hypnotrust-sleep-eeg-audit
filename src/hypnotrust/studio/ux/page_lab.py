@@ -2,25 +2,25 @@
 
 from __future__ import annotations
 
+from html import escape
+import math
+
 import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 
-from hypnotrust.studio.findings import findings as collect_findings
-from hypnotrust.studio.signal_io import MAX_WINDOW_S, SignalWindow, open_edf, read_window
+from hypnotrust.studio.signal_io import SignalWindow, open_edf, read_interval
 from hypnotrust.studio.sleep import recording_annotations
 from hypnotrust.studio.spectral import DEFAULT_BANDS, describe, display_indices, fft, process, spectrogram
 from hypnotrust.studio.ui_common import channel_text, csv_download
+from .integration import RegistryReview, event_evidence
+from .measurement import measure_interval
 from .shell import UXContext, get_selected_evidence, set_selected_evidence
+from .timeline import WINDOW_PRESETS, focus_interval, recording_window, set_window
 from .tokens import ux_plot, ux_plot_layout
 
 STAGE_LEVELS = ("Unknown", "N3", "N2", "N1", "REM", "Wake")
-from .measurement import measure_interval
-
-WINDOW_PRESETS = (5.0, 10.0, 30.0, 60.0, 120.0, 300.0)
-SCALE_PRESETS = (0.0, 50.0, 100.0, 250.0, 500.0, 1000.0)
-
 
 def trace_indices(values: np.ndarray, limit: int = 3200) -> tuple[np.ndarray, bool]:
     """Min-max envelope decimation preserving peaks while flagging downsampling."""
@@ -30,7 +30,12 @@ def trace_indices(values: np.ndarray, limit: int = 3200) -> tuple[np.ndarray, bo
     indices = [0, len(values) - 1]
     for left, right in zip(edges, edges[1:]):
         part = values[left:right]
-        indices.extend((left + int(np.argmin(part)), left + int(np.argmax(part))))
+        finite = np.flatnonzero(np.isfinite(part))
+        if finite.size:
+            indices.extend((left + finite[np.argmin(part[finite])], left + finite[np.argmax(part[finite])]))
+        missing = np.flatnonzero(~np.isfinite(part))
+        if missing.size:
+            indices.append(left + missing[0])
     return np.unique(indices), True
 
 
@@ -47,51 +52,40 @@ def _cached_window(
     idx, label, kind, fs, unit = channel_tuple
     ch = {"index": idx, "label": label, "kind": kind, "fs": fs, "unit": unit}
     edf = open_edf(Path(raw_path))
-    return read_window(edf, ch, start, span)
+    fs = edf.signals[idx].sampling_frequency
+    # The display interval is half-open. Convert to channel sample boundaries
+    # before using the backend reader, which rounds times to the nearest sample.
+    def first_sample(time: float) -> int:
+        index = math.floor(time * fs)
+        return index if index / fs >= time else index + 1
+
+    first = first_sample(start)
+    stop = first_sample(min(edf.duration, start + span))
+    if first >= stop:
+        raise ValueError("no_measurable")
+    return read_interval(edf, ch, first / fs, min(edf.duration, stop / fs))
 
 
 def _shift_window(key: str, duration: float, sign: int, step: float | None = None) -> None:
-    span = float(st.session_state.get(key + "_span", 30.0))
-    start = float(st.session_state.get(key + "_start", 0.0))
-    inc = step if step is not None else span
-    new_start = max(0.0, min(max(0.0, duration - span), start + sign * inc))
-    st.session_state[key + "_start"] = new_start
-    st.session_state[key + "_jump_ts"] = new_start
+    span = st.session_state[key + "_span"]
+    set_window(key, duration, st.session_state[key + "_start"] + sign * (step or span), span)
 
 
-def _set_preset_span(key: str, duration: float, new_span: float) -> None:
-    span = min(float(duration), MAX_WINDOW_S, float(new_span))
-    start = float(st.session_state.get(key + "_start", 0.0))
-    st.session_state[key + "_span"] = span
-    st.session_state[key + "_start"] = max(0.0, min(max(0.0, duration - span), start))
+def _jump(key: str, duration: float, source: str) -> None:
+    set_window(key, duration, st.session_state[key + source], st.session_state[key + "_span"])
 
 
 def _apply_selected_span(key: str, duration: float) -> None:
-    span = st.session_state.get(key + "_span_preset")
-    if span is not None:
-        _set_preset_span(key, duration, span)
-        st.session_state[key + "_jump_ts"] = st.session_state[key + "_start"]
-
-
-def _jump_timestamp(key: str, duration: float) -> None:
-    span = float(st.session_state.get(key + "_span", 30.0))
-    target = float(st.session_state.get(key + "_jump_ts", 0.0))
-    st.session_state[key + "_start"] = max(0.0, min(max(0.0, duration - span), target))
+    span = st.session_state[key + "_span_preset"]
+    set_window(key, duration, st.session_state[key + "_start"], span or st.session_state[key + "_span"])
 
 
 def _jump_to_finding_item(key: str, rec: dict, finding: dict) -> None:
-    dur = float(rec["duration"])
-    start = max(0.0, float(finding["start"]))
-    end = min(dur, float(finding["end"]))
-    span = min(dur, MAX_WINDOW_S, max(10.0, end - start))
-    st.session_state[key + "_start"] = min(start, max(0.0, dur - span))
-    st.session_state[key + "_span"] = span
-    st.session_state[key + "_jump_ts"] = st.session_state[key + "_start"]
-    ch_idx = finding.get("channel_index")
-    if isinstance(ch_idx, int) and ch_idx >= 0:
-        cur = list(st.session_state.get(key + "_channels") or [])
-        if ch_idx not in cur:
-            st.session_state[key + "_channels"] = [ch_idx, *cur][:8]
+    focus_interval(key, float(rec["duration"]), float(finding["start"]), float(finding["end"]))
+    channel_index = finding.get("channel_index")
+    if isinstance(channel_index, int) and channel_index >= 0:
+        cur = st.session_state.get(key + "_channels", [])
+        st.session_state[key + "_channels"] = [channel_index, *[i for i in cur if i != channel_index]][:8]
     set_selected_evidence(finding)
 
 
@@ -117,11 +111,8 @@ def _navigator_strip(ctx: UXContext, rec: dict, stages: list[dict], start: float
     """Compact full-recording navigator strip highlighting current active window."""
     tk = ctx.tokens
     fig = go.Figure()
-    if stages:
-        levels = {label: index for index, label in enumerate(STAGE_LEVELS)}
-        x = [r["start"] for r in stages] + [stages[-1]["start"] + 30]
-        y = [levels.get(r["stage"], 0) for r in stages] + [levels.get(stages[-1]["stage"], 0)]
-        labels = [r["stage"] for r in stages] + [stages[-1]["stage"]]
+    x, y, labels = _stage_strip(stages, 0.0, float(rec["duration"]))
+    if x:
         fig.add_trace(
             go.Scatter(
                 x=x,
@@ -160,7 +151,7 @@ def _navigator_strip(ctx: UXContext, rec: dict, stages: list[dict], start: float
         line_color=tk.accent,
         line_width=1.5,
     )
-    fig.update_xaxes(range=(0.0, float(rec["duration"])))
+    fig.update_xaxes(range=(0.0, float(rec["duration"])), fixedrange=True)
     fig = ux_plot_layout(fig, None, None, height=96, tokens=tk, show_legend=False)
     fig.update_layout(margin={"l": 56, "r": 18, "t": 8, "b": 22})
     return fig
@@ -169,9 +160,8 @@ def _navigator_strip(ctx: UXContext, rec: dict, stages: list[dict], start: float
 def _waveform_figure(
     ctx: UXContext,
     readings: list[tuple[dict, SignalWindow, np.ndarray | None]],
-    scale: float,
+    scales: dict[int, float],
     trace_mode: str,
-    drag_mode: str,
     *,
     start: float,
     end: float,
@@ -253,18 +243,17 @@ def _waveform_figure(
                     line={"color": color, "width": width},
                     customdata=samples,
                     hovertemplate=(
-                        f"<b>{ch['label']}</b><br>"
+                        f"<b>{escape(ch['label'])}</b><br>"
                         + ui.t("sample") + " %{customdata}<br>"
-                        + ui.t("elapsed") + " %{x:.3f} s<br>"
-                        + "%{y:.3g} " + (window.unit or "") + "<extra></extra>"
+                        + ui.t("elapsed") + " %{x:.12~g} s<br>"
+                        + "%{y:.10~g} " + (window.unit or "") + "<extra></extra>"
                     ),
                 ),
                 row=i,
                 col=1,
             )
-        clipped = scale > 0 and window.unit == "µV" and any(
-            np.any(np.abs(layer_values) > scale) for _, layer_values, _, _ in layers
-        )
+        scale = scales.get(ch["index"], 0.0)
+        clipped = scale > 0 and any(np.any(np.abs(layer_values) > scale) for _, layer_values, _, _ in layers)
         title = window.unit or ui.t("unknown_unit")
         if clipped:
             title += " · " + ui.t("ux_clipped")
@@ -272,13 +261,14 @@ def _waveform_figure(
             title_text=title,
             row=i,
             col=1,
-            range=[-scale, scale] if scale > 0 and window.unit == "µV" else None,
+            range=[-scale, scale] if scale > 0 else None,
+            fixedrange=True,
         )
 
     # Event & artifact overlays
     for event in events[:80]:
         row = "all" if event["channel"] < 0 else rows_by_channel.get(event["channel"])
-        if row:
+        if row and event["start"] < end and event["end"] >= start:
             ev_color = tk.event_colors.get(event.get("kind", "quality"), tk.palette[5])
             fig.add_vrect(
                 x0=max(start, event["start"]),
@@ -294,9 +284,11 @@ def _waveform_figure(
     # Highlight currently inspected event if inside view
     if highlighted_event:
         hs, he = float(highlighted_event["start"]), float(highlighted_event["end"])
-        if hs < end and he > start:
+        if hs < end and he >= start:
             h_ch = highlighted_event.get("channel_index", highlighted_event.get("channel", -1))
-            h_row = "all" if h_ch is None or h_ch < 0 else rows_by_channel.get(h_ch, "all")
+            h_row = "all" if h_ch is None or h_ch < 0 else rows_by_channel.get(h_ch)
+            if h_row is None:
+                h_row = "all"  # Keep the selected time visible if the source channel is hidden.
             fig.add_vrect(
                 x0=max(start, hs),
                 x1=min(end, he),
@@ -309,12 +301,13 @@ def _waveform_figure(
                 line_dash="dot",
             )
 
-    fig.update_xaxes(range=(start, end), showspikes=True, spikemode="across", spikesnap="cursor", spikethickness=1)
+    fig.update_xaxes(range=(start, end), fixedrange=True, showspikes=True, spikemode="across", spikesnap="cursor", spikethickness=1)
     fig.update_xaxes(title_text=ui.t("elapsed"), row=len(titles), col=1)
     fig.update_annotations(font_size=11.5, xanchor="left", x=0.005)
     height = max(290, len(readings) * 150 + (78 if show_stages else 20))
     fig = ux_plot_layout(fig, height=height, tokens=tk)
-    fig.update_layout(dragmode=drag_mode, hovermode="x")
+    fig.update_yaxes(fixedrange=True)
+    fig.update_layout(dragmode=False, hovermode="x", hoversubplots="axis")
     return fig, any_downsampled
 
 
@@ -401,6 +394,86 @@ def _spectral_views(ctx: UXContext, rec: dict, spectra: list, settings: dict) ->
         st.success(ui.t("saved"))
 
 
+def _select_evidence(key: str, items: dict) -> None:
+    set_selected_evidence(items.get(st.session_state[key]))
+
+
+def _remember_scale(widget_key: str, saved_key: str) -> None:
+    st.session_state[saved_key] = st.session_state[widget_key]
+
+
+def _channel_scales(ui, key: str, readings: list) -> dict[int, float]:
+    st.caption(ui.t("ux_channel_scale_help"))
+    scales = {}
+    for channel, raw, _ in readings:
+        saved = f"{key}_scale_{channel['index']}"
+        widget = "_" + saved
+        st.session_state.setdefault(widget, st.session_state.get(saved, 0.0))
+        scales[channel["index"]] = st.number_input(
+            f"{channel['label']} ({raw.unit or ui.t('unknown_unit')})",
+            min_value=0.0, step=1.0, format="%.10g", key=widget,
+            on_change=_remember_scale, args=(widget, saved),
+        )
+    return scales
+
+
+def _cursor_measurement(ctx: UXContext, key: str, readings: list, fig: go.Figure) -> None:
+    ui = ctx.ui
+    by_index = {channel["index"]: (channel, raw) for channel, raw, _ in readings}
+    idx = st.selectbox(
+        ui.t("channel"), list(by_index), format_func=lambda i: channel_text(by_index[i][0]),
+        key=key + "_inspect_ch",
+    )
+    if idx not in by_index:
+        return
+    _, raw = by_index[idx]
+    first = round(float(raw.time[0]) * raw.fs)
+    last = first + len(raw.values) - 1
+    st.caption(ui.t("ux_cursor_help", first=first, last=last))
+    c_a, c_b = st.columns(2)
+    a = c_a.number_input(ui.t("ux_cursor_a"), first, last, first, step=1, key=f"{key}_a_{idx}_{first}_{last}")
+    b = c_b.number_input(ui.t("ux_cursor_b"), first, last, last, step=1, key=f"{key}_b_{idx}_{first}_{last}")
+    a, b = a - first, b - first
+    time_a, time_b = float(raw.time[a]), float(raw.time[b])
+    if a != b:
+        fig.add_vrect(
+            x0=min(time_a, time_b), x1=max(time_a, time_b),
+            fillcolor=ctx.tokens.accent, opacity=0.12, line_width=0,
+        )
+    cursors = [("A / B", time_a, "solid")] if a == b else [("A", time_a, "solid"), ("B", time_b, "dash")]
+    for label, time, dash in cursors:
+        # Paper y coordinates span every track with one cursor marker and label.
+        fig.add_shape(
+            type="line", x0=time, x1=time, xref="x", y0=0, y1=1, yref="paper",
+            line={"color": ctx.tokens.accent, "width": 1.5, "dash": dash},
+        )
+        fig.add_annotation(x=time, xref="x", y=1, yref="paper", text=label, showarrow=False,
+                           yanchor="top", bgcolor=ctx.tokens.bg_surface, font_color=ctx.tokens.ink)
+
+    try:
+        metrics = measure_interval(raw.time, raw.values, a, b, fs=raw.fs)
+    except ValueError:
+        st.info(ui.t("no_measurable"))
+        return
+
+    unit = raw.unit or ui.t("unknown_unit")
+    rows = []
+    for label, time_label, amplitude, sample in (("A", "A (s)", "A", first + a), ("B", "B (s)", "B", first + b)):
+        rows.append({
+            ui.t("ux_cursor"): label, ui.t("sample"): str(sample),
+            ui.t("elapsed"): f"{metrics[time_label]:.15g}",
+            f"{ui.t('ux_amplitude')} ({unit})": f"{metrics[amplitude]:.15g}",
+        })
+    st.table(rows)
+    st.table([{
+        "Δt (s)": f"{metrics['Δt (s)']:.15g}",
+        f"{ui.t('ux_delta_amplitude')} ({unit})": f"{metrics['ΔV']:.15g}",
+        f"{ui.t('ux_abs_peak')} ({unit})": f"{metrics['|peak|']:.15g}",
+        f"{ui.t('ux_peak_to_peak')} ({unit})": f"{metrics['peak-to-peak']:.15g}",
+        f"RMS ({unit})": f"{metrics['RMS']:.15g}",
+    }])
+
+
 def lab_page(ctx: UXContext) -> None:
     ui = ctx.ui
     rec = ui.need_recording()
@@ -409,187 +482,87 @@ def lab_page(ctx: UXContext) -> None:
 
     key = "lab_" + rec["id"]
     dur = float(rec["duration"])
-    max_span = min(dur, MAX_WINDOW_S)
-    min_span = min(0.5, max_span)
+    window = recording_window(rec)
+    start, span, end = window.start, window.span, window.end
+    max_start = max(0.0, dur - span)
+    if st.session_state.get(key + "_start") != start or st.session_state.get(key + "_span") != span:
+        set_window(key, dur, start, span)
 
-    # Initialize state safely
-    if key + "_start" not in st.session_state:
-        st.session_state[key + "_start"] = 0.0
-    if key + "_span" not in st.session_state:
-        st.session_state[key + "_span"] = min(30.0, max_span)
-    st.session_state[key + "_span"] = max(min_span, min(max_span, float(st.session_state[key + "_span"])))
-    st.session_state[key + "_start"] = max(0.0, min(max(0.0, dur - st.session_state[key + "_span"]), float(st.session_state[key + "_start"])))
+    by_idx = {ch["index"]: ch for ch in rec["channels"]}
+    defaults = [ch["index"] for ch in by_idx.values() if ch["kind"] == "EEG"][:2] or list(by_idx)[:1]
+    channel_key = key + "_channels"
+    if channel_key in st.session_state:
+        st.session_state[channel_key] = [i for i in st.session_state[channel_key] if i in by_idx]
+    else:
+        st.session_state[channel_key] = defaults
 
-    # Compact Workstation Signal Toolbar
+    review = RegistryReview(ui.registry)
     with st.container(key="ux_lab_toolbar", border=True):
-        # Row 1: Channel selection, Display Mode, Stage overlay, Amplitude scale
-        c_ch, c_mode, c_stg, c_scale = st.columns((2.4, 1.35, 1.15, 1.2))
-        by_idx = {ch["index"]: ch for ch in rec["channels"]}
-        defaults = [ch["index"] for ch in rec["channels"] if ch["kind"] == "EEG"][:2] or [rec["channels"][0]["index"]]
+        c_ch, c_mode, c_stage, c_filter = st.columns((2.3, 1.65, 1.15, 1), vertical_alignment="bottom")
         selected_ids = c_ch.multiselect(
-            ui.t("choose_channels"),
-            list(by_idx),
-            default=[i for i in defaults if i in by_idx],
-            format_func=lambda i: channel_text(by_idx[i]),
-            max_selections=8,
-            key=key + "_channels",
+            ui.t("choose_channels"), list(by_idx),
+            format_func=lambda i: channel_text(by_idx[i]), max_selections=8, key=channel_key,
         )
-        channels = [by_idx[i] for i in selected_ids]
-
         trace_mode = c_mode.segmented_control(
-            ui.t("ux_trace_mode"),
-            ("raw", "filtered", "overlay"),
-            default="raw",
-            format_func=lambda m: ui.t(f"ux_trace_{m}"),
-            key=key + "_trace_mode",
+            ui.t("ux_trace_mode"), ("raw", "filtered", "overlay"), default="raw",
+            format_func=lambda m: ui.t(f"ux_trace_{m}"), key=key + "_trace_mode",
         ) or "raw"
-
-        stage_source = c_stg.selectbox(
-            ui.t("display_stages"),
-            ("annotated", "predicted", "stages_off"),
-            format_func=ui.t,
-            key=key + "_source",
+        stage_source = c_stage.selectbox(
+            ui.t("display_stages"), ("annotated", "predicted", "stages_off"),
+            format_func=ui.t, key=key + "_source",
         )
+        with c_filter.popover(ui.t("filtering"), width="stretch"):
+            bp_on = st.checkbox(ui.t("bandpass"), value=(trace_mode != "raw"), key=key + "_bp_on")
+            low_hz = st.number_input(ui.t("lower_hz"), 0.1, 150.0, 0.5, step=0.1, disabled=not bp_on, key=key + "_bp_low")
+            high_hz = st.number_input(ui.t("upper_hz"), 0.2, 200.0, 30.0, step=0.5, disabled=not bp_on, key=key + "_bp_high")
+            notch_hz = st.selectbox(
+                ui.t("notch"), (0.0, 50.0, 60.0),
+                format_func=lambda v: f"{v:g} Hz" if v else ui.t("off"), key=key + "_notch",
+            )
 
-        scale_preset = c_scale.selectbox(
-            ui.t("ux_scale_preset"),
-            SCALE_PRESETS,
-            index=0,
-            format_func=lambda v: ui.t("ux_scale_auto") if v == 0 else f"±{v:g} µV",
-            key=key + "_scale_preset",
-        )
-
-        # Row 2: Window presets, Navigation, Timestamp jump, Jump to Finding, Drag mode
-        r2_pres, r2_nav, r2_jump, r2_drag = st.columns((2.1, 2.2, 1.5, 0.9), vertical_alignment="bottom")
-
-        with r2_pres:
-            avail_presets = [p for p in WINDOW_PRESETS if p <= max_span + 1e-6] or [max_span]
-            cur_span = float(st.session_state[key + "_span"])
-            closest = min(avail_presets, key=lambda p: abs(p - cur_span))
+        r_span, r_jump = st.columns((1.45, 1), vertical_alignment="bottom")
+        with r_span:
+            span_presets = sorted({span, min(300.0, dur), *(p for p in WINDOW_PRESETS if p <= dur)})
+            st.session_state.setdefault(key + "_span_preset", span)
             st.segmented_control(
-                ui.t("ux_window_preset"),
-                avail_presets,
-                default=closest,
-                format_func=lambda p: f"{int(p)} s",
-                key=f"{key}_span_preset",
-                on_change=_apply_selected_span,
-                args=(key, dur),
+                ui.t("ux_window_preset"), span_presets,
+                format_func=lambda p: f"{p:g} s", key=key + "_span_preset",
+                on_change=_apply_selected_span, args=(key, dur),
             )
-        with r2_nav:
-            start = float(st.session_state[key + "_start"])
-            span = float(st.session_state[key + "_span"])
-            paging = (
-                ("previous_window", -1, None, ":material/keyboard_double_arrow_left:"),
-                ("previous_epoch", -1, 30.0, ":material/chevron_left:"),
-                ("next_epoch", 1, 30.0, ":material/chevron_right:"),
-                ("next_window", 1, None, ":material/keyboard_double_arrow_right:"),
-            )
-            for cell, (lbl, sign, step, icon) in zip(st.columns(len(paging)), paging):
-                disabled = start <= 0.0 if sign < 0 else start >= max(0.0, dur - span) - 1e-6
-                cell.button(
-                    "",
-                    help=ui.t(lbl),
-                    icon=icon,
-                    on_click=_shift_window,
-                    args=(key, dur, sign, step),
-                    disabled=disabled,
-                    key=f"{key}_nav_{lbl}",
-                    width="stretch",
-                )
-
-        with r2_jump:
-            if key + "_jump_ts" not in st.session_state:
-                st.session_state[key + "_jump_ts"] = float(st.session_state[key + "_start"])
-            j_in, j_btn = st.columns((2.0, 1.0), vertical_alignment="bottom")
+        with r_jump:
+            j_in, j_btn = st.columns((2, 1), vertical_alignment="bottom")
+            st.session_state.setdefault(key + "_jump_ts", start)
             j_in.number_input(
-                ui.t("ux_jump_time"),
-                min_value=0.0,
-                max_value=max(0.0, dur - min_span),
-                step=1.0,
-                format="%.1f",
-                key=key + "_jump_ts",
+                ui.t("ux_jump_time"), min_value=0.0, max_value=dur,
+                step=0.001, format="%.9f", key=key + "_jump_ts",
             )
             j_btn.button(
-                ui.t("ux_jump_go"),
-                on_click=_jump_timestamp,
-                args=(key, dur),
-                key=key + "_jump_btn",
-                width="stretch",
+                ui.t("ux_jump_go"), on_click=_jump, args=(key, dur, "_jump_ts"),
+                key=key + "_jump_btn", width="stretch",
             )
 
-        with r2_drag:
-            drag_mode = r2_drag.segmented_control(
-                "Mode",
-                ("zoom", "pan"),
-                default="zoom",
-                format_func=lambda m: "Zoom" if m == "zoom" else "Pan",
-                key=key + "_drag",
-                label_visibility="collapsed",
-            ) or "zoom"
-
-        # Row 3: Channel visibility filter, Jump to Finding, Exploratory Filters
-        r3_vis, r3_find, r3_ov, r3_filt = st.columns((1.7, 2.0, 1.1, 1.4), vertical_alignment="center")
-        with r3_vis:
-            visible_ids = st.multiselect(
-                ui.t("ux_channel_visibility"),
-                [ch["index"] for ch in channels],
-                default=[ch["index"] for ch in channels],
-                format_func=lambda i: by_idx[i]["label"],
-                key=key + "_visible_chs",
+        paging = (
+            ("previous_window", -1, None, ":material/keyboard_double_arrow_left:"),
+            ("previous_epoch", -1, 30.0, ":material/chevron_left:"),
+            ("next_epoch", 1, 30.0, ":material/chevron_right:"),
+            ("next_window", 1, None, ":material/keyboard_double_arrow_right:"),
+        )
+        for cell, (label, sign, step, icon) in zip(st.columns(len(paging)), paging):
+            cell.button(
+                ui.t(label), icon=icon, on_click=_shift_window, args=(key, dur, sign, step),
+                disabled=start <= 0.0 if sign < 0 else start >= max_start,
+                key=f"{key}_nav_{label}", width="stretch",
             )
-        with r3_find:
-            rec_findings = collect_findings(ui.registry, rec)
-            if rec_findings:
-                f_by_id = {f["id"]: f for f in rec_findings[:150]}
-                f_sel, f_btn = st.columns((3.0, 1.1), vertical_alignment="bottom")
-                chosen_fid = f_sel.selectbox(
-                    ui.t("ux_jump_finding"),
-                    list(f_by_id),
-                    format_func=lambda fid: f"{f_by_id[fid]['start']:.1f}s · {ui.t(f_by_id[fid]['method'])} ({f_by_id[fid]['channel']})",
-                    key=key + "_find_sel",
-                )
-                f_btn.button(
-                    ui.t("ux_jump_go"),
-                    key=key + "_find_go",
-                    on_click=_jump_to_finding_item,
-                    args=(key, rec, f_by_id[chosen_fid]),
-                    width="stretch",
-                )
-            else:
-                st.caption(f"{ui.t('ux_jump_finding')}: {ui.t('no_events')}")
-
-        overlays = r3_ov.toggle(ui.t("flag_intervals"), value=True, key=key + "_overlays")
-
-        with r3_filt:
-            with st.popover(ui.t("filtering"), width="stretch"):
-                bp_on = st.checkbox(ui.t("bandpass"), value=(trace_mode != "raw"), key=key + "_bp_on")
-                low_hz = st.number_input(ui.t("lower_hz"), 0.1, 150.0, 0.5, step=0.1, disabled=not bp_on, key=key + "_bp_low")
-                high_hz = st.number_input(ui.t("upper_hz"), 0.2, 200.0, 30.0, step=0.5, disabled=not bp_on, key=key + "_bp_high")
-                notch_hz = st.selectbox(
-                    ui.t("notch"),
-                    (0.0, 50.0, 60.0),
-                    format_func=lambda v: f"{v:g} Hz" if v else ui.t("off"),
-                    key=key + "_notch",
-                )
 
     bandpass = (low_hz, high_hz) if (bp_on or trace_mode in {"filtered", "overlay"}) else None
     notch = notch_hz or None
-
-    visible_channels = [ch for ch in channels if ch["index"] in set(visible_ids)]
-    if not visible_channels:
-        st.info(ui.t("choose_channels"))
-        return
-
-    start = float(st.session_state[key + "_start"])
-    span = min(float(st.session_state[key + "_span"]), max(0.1, dur - start))
-    end = start + span
 
     edf = open_edf(ui.raw(rec))
     bands = ui.registry.setting("bands", DEFAULT_BANDS)
     readings, spectra = [], []
     raw_path_str = str(ui.raw(rec))
 
-    for ch in visible_channels:
+    for ch in (by_idx[i] for i in selected_ids):
         ch_tuple = (ch["index"], ch["label"], ch["kind"], float(ch["fs"]), ch["unit"])
         try:
             window = _cached_window(raw_path_str, rec["digest"], ch_tuple, start, span)
@@ -626,85 +599,65 @@ def lab_page(ctx: UXContext) -> None:
     if stage_source != "stages_off" and not stages:
         st.caption(ui.t("no_annotations" if stage_source == "annotated" else "no_predictions"))
 
-    events = ui.registry.window_events(rec["id"], start, end) if overlays else []
-    cur_ev = get_selected_evidence()
-    if events and (cur_ev is None or cur_ev.get("recording") != rec["id"]):
-        # Pre-populate Evidence Panel with first visible event for this recording
-        ev0 = dict(events[0])
-        ev0.setdefault("channel_index", ev0["channel"])
-        ev0["channel"] = by_idx.get(ev0["channel"], {}).get("label", ui.t("stage_window"))
-        ev0["recording"] = rec["id"]
-        set_selected_evidence(ev0)
+    with st.container(key="ux_lab_timeline"):
+        st.plotly_chart(
+            _navigator_strip(ctx, rec, stages, start, end),
+            width="stretch", theme=None, key="ux_lab_navigator", config={"displayModeBar": False},
+        )
+        if max_start > 0.0:
+            st.session_state.setdefault(key + "_navigator_ts", start)
+            st.slider(
+                ui.t("ux_navigate_recording"), 0.0, max_start,
+                step=min(0.001, max_start), format="%.3f s", key=key + "_navigator_ts",
+                on_change=_jump, args=(key, dur, "_navigator_ts"),
+            )
 
-    # Full-recording navigator strip
-    st.plotly_chart(
-        _navigator_strip(ctx, rec, stages, start, end),
-        width="stretch",
-        theme=None,
-        key="ux_lab_navigator",
-        config={"displayModeBar": False},
-    )
+        f_sel, f_btn, f_flags = st.columns((3.0, 1.4, 1.5), vertical_alignment="bottom")
+        overlays = f_flags.toggle(ui.t("flag_intervals"), value=True, key=key + "_overlays")
+        events = review.events(rec["id"], start, end) if overlays else []
+        # Keep the explicit selection across window changes while retaining access to all recent findings.
+        findings = review.findings(rec)
+        by_evidence = {f["id"]: f for f in findings[:150]}
+        for event in events:
+            by_evidence.setdefault(event["id"], event_evidence(rec, event))
+        currently_selected = get_selected_evidence() or {}
+        selected_id = currently_selected.get("id")
+        event_key = key + "_event"
+        if st.session_state.get(event_key) != selected_id:
+            st.session_state[event_key] = selected_id if selected_id in by_evidence else None
+        chosen_id = f_sel.selectbox(
+            ui.t("ux_jump_finding"), list(by_evidence), index=None, key=event_key,
+            format_func=lambda eid: (
+                f"{by_evidence[eid]['start']:.3f}–{by_evidence[eid]['end']:.3f} s · "
+                f"{ui.t(by_evidence[eid]['method'])} · {ui.t(by_evidence[eid]['channel'])}"
+            ),
+            on_change=_select_evidence, args=(event_key, by_evidence),
+        )
+        f_btn.button(
+            ui.t("ux_jump_go"), key=key + "_find_go", disabled=chosen_id is None,
+            on_click=_jump_to_finding_item, args=(key, rec, by_evidence.get(chosen_id)),
+            width="stretch",
+        )
 
-    # Main Waveform + Synchronized Spectral Tabs
+    if not selected_ids:
+        st.info(ui.t("choose_channels"))
+
     tab_wave, tab_spec = st.tabs([ui.t("view_signals"), ui.t("spectra")])
     with tab_wave:
         if readings:
+            chart = st.empty()
+            scale_controls, cursor_controls = st.columns((1, 2), gap="small")
+            with scale_controls.popover(ui.t("ux_channel_scales"), width="stretch"):
+                scales = _channel_scales(ui, key, readings)
             fig, downsampled = _waveform_figure(
-                ctx,
-                readings,
-                scale_preset,
-                trace_mode,
-                drag_mode,
-                start=start,
-                end=end,
-                stages=stages,
-                events=events,
-                highlighted_event=get_selected_evidence(),
+                ctx, readings, scales, trace_mode, start=start, end=end,
+                stages=stages, events=events, highlighted_event=get_selected_evidence(),
             )
-            with st.expander(ui.t("ux_inspector")):
-                idx = st.selectbox(ui.t("choose_channels"), range(len(readings)),
-                                   format_func=lambda i: channel_text(readings[i][0]), key=key + "_inspect_ch")
-                channel, raw, _ = readings[idx]
-                count = len(raw.values)
-                if count:
-                    a, b = (0, 0) if count == 1 else st.slider(
-                        ui.t("ux_sample_pair"), 0, count - 1, (0, count - 1),
-                        key=f"{key}_ab_{channel['index']}_{start}_{span}",
-                    )
-                    try:
-                        metrics = measure_interval(raw.time, raw.values, a, b)
-                    except ValueError:
-                        st.info(ui.t("no_measurable"))
-                    else:
-                        st.table({label if label.endswith("(s)") else f"{label} ({raw.unit})": [value]
-                                  for label, value in metrics.items()})
-                        fig.add_vrect(x0=raw.time[a], x1=raw.time[b], fillcolor="#729cf5",
-                                      opacity=0.08, line_width=0)
-                else:
-                    st.info(ui.t("no_measurable"))
-            ux_plot(ui, fig, "ux_lab_waveform", export=True)
-            note = ui.t("ux_downsample_warning") if downsampled else ui.t("plot_note")
-            st.caption(f"{note} · {ui.t('ux_zoom_pan_hint')}")
-
-        # Inline quick event selector for the visible window to sync with Evidence Panel
-        if events:
-            ev_map = {e["id"]: e for e in events}
-            sel_ev = st.selectbox(
-                ui.t("selected_event"),
-                list(ev_map),
-                format_func=lambda eid: (
-                    f"{ev_map[eid]['start']:.1f}–{ev_map[eid]['end']:.1f} s · "
-                    f"{by_idx.get(ev_map[eid]['channel'], {}).get('label', ui.t('stage_window'))} · "
-                    f"{ui.t(ev_map[eid]['method'])} [{ui.t(ev_map[eid]['review_status'])}]"
-                ),
-                key=f"{key}_win_ev_sel",
-            )
-            if sel_ev:
-                chosen_ev = dict(ev_map[sel_ev])
-                chosen_ev["channel_index"] = chosen_ev["channel"]
-                chosen_ev["channel"] = by_idx.get(chosen_ev["channel"], {}).get("label", ui.t("stage_window"))
-                chosen_ev["source"] = chosen_ev.get("kind", "quality")
-                set_selected_evidence(chosen_ev)
+            with cursor_controls.expander(ui.t("ux_inspector"), expanded=True):
+                _cursor_measurement(ctx, key, readings, fig)
+            with chart.container():
+                ux_plot(ui, fig, "ux_lab_waveform", export=True, fixed_axes=True)
+                st.caption(ui.t("ux_downsample_warning") if downsampled else ui.t("plot_note"))
 
     with tab_spec:
         if spectra:

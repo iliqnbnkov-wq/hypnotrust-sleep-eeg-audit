@@ -20,10 +20,12 @@ from hypnotrust.studio.sleep import delta_trajectories, recording_annotations, s
 from hypnotrust.studio.spectral import DEFAULT_BANDS, describe
 from hypnotrust.studio.ui_common import OPERATION_ERRORS, channel_text, configure_window, csv_download, picked_channels
 from hypnotrust.studio.ui_research import documentation_page as _legacy_docs, settings_page as _legacy_settings
-from .fixtures import synthetic_biomarker_cohort_fixture, synthetic_respiratory_fixture
+from .fixtures import synthetic_biomarker_cohort_fixture
+from .integration import RespiratorySource, SyntheticRespiratorySource
 from .page_lab import trace_indices
 from .pages_analysis import _hypnogram_single
 from .shell import UXContext, paginated_table, set_selected_evidence
+from .timeline import TimeWindow, recording_window
 from .tokens import status_pill_html, ux_plot, ux_plot_layout
 
 
@@ -345,7 +347,13 @@ def breathing_page(ctx: UXContext) -> None:
 
         defaults = [ch["index"] for ch in channels if ch["kind"] in {"Airflow", "Thoracic", "Abdominal", "SpO2", "EEG"}][:5]
         selected = picked_channels(ui, channels, "ux_resp_ch_" + rec["id"], defaults=defaults)
-        start, span = configure_window(ui, edf.duration, "ux_resp_win_" + rec["id"], default=min(120.0, edf.duration))
+        window = recording_window(rec)
+        start, span = window.start, window.span
+        st.caption(f"{ui.t('ux_status_window')} · {window.start:.3f}–{window.end:.3f} s")
+        st.button(
+            ui.t("ux_open_signal_window"), key="ux_resp_open_signal",
+            on_click=lambda: st.session_state.__setitem__("studio_page", "lab"),
+        )
         if not selected:
             return
         readings = [(ch, read_window(edf, ch, start, span)) for ch in selected]
@@ -367,9 +375,10 @@ def breathing_page(ctx: UXContext) -> None:
                 stats = oxygen_summary(w.values, w.unit)
                 if stats:
                     spo2_rows.append({"channel": ch["label"], "start": start, "end": start + span, **stats})
+        fig.update_xaxes(range=(start, window.end), fixedrange=True)
         fig.update_xaxes(title_text=ui.t("elapsed"), row=len(readings), col=1)
         fig.update_annotations(font_size=11.5, xanchor="left", x=0.005)
-        ux_plot(ui, ux_plot_layout(fig, height=max(280, len(readings) * 125), tokens=tk, show_legend=False), "ux_resp_live_wave", export=True)
+        ux_plot(ui, ux_plot_layout(fig, height=max(280, len(readings) * 125), tokens=tk, show_legend=False), "ux_resp_live_wave", export=True, fixed_axes=True)
         if spo2_rows:
             st.subheader(ui.t("ux_resp_desat"))
             ui.show(spo2_rows)
@@ -377,7 +386,8 @@ def breathing_page(ctx: UXContext) -> None:
 
     # Synthetic HT-P3-005 Respiratory Prototype Fixture
     st.caption(f"{status_pill_html(ui.t('ux_synthetic_demo'), 'synthetic', tk)} · HT-P3-005", unsafe_allow_html=True)
-    fixture = synthetic_respiratory_fixture(0.0, 120.0)
+    source: RespiratorySource = SyntheticRespiratorySource()
+    fixture = source.read(TimeWindow(0.0, 120.0))
     signals = fixture["signals"]
     avail_rows = [
         {ui.t("channel_kind"): s["kind"], ui.t("channel"): s["label"], ui.t("fs"): s["fs"], ui.t("unit"): s["unit"], ui.t("status"): ui.t("available")}
@@ -434,6 +444,7 @@ def breathing_page(ctx: UXContext) -> None:
         ev = ev_by_id[chosen_resp]
         set_selected_evidence({
             "id": ev["id"],
+            "standalone_fixture": True,
             "method": ev["event_type"],
             "channel": ev["channel"],
             "start": ev["start"],

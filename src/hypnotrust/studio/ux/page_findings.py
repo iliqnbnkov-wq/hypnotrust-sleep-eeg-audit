@@ -7,11 +7,12 @@ from html import escape
 import plotly.graph_objects as go
 import streamlit as st
 
-from hypnotrust.studio.findings import CATEGORIES, ensure_observations, explanation, findings as collect_findings
+from hypnotrust.studio.findings import CATEGORIES, ensure_observations, explanation
 from hypnotrust.studio.registry import REVIEW_STATES
 from hypnotrust.studio.signal_io import open_edf, read_window
 from .contracts import REVIEW_BUDGETS, FindingsQuery, filter_findings
 from .fixtures import synthetic_findings_fixture
+from .integration import RegistryReview, ReviewSource
 from .shell import UXContext, jump_to_ux_lab, paginated_table, set_selected_evidence
 from .tokens import status_pill_html, ux_plot, ux_plot_layout
 
@@ -28,6 +29,7 @@ def _step_finding(key: str, ids: list[str], delta: int) -> None:
 def findings_page(ctx: UXContext) -> None:
     ui = ctx.ui
     tk = ctx.tokens
+    review: ReviewSource = RegistryReview(ui.registry)
     rec = ui.need_recording()
     if rec is None:
         return
@@ -54,7 +56,7 @@ def findings_page(ctx: UXContext) -> None:
         st.success(ui.t("saved"))
 
     if src_mode == "live":
-        all_rows = collect_findings(ui.registry, rec)
+        all_rows = review.findings(rec)
         if not all_rows:
             st.info(ui.t("no_events"))
             st.caption(ui.t("findings_scope"))
@@ -198,7 +200,7 @@ def findings_page(ctx: UXContext) -> None:
                     )
                     r_notes = st.text_area(ui.t("review_notes"), finding.get("review_notes") or "", max_chars=2000)
                     if st.form_submit_button(ui.t("save_review"), width="stretch"):
-                        ui.registry.review(chosen_id, r_stat, r_notes)
+                        review.save(chosen_id, r_stat, r_notes)
                         st.session_state["studio_flash"] = "saved"
                         st.rerun()
             else:
