@@ -63,7 +63,7 @@ def pdf_report(report: dict, language: str) -> bytes:
 
     from .findings import explanation
     from .i18n import translate
-    from .review_report import evidence_explanation, review_summary_fields
+    from .review_report import evidence_explanation, review_summary_fields, stage_label, stage_provenance_text
 
     def t(key):
         return translate(language, key)
@@ -144,7 +144,8 @@ def pdf_report(report: dict, language: str) -> bytes:
             stage_page = page("hypnogram")
             for i, (source, data) in enumerate(report["stages"].items()):
                 upper = 0.86 - 0.39 * i
-                stage_page.text(0.08, upper, t(source), fontsize=12, color=TEAL, weight="bold")
+                stage_page.text(0.08, upper, stage_label(source, data, language), fontsize=12,
+                                color=TEAL, weight="bold", parse_math=False)
                 hypnogram(stage_page.add_axes((0.16, upper - 0.20, 0.72, 0.175)),
                          data["hypnogram"], t("elapsed"), language)
                 line = "   |   ".join(f"{t(row['stage'])} {row['seconds'] / 60:.1f} {t('minutes_short')}"
@@ -208,13 +209,13 @@ def pdf_report(report: dict, language: str) -> bytes:
         y = flow(provenance, t("created"), recording["created"], y)
         if "source_key" in recording:
             y = flow(provenance, t("source"), recording["source_key"], y)
+        for key, value in report["stages"].items():
+            if "provenance" in value:
+                y = flow(provenance, stage_label(key, value, language),
+                         stage_provenance_text(value["provenance"], language), y)
         for key, value in report["analyses"].items():
             description = value["settings"].get("method") or value["settings"].get("origin") or ""
             y = flow(provenance, t(key), f"{value['id']}  ·  {value['created']}\n{description}", y)
-        for key, value in report["stages"].items():
-            if "provenance" in value:
-                detail = value["provenance"]
-                y = flow(provenance, t(key), f"{t(detail['origin'])}  {detail.get('sha256', '')}", y)
         flow(provenance, "", t("detailed_export_note"), y)
         document.savefig(provenance)
     return stream.getvalue()

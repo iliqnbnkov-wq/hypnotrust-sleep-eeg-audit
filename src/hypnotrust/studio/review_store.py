@@ -25,13 +25,17 @@ def check_review_recording(recording: dict):
 
 def evidence_revisions(registry: Registry, recording: str) -> dict[str, str]:
     with registry.connect() as db:
-        return {r["kind"]: r["id"] for r in db.execute("""
-            SELECT id,kind FROM (
-                SELECT id,kind,ROW_NUMBER() OVER (PARTITION BY kind ORDER BY created DESC,id) AS pos
-                FROM analyses WHERE recording=? AND status='complete'
-                AND kind IN ('quality','deviations','staging','observations')
-            ) WHERE pos=1 ORDER BY kind
-        """, (recording,))}
+        return _evidence_revisions(db, recording)
+
+
+def _evidence_revisions(db, recording: str) -> dict[str, str]:
+    return {r["kind"]: r["id"] for r in db.execute("""
+        SELECT id,kind FROM (
+            SELECT id,kind,ROW_NUMBER() OVER (PARTITION BY kind ORDER BY created DESC,id) AS pos
+            FROM analyses WHERE recording=? AND status='complete'
+            AND kind IN ('quality','deviations','staging','observations')
+        ) WHERE pos=1 ORDER BY kind
+    """, (recording,))}
 
 
 def validate_evidence_revisions(registry: Registry, recording: str, revisions: dict[str, str]) -> None:
@@ -123,7 +127,8 @@ def evidence_detail(registry: Registry, recording: dict, group: dict) -> list[di
 
 
 def save_group_review(registry: Registry, group: dict, status: str, notes: str = "", correction: str = "", *,
-                      expected_revision=_UNCHECKED_REVISION) -> int:
+                      expected_revision=_UNCHECKED_REVISION,
+                      expected_evidence: dict[str, str] | None = None) -> int:
     if status not in REVIEW_STATES or len(notes) > 4000 or len(correction) > 4000:
         raise ValueError("invalid_review")
     check_scope(notes, correction, group["participant"])
@@ -137,6 +142,8 @@ def save_group_review(registry: Registry, group: dict, status: str, notes: str =
     payload = json.dumps(snapshot, sort_keys=True, ensure_ascii=False, allow_nan=False)
     with registry.connect() as db:
         db.execute("BEGIN IMMEDIATE")
+        if expected_evidence is not None and _evidence_revisions(db, group["recording"]) != expected_evidence:
+            raise ValueError("review_context_stale")
         stored = db.execute("""
             SELECT r.participant FROM recordings r WHERE r.id=?
         """, (group["recording"],)).fetchone()

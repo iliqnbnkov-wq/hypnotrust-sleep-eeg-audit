@@ -7,6 +7,7 @@ from pathlib import Path
 
 from streamlit.testing.v1 import AppTest
 
+from hypnotrust.studio.i18n import translate
 from hypnotrust.studio.registry import Registry
 from hypnotrust.studio.review_backend import ReviewBackend
 from hypnotrust.studio.review_budget import ReviewBudget
@@ -87,6 +88,10 @@ def test_synthetic_native_measurement_review_conflict_and_scoped_report(tmp_path
     clean()
     selected_evidence = app.session_state["ux_selected_evidence"]
     assert selected_evidence["group_review"] and selected_evidence["id"] == desired["id"]
+    assert selected_evidence["priority_score"] == desired["priority"]["value"]
+    assert "value" not in selected_evidence
+    inspector, = [item.value for item in app.markdown if '<div class="ht-evidence-card">' in item.value]
+    assert "Priority score" in inspector and "Measured value" not in inspector
     app.button(key="ht007_open_lab").click().run()
     clean()
     assert plot("ux_lab_waveform")["layout"]["xaxis"]["range"] == [30, 55]
@@ -150,3 +155,56 @@ def test_synthetic_native_measurement_review_conflict_and_scoped_report(tmp_path
     clean()
     assert any("Доказателствата за записа са променени" in item.value for item in app.warning)
     assert not app.get("download_button")
+
+
+def test_stale_review_form_does_not_save_a_superseded_group(tmp_path, monkeypatch):
+    registry = Registry(tmp_path / "workstation")
+    primary, _ = seed_unified_registry(registry)
+    monkeypatch.setenv("HYPNOTRUST_STUDIO_DATA", str(registry.root))
+    app = AppTest.from_file(APP, default_timeout=90).run()
+    app.sidebar.selectbox(key="active_recording").set_value(primary).run()
+    app.sidebar.button(key="nav_findings").click().run()
+    old_group = app.session_state["ux_selected_evidence"]["id"]
+    backend = ReviewBackend(registry)
+    old_context = backend.context(primary)
+    registry.save_analysis(primary, "quality", {"channel_ids": [0]}, {"scan_start": 0, "scan_end": 360}, [])
+
+    app.text_area(key=f"ht007_decision_{old_group}_notes").set_value("Stale synthetic decision")
+    next(button for button in app.button if button.label == "Save group decision").click().run()
+
+    assert not app.exception
+    assert any("The recording evidence changed" in item.value for item in app.error)
+    assert not backend.group(old_context, old_group)["history"]
+    assert old_context != backend.context(primary)
+
+
+def test_standalone_finding_cannot_highlight_real_signal_timeline(tmp_path, monkeypatch):
+    registry = Registry(tmp_path / "workstation")
+    person = registry.register("SIM-LOCAL-EDF")
+    recording = registry.import_recording(person, "fixture.edf", synthetic_edf(), "local")
+    monkeypatch.setenv("HYPNOTRUST_STUDIO_DATA", str(registry.root))
+    app = AppTest.from_file(APP, default_timeout=90).run()
+    app.sidebar.selectbox(key="active_recording").set_value(recording).run()
+    app.sidebar.button(key="nav_findings").click().run()
+    app.segmented_control(key="ux_findings_source_mode").set_value("synthetic_fixture").run()
+    assert app.session_state["ux_selected_evidence"]["standalone_fixture"] is True
+    app.sidebar.button(key="nav_lab").click().run()
+    assert not app.exception
+    assert "ux_selected_evidence" not in app.session_state
+    chart = next(c for c in app.get("plotly_chart") if c.proto.id.endswith("-ux_lab_waveform"))
+    spec = json.loads(chart.proto.spec)
+    assert not any(shape.get("line", {}).get("dash") == "dot" for shape in spec["layout"].get("shapes", []))
+
+
+def test_full_report_preview_keeps_saved_results_without_raw_edf(tmp_path, monkeypatch):
+    registry = Registry(tmp_path / "workstation")
+    primary, _ = seed_unified_registry(registry)
+    registry.raw_path(primary).unlink()
+    monkeypatch.setenv("HYPNOTRUST_STUDIO_DATA", str(registry.root))
+    app = AppTest.from_file(APP, default_timeout=90).run()
+    app.sidebar.selectbox(key="active_recording").set_value(primary).run()
+    app.sidebar.button(key="nav_report").click().run()
+    assert not app.exception and not app.error
+    assert len(app.get("download_button")) == 4
+    assert any(translate("en", "recording_missing") in item.value for item in app.caption)
+    assert any(item.value == "3" and item.label == translate("en", "flag_count") for item in app.metric)

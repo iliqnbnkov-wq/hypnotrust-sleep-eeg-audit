@@ -65,7 +65,8 @@ def _read_edf(path: Path, header: bytes, *, lazy=True):
                 if (header[236:244].strip() != b"-1"
                     or "incomplete" in str(notice.message).casefold()):
                     raise ValueError("corrupt_edf")
-    except (OSError, ValueError, IndexError, OverflowError):
+    except (OSError, ValueError, IndexError, OverflowError, UnboundLocalError):
+        # edfio 0.4.13 can leave sampling_frequency unset for a zero-duration signal header.
         # Release parser tracebacks and mappings before the caller removes a
         # rejected temporary EDF on Windows.
         edf = None

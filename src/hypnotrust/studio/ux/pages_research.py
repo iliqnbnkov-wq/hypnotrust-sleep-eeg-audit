@@ -12,8 +12,8 @@ from plotly.subplots import make_subplots
 import streamlit as st
 
 from hypnotrust.studio.i18n import translate
-from hypnotrust.studio.report import build_report
 from hypnotrust.studio.research import cognitive_features, coherence, participant_summary, participant_trajectory
+from hypnotrust.studio.review_report import stage_label
 from hypnotrust.studio.signal_io import open_edf, read_window
 from hypnotrust.studio.sleep import delta_trajectories, recording_annotations, stage_summary
 from hypnotrust.studio.spectral import DEFAULT_BANDS, describe
@@ -535,9 +535,7 @@ def report_page(ctx: UXContext) -> None:
         show_ev = sc4.checkbox(ui.t("ux_sec_evidence"), value=True, key="ux_rep_s_ev")
         show_lim = sc5.checkbox(ui.t("ux_sec_limits"), value=True, key="ux_rep_s_lim")
 
-    stages = review.stages()
-    annotated = stages.get("annotated")
-    prepared = build_report(ui.registry, rec, annotated)
+    prepared = review.backend.prepare_report(review.context)
 
     m1, m2, m3 = st.columns(3)
     m1.metric(ui.t("ux_coverage"), f"{prepared['coverage']['coverage_percent']:.1f}%")
@@ -550,11 +548,13 @@ def report_page(ctx: UXContext) -> None:
             st.write(f"**{t('recording')}:** `{rec['participant']}` · `{rec['id'][:8]}` · {prepared['coverage']['analyzed_seconds']:.0f} s ({prepared['coverage']['coverage_percent']:.1f}%)")
             st.caption(f"{t('missing_information')}: {', '.join(t(k) for k in prepared['missing']) or '—'}")
         if show_hyp:
-            epochs = (annotated["epochs"] if annotated and annotated.get("epochs") else [])
-            if not epochs:
-                epochs = stages.get("predicted", {}).get("epochs", [])
-            if epochs:
-                ux_plot(ui, _hypnogram_single(ctx, epochs), "ux_rep_hyp_preview")
+            stages = prepared["stages"]
+            role = "annotated" if "annotated" in stages else "predicted"
+            if series := stages.get(role):
+                epochs = [{"start": start + 30 * i, "stage": stage} for start, end, stage in series["hypnogram"]
+                          for i in range(round((end - start) / 30))]
+                ux_plot(ui, _hypnogram_single(ctx, epochs, stage_label(role, series, language),
+                                             dashed=role == "predicted"), "ux_rep_hyp_preview")
             else:
                 st.caption(t("no_annotations"))
         if show_fnd and prepared["findings"]:

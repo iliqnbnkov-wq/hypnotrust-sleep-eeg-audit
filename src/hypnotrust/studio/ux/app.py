@@ -89,10 +89,10 @@ def main() -> None:
     st.session_state["studio_page"] = page
 
     ui = render_sidebar(db, lang, records, page)
-    # Clear stale evidence when switching active recording or leaving synthetic fixture pages
+    # A fixture page reconstructs its own selection on each render.
     cur_ev = st.session_state.get("ux_selected_evidence")
     if isinstance(cur_ev, dict):
-        if ui.recording is None or cur_ev.get("recording") != ui.recording["id"]:
+        if cur_ev.get("standalone_fixture") or ui.recording is None or cur_ev.get("recording") != ui.recording["id"]:
             st.session_state.pop("ux_selected_evidence", None)
     progress = db.progress()
     cov_pct = recording_coverage_pct(db, ui.recording) if ui.recording else None

@@ -379,6 +379,10 @@ def render_evidence_panel(ctx: UXContext) -> None:
         val = ev.get("value")
         unit = ux_translate(ui.language, str(ev.get("unit") or "")) if ev.get("unit") else ""
         val_str = f"{val:.4g} {unit}".strip() if isinstance(val, (int, float)) else str(val or "—")
+        value_label = ui.t("ux_measured_value")
+        if "priority_score" in ev:
+            value_label = ui.t("review_rank")
+            val_str = f"{ev['priority_score']:.2f} {ui.t('ht007_priority_unit')}"
 
         ref = ev.get("reference")
         if isinstance(ref, dict):
@@ -398,7 +402,7 @@ def render_evidence_panel(ctx: UXContext) -> None:
             f'<div class="ht-evidence-row"><span class="k">{escape(ui.t("ux_selected_event"))}</span><span class="v">{escape(method_label)}</span></div>',
             f'<div class="ht-evidence-row"><span class="k">{escape(ui.t("channel"))}</span><span class="v">{escape(channel_label)}</span></div>',
             f'<div class="ht-evidence-row"><span class="k">{escape(ui.t("ux_time_interval"))}</span><span class="v">{start:.2f}–{end:.2f} s ({end - start:.2f} s)</span></div>',
-            f'<div class="ht-evidence-row"><span class="k">{escape(ui.t("ux_measured_value"))}</span><span class="v">{escape(val_str)}</span></div>',
+            f'<div class="ht-evidence-row"><span class="k">{escape(value_label)}</span><span class="v">{escape(val_str)}</span></div>',
             f'<div class="ht-evidence-row"><span class="k">{escape(ui.t("ux_reference_value"))}</span><span class="v">{escape(ref_str)}</span></div>',
             f'<div class="ht-evidence-row"><span class="k">{escape(ui.t("ux_detection_method"))}</span><span class="v">{escape(str(ev.get("source", ev.get("origin", "—"))))}</span></div>',
             f'<div class="ht-evidence-row"><span class="k">{escape(ui.t("review_status"))}</span><span class="v">{status_pill_html(ui.t(rstat), r_tone, tk)}</span></div>',

@@ -104,7 +104,7 @@ class WorkstationReview:
             "channel_index": next((index for index in group["channel_indices"] if index >= 0), -1),
             "channel": ", ".join(group["channels"]) or "stage_window",
             "method": "review_lane_" + group["lane"], "source": group["grouping"]["revision"],
-            "value": group["priority"]["value"], "unit": "ht007_priority_unit",
+            "priority_score": group["priority"]["value"],
             "review_status": "review_state_" + group["review_status"],
             "group_review": True, "is_synthetic": self.synthetic,
         }

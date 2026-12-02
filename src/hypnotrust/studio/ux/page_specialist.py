@@ -27,9 +27,13 @@ def _save_decision(review: WorkstationReview, group_id: str, prefix: str, expect
         review.backend.decide(
             review.context, group_id, st.session_state[prefix + "_status"], expected_revision=expected,
             notes=st.session_state[prefix + "_notes"], correction=st.session_state[prefix + "_correction"],
+            require_current_evidence=True,
         )
     except OPERATION_ERRORS as error:
-        st.session_state[prefix + "_feedback"] = error
+        if isinstance(error, ValueError) and str(error) == "review_context_stale":
+            st.session_state["ht007_stale_decision_" + review.context["recording"]] = True
+        else:
+            st.session_state[prefix + "_feedback"] = error
     else:
         st.session_state[prefix + "_feedback"] = "saved"
 
@@ -71,6 +75,8 @@ def review_workspace(ctx: UXContext, recording: dict) -> None:
     ui = ctx.ui
     review = WorkstationReview(ui.registry, recording)
     prefix = "ht007_" + recording["id"]
+    if st.session_state.pop("ht007_stale_decision_" + recording["id"], False):
+        st.error(ui.t("review_context_stale"))
     st.caption(ui.t("review_scope_note"))
     filters, budgets = st.columns(2)
     lanes = list(dict.fromkeys(LANES.values()))

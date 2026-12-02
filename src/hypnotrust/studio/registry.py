@@ -14,7 +14,7 @@ from tempfile import NamedTemporaryFile
 from typing import BinaryIO
 from uuid import UUID, uuid4, uuid5
 
-from .datasets import check_identifier, check_scope, check_upload, validate_mapping
+from .datasets import CHANNEL_KINDS, check_identifier, check_scope, check_upload, validate_mapping
 from .signal_io import companion_epochs, inspect_edf
 from .sleep_edf import COHORT, NIGHTS_BY_KEY, Night
 
@@ -90,6 +90,25 @@ def now() -> str:
 
 def _json(value) -> str:
     return json.dumps(value, ensure_ascii=False, allow_nan=False, separators=(",", ":"))
+
+
+def _recording_row(row: sqlite3.Row) -> dict:
+    try:
+        channels = json.loads(row["channels"])
+    except (TypeError, ValueError) as error:
+        raise ValueError("invalid_recording_metadata") from error
+    duration = row["duration"]
+    if type(duration) not in (int, float) or not 0 < duration < float("inf") or not isinstance(channels, list):
+        raise ValueError("invalid_recording_metadata")
+    if not channels or any(
+        not isinstance(channel, dict) or type(channel.get("index")) is not int or channel["index"] != index
+        or type(channel.get("fs")) not in (int, float) or not 0 < channel["fs"] < float("inf")
+        or channel.get("kind") not in CHANNEL_KINDS
+        or not isinstance(channel.get("label"), str) or not isinstance(channel.get("unit"), str)
+        for index, channel in enumerate(channels)
+    ):
+        raise ValueError("invalid_recording_metadata")
+    return dict(row) | {"channels": channels}
 
 
 def default_root() -> Path:
@@ -281,7 +300,7 @@ class Registry:
     def recordings(self) -> list[dict]:
         with self.connect() as db:
             rows = db.execute(RECORDING_QUERY + " ORDER BY r.created DESC")
-            return [dict(row) | {"channels": json.loads(row["channels"])} for row in rows]
+            return [_recording_row(row) for row in rows]
 
     def recording(self, identifier: str) -> dict:
         check_scope(identifier)
@@ -289,7 +308,7 @@ class Registry:
             row = db.execute(RECORDING_QUERY + " WHERE r.id=?", (identifier,)).fetchone()
         if row is None:
             raise ValueError("unknown_recording")
-        return dict(row) | {"channels": json.loads(row["channels"])}
+        return _recording_row(row)
 
     def remove_recording(self, identifier: str, *, confirmed: bool = False) -> None:
         if not confirmed:

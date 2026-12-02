@@ -13,6 +13,23 @@ from .review_priority import PriorityPolicy
 from .review_store import build_groups, ranked_groups, saved_group_reviews
 
 
+def stage_label(source: str, series: dict, language: str) -> str:
+    if source != "predicted":
+        return translate(language, source)
+    label = translate(language, "report_predicted_stages")
+    model = series.get("provenance", {}).get("model")
+    return f"{label} · {model}" if model else label
+
+
+def stage_provenance_text(provenance: dict, language: str) -> str:
+    lines = [translate(language, provenance["origin"])]
+    if revision := provenance.get("revision"):
+        lines.append(f"{translate(language, 'report_stage_revision')} {revision}")
+    if digest := provenance.get("sha256"):
+        lines.append(f"SHA-256 {digest}")
+    return "\n".join(lines)
+
+
 def report_review(registry, recording, revisions: dict[str, str], selection: dict | None = None) -> dict:
     grouping, priority = GroupPolicy(), PriorityPolicy()
     if selection is not None:

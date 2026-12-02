@@ -16,7 +16,7 @@ from .findings import REVIEW_KINDS, explanation, findings as collect_findings
 from .i18n import translate
 from .report_figures import hypnogram, png, wave
 from .review_capabilities import assess_capabilities
-from .review_report import evidence_explanation, report_review, review_summary_fields
+from .review_report import evidence_explanation, report_review, review_summary_fields, stage_label, stage_provenance_text
 from .signal_io import open_edf, read_window
 from .sleep import stage_summary
 from .spectral import display_indices
@@ -105,7 +105,8 @@ def _selected_evidence(registry, recording, findings, order) -> tuple[list[dict]
     return selected, "report_signal_evidence_unavailable" if unavailable else None
 
 
-def build_report(registry, recording: dict, annotated: dict | None = None, *, review_selection: dict | None = None) -> dict:
+def build_report(registry, recording: dict, annotated: dict | None = None, *, review_selection: dict | None = None,
+                 reference_issue: str | None = None) -> dict:
     analysis = registry.latest(recording["id"], report_projection=True)
     revisions = {kind: item["id"] for kind, item in analysis.items() if kind in REVIEW_KINDS}
     review = report_review(registry, recording, revisions, review_selection)
@@ -149,6 +150,8 @@ def build_report(registry, recording: dict, annotated: dict | None = None, *, re
     missing = [k for k in ("spectral", "quality", "deviations") if k not in evidence]
     if not summaries:
         missing.append("sleep")
+    if reference_issue:
+        missing.append(reference_issue)
     if uncertainty is None:
         missing.append("uncertainty")
     order = {row["id"]: i for i, row in enumerate(review["groups"])}
@@ -201,6 +204,9 @@ def findings_csv(report: dict, language: str) -> bytes:
     writer = csv.writer(stream)
     summary = review_summary_fields(report, language) | {
         "dataset": report["recording"]["dataset"],
+        "digest": report["recording"]["digest"],
+        "report_stage_provenance": {source: series["provenance"]
+                                    for source, series in report["stages"].items() if "provenance" in series},
         "duration": report["recording"]["duration"], "analyzed_duration": report["coverage"]["analyzed_seconds"],
         "review_capabilities": {t("capability_" + key): {"status": t("capability_status_" + value["status"]),
                                 "reasons": [t(reason) for reason in value["reasons"]]}
@@ -334,15 +340,14 @@ def html_report(report: dict, language: str) -> bytes:
     if report["stages"]:
         body.append(f"<h2>{shown(t('sleep'))}</h2><p>{shown(t('stage_pct_note'))}</p>")
         for source, value in report["stages"].items():
-            body.append(f"<h3>{shown(t(source))}</h3>")
-            body.append(offline_plot(t(source) + " · " + t("hypnogram"),
+            label = stage_label(source, value, language)
+            body.append(f"<h3>{shown(label)}</h3>")
+            body.append(offline_plot(label + " · " + t("hypnogram"),
                                      lambda axis: hypnogram(axis, value["hypnogram"], t("elapsed"), language),
                                      table(("start", "end", "stage"),
                                            [(a, b, t(stage)) for a, b, stage in value["hypnogram"]])))
             if "provenance" in value:
-                provenance = value["provenance"]
-                body.append(f"<p>{shown(t(provenance['origin']))} "
-                            f"{shown(provenance.get('sha256', ''))}</p>")
+                body.append(f"<pre>{shown(stage_provenance_text(value['provenance'], language))}</pre>")
             body.append(table(("stage", "seconds", "percent"),
                               [(t(r["stage"]), r["seconds"], r["percent"]) for r in value["durations"]]))
     if report["uncertainty"]:

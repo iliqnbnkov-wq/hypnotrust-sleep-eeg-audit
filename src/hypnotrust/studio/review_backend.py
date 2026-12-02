@@ -179,10 +179,33 @@ class ReviewBackend:
         return {"group": ranked | {"evidence": evidence_detail(self.registry, record, group)}, "history": history}
 
     def decide(self, context: RecordingContext, identifier: str, status: ReviewState, *, expected_revision: int | None,
-               notes: str = "", correction: str = "", grouping: GroupPolicy = GroupPolicy()) -> int:
+               notes: str = "", correction: str = "", grouping: GroupPolicy = GroupPolicy(),
+               require_current_evidence: bool = False) -> int:
         record = self._bound_recording(context)
         group = self._group(record, context["evidence_revisions"], identifier, grouping)
-        return save_group_review(self.registry, group, status, notes, correction, expected_revision=expected_revision)
+        expected_evidence = context["evidence_revisions"] if require_current_evidence else None
+        return save_group_review(self.registry, group, status, notes, correction, expected_revision=expected_revision,
+                                 expected_evidence=expected_evidence)
+
+    def prepare_report(self, context: RecordingContext, *, selection: ReportSelection | None = None) -> dict:
+        """Build the evidence shared by the report preview and all export formats."""
+        record = self._bound_recording(context)
+        if self.context(record["id"]) != context:
+            raise ValueError("review_context_stale")
+        reference_issue = None
+        try:
+            reference = self._reference(record, context.get("annotation_revision"), 0.0, record["duration"])
+        except (ValueError, OSError) as error:
+            reference_issue = str(error) if isinstance(error, ValueError) else "review_source_unverified"
+            if reference_issue not in {"recording_missing", "review_source_unverified", "corrupt_edf",
+                                       "discontinuous_edf"}:
+                raise
+            reference = None
+        result = build_report(self.registry, record, reference, review_selection=selection,
+                              reference_issue=reference_issue)
+        if self.context(record["id"]) != context:
+            raise ValueError("review_context_stale")
+        return result
 
     def report(self, context: RecordingContext, format: ReportFormat, language: str, *,
                selection: ReportSelection | None = None) -> bytes:
@@ -191,11 +214,4 @@ class ReviewBackend:
         formats = {"html": html_report, "pdf": pdf_report, "csv": findings_csv, "json": json_report}
         if format not in formats or language not in {"bg", "en"}:
             raise ValueError("review_invalid_export")
-        record = self._bound_recording(context)
-        if self.context(record["id"]) != context:
-            raise ValueError("review_context_stale")
-        reference = self._reference(record, context.get("annotation_revision"), 0.0, record["duration"])
-        result = build_report(self.registry, record, reference, review_selection=selection)
-        if self.context(record["id"]) != context:
-            raise ValueError("review_context_stale")
-        return formats[format](result, language)
+        return formats[format](self.prepare_report(context, selection=selection), language)

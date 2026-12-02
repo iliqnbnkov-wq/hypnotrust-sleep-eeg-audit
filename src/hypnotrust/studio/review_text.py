@@ -2,6 +2,9 @@
 
 MESSAGES = {
     "saved_staging": ("Saved stage prediction", "Запазено предсказание на стадия"),
+    "report_predicted_stages": ("Predicted stages", "Предсказани стадии"),
+    "report_stage_provenance": ("Stage provenance", "Произход на стадиите"),
+    "report_stage_revision": ("Revision", "Ревизия"),
     "review_scope_note": ("Priorities organize research review. Signal evidence and human decisions are shown separately.",
                           "Приоритетите подреждат изследователския преглед. Сигналните доказателства и човешките решения са отделни."),
     "review_lane": ("Review queue", "Опашка за преглед"),

@@ -345,6 +345,8 @@ MESSAGES = {
     "recording_missing": ("The raw recording is missing from local storage.", "Оригиналният запис липсва от локалното хранилище."),
     "registry_inside_git": ("Choose a data directory outside Git with HYPNOTRUST_STUDIO_DATA.", "Изберете директория за данни извън Git чрез HYPNOTRUST_STUDIO_DATA."),
     "registry_storage": ("The local registry storage path is unavailable.", "Пътят към локалното хранилище е недостъпен."),
+    "invalid_recording_metadata": ("The registry contains invalid recording metadata.",
+                                   "Регистърът съдържа невалидни метаданни за запис."),
     "upload_too_large": ("The EDF exceeds the 512 MiB import limit.", "EDF файлът надхвърля ограничението от 512 MiB за импорт."),
     "confirm_remove": ("Confirm removal before continuing.", "Потвърдете премахването преди да продължите."),
     "coherence_unavailable": ("Select two finite, variable signals with the same sample rate and at least eight seconds.", "Изберете два крайни и променливи сигнала с еднаква честота на дискретизация и поне осем секунди."),
