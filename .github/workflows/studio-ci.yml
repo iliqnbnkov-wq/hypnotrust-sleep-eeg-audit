@@ -2,19 +2,21 @@ name: Studio CI
 
 on:
   push:
-    branches: [feature/hypnotrust-phase3-research-studio, feature/clinical-review-engine]
+    branches: [feature/hypnotrust-phase3-research-studio, feature/clinical-review-engine, feature/ht-p3-007a-integration-prep]
     paths:
       - ".github/workflows/studio-ci.yml"
       - "app/studio.py"
+      - "app/studio_ux.py"
       - "core/**"
       - "src/**"
       - "tests/**"
       - "requirements-studio.txt"
   pull_request:
-    branches: [main, feature/hypnotrust-phase3-research-studio]
+    branches: [main, feature/hypnotrust-phase3-research-studio, feature/clinical-review-engine]
     paths:
       - ".github/workflows/studio-ci.yml"
       - "app/studio.py"
+      - "app/studio_ux.py"
       - "core/**"
       - "src/**"
       - "tests/**"
@@ -58,7 +60,7 @@ jobs:
           printf 'HYPNOTRUST_STUDIO_DATA=%s/hypnotrust-studio\nMPLCONFIGDIR=%s/matplotlib\n_MNE_FAKE_HOME_DIR=%s\n' \
             "$RUNNER_TEMP" "$RUNNER_TEMP" "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Check Python syntax
-        run: python -m compileall -q src/hypnotrust/studio app/studio.py tests/studio
+        run: python -m compileall -q src/hypnotrust/studio app/studio.py app/studio_ux.py tests/studio
       - name: Test ingestion, full-record analysis, review grouping, budgets, reports and protected scope
         run: |
           python -m pytest -q -rs -p no:cacheprovider tests/studio tests/test_temporal.py \

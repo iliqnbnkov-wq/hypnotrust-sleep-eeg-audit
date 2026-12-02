@@ -3,24 +3,20 @@
 from __future__ import annotations
 
 from html import escape
-import math
 
 import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 
-from hypnotrust.studio.signal_io import SignalWindow, open_edf, read_interval
-from hypnotrust.studio.sleep import recording_annotations
+from hypnotrust.studio.review_signals import source_fingerprint
 from hypnotrust.studio.spectral import DEFAULT_BANDS, describe, display_indices, fft, process, spectrogram
 from hypnotrust.studio.ui_common import channel_text, csv_download
-from .integration import RegistryReview, event_evidence
+from .integration import NativeTrace, RegistryReview, WorkstationReview, event_evidence
 from .measurement import measure_interval
 from .shell import UXContext, get_selected_evidence, set_selected_evidence
-from .timeline import WINDOW_PRESETS, focus_interval, recording_window, set_window
+from .timeline import STAGE_LEVELS, WINDOW_PRESETS, TimeWindow, focus_interval, recording_window, set_window, stage_strip
 from .tokens import ux_plot, ux_plot_layout
-
-STAGE_LEVELS = ("Unknown", "N3", "N2", "N1", "REM", "Wake")
 
 def trace_indices(values: np.ndarray, limit: int = 3200) -> tuple[np.ndarray, bool]:
     """Min-max envelope decimation preserving peaks while flagging downsampling."""
@@ -40,30 +36,8 @@ def trace_indices(values: np.ndarray, limit: int = 3200) -> tuple[np.ndarray, bo
 
 
 @st.cache_data(max_entries=32, show_spinner=False)
-def _cached_window(
-    raw_path: str,
-    digest: str,
-    channel_tuple: tuple[int, str, str, float, str],
-    start: float,
-    span: float,
-) -> SignalWindow:
-    from pathlib import Path
-
-    idx, label, kind, fs, unit = channel_tuple
-    ch = {"index": idx, "label": label, "kind": kind, "fs": fs, "unit": unit}
-    edf = open_edf(Path(raw_path))
-    fs = edf.signals[idx].sampling_frequency
-    # The display interval is half-open. Convert to channel sample boundaries
-    # before using the backend reader, which rounds times to the nearest sample.
-    def first_sample(time: float) -> int:
-        index = math.floor(time * fs)
-        return index if index / fs >= time else index + 1
-
-    first = first_sample(start)
-    stop = first_sample(min(edf.duration, start + span))
-    if first >= stop:
-        raise ValueError("no_measurable")
-    return read_interval(edf, ch, first / fs, min(edf.duration, stop / fs))
+def _cached_window(_review: WorkstationReview, fingerprint: tuple, window: TimeWindow, index: int) -> NativeTrace:
+    return _review.native_trace(window, index)
 
 
 def _shift_window(key: str, duration: float, sign: int, step: float | None = None) -> None:
@@ -89,29 +63,11 @@ def _jump_to_finding_item(key: str, rec: dict, finding: dict) -> None:
     set_selected_evidence(finding)
 
 
-def _stage_strip(stages: list[dict], start: float, end: float):
-    levels = {label: index for index, label in enumerate(STAGE_LEVELS)}
-    x, y, labels = [], [], []
-    for epoch in stages:
-        a, b = max(epoch["start"], start), min(epoch["start"] + 30, end)
-        if a >= b:
-            continue
-        if x and a != x[-1]:
-            x.extend((None, None))
-            y.extend((None, None))
-            labels.extend((None, None))
-        label = epoch["stage"]
-        x.extend((a, b))
-        y.extend((levels.get(label, 0),) * 2)
-        labels.extend((label,) * 2)
-    return x, y, labels
-
-
 def _navigator_strip(ctx: UXContext, rec: dict, stages: list[dict], start: float, end: float) -> go.Figure:
     """Compact full-recording navigator strip highlighting current active window."""
     tk = ctx.tokens
     fig = go.Figure()
-    x, y, labels = _stage_strip(stages, 0.0, float(rec["duration"]))
+    x, y, labels = stage_strip(stages, 0.0, float(rec["duration"]))
     if x:
         fig.add_trace(
             go.Scatter(
@@ -159,7 +115,7 @@ def _navigator_strip(ctx: UXContext, rec: dict, stages: list[dict], start: float
 
 def _waveform_figure(
     ctx: UXContext,
-    readings: list[tuple[dict, SignalWindow, np.ndarray | None]],
+    readings: list[tuple[dict, NativeTrace, np.ndarray | None]],
     scales: dict[int, float],
     trace_mode: str,
     *,
@@ -171,7 +127,7 @@ def _waveform_figure(
 ) -> tuple[go.Figure, bool]:
     ui = ctx.ui
     tk = ctx.tokens
-    stage_data = _stage_strip(stages, start, end) if stages else None
+    stage_data = stage_strip(stages, start, end) if stages else None
     show_stages = bool(stage_data and stage_data[0])
     titles = ([ui.t("hypnogram")] if show_stages else []) + [
         f"{ch['label']} ({w.unit or ui.t('unknown_unit')}, {w.fs:g} Hz)"
@@ -484,8 +440,8 @@ def lab_page(ctx: UXContext) -> None:
 
     key = "lab_" + rec["id"]
     dur = float(rec["duration"])
-    window = recording_window(rec)
-    start, span, end = window.start, window.span, window.end
+    active_window = recording_window(rec)
+    start, span, end = active_window.start, active_window.span, active_window.end
     max_start = max(0.0, dur - span)
     if st.session_state.get(key + "_start") != start or st.session_state.get(key + "_span") != span:
         set_window(key, dur, start, span)
@@ -499,6 +455,7 @@ def lab_page(ctx: UXContext) -> None:
         st.session_state[channel_key] = defaults
 
     review = RegistryReview(ui.registry)
+    science = WorkstationReview.capture(ui.registry, rec["id"])
     focused = st.session_state.get("ux_focus", False)
     toolbar = st.expander(ui.t("ux_signal_controls"), expanded=False) if focused else st.container(border=True)
     with toolbar, st.container(key="ux_lab_toolbar"):
@@ -561,15 +518,13 @@ def lab_page(ctx: UXContext) -> None:
     bandpass = (low_hz, high_hz) if (bp_on or trace_mode in {"filtered", "overlay"}) else None
     notch = notch_hz or None
 
-    edf = open_edf(ui.raw(rec))
     bands = ui.registry.setting("bands", DEFAULT_BANDS)
     readings, spectra = [], []
-    raw_path_str = str(ui.raw(rec))
+    fingerprint = source_fingerprint(ui.registry, rec) if selected_ids else None
 
     for ch in (by_idx[i] for i in selected_ids):
-        ch_tuple = (ch["index"], ch["label"], ch["kind"], float(ch["fs"]), ch["unit"])
         try:
-            window = _cached_window(raw_path_str, rec["digest"], ch_tuple, start, span)
+            window = _cached_window(science, fingerprint, active_window, ch["index"])
         except ValueError as error:
             st.warning(f"{channel_text(ch)} · {ui.t(str(error))}")
             continue
@@ -594,11 +549,9 @@ def lab_page(ctx: UXContext) -> None:
 
     # Load sleep stages for navigator and synchronized strip
     stages: list[dict] = []
-    if stage_source == "annotated":
-        stages = recording_annotations(ui.registry, rec["id"], edf=edf)["epochs"]
-    elif stage_source == "predicted":
-        stg = ui.registry.latest(rec["id"], "staging").get("staging")
-        stages = stg["result"]["epochs"] if stg else []
+    if stage_source != "stages_off":
+        series = science.hypnograms()["reference" if stage_source == "annotated" else "prediction"]
+        stages = series["epochs"] if series else []
 
     if stage_source != "stages_off" and not stages:
         st.caption(ui.t("no_annotations" if stage_source == "annotated" else "no_predictions"))
@@ -624,8 +577,10 @@ def lab_page(ctx: UXContext) -> None:
         by_evidence = {f["id"]: f for f in findings[:150]}
         for event in events:
             by_evidence.setdefault(event["id"], event_evidence(rec, event))
+        currently_selected = get_selected_evidence() or {}
+        if currently_selected.get("review_group") and currently_selected["recording"] == rec["id"]:
+            by_evidence[currently_selected["id"]] = currently_selected
         if by_evidence:
-            currently_selected = get_selected_evidence() or {}
             selected_id = currently_selected.get("id")
             event_key = key + "_event"
             if st.session_state.get(event_key) != selected_id:

@@ -24,11 +24,10 @@ from hypnotrust.studio.sleep import (
 )
 from hypnotrust.studio.ui_common import OPERATION_ERRORS, channel_text, csv_download
 from .shell import UXContext, jump_to_ux_lab, paginated_table, set_selected_evidence
-from .integration import RegistryReview
-from .timeline import focus_interval, recording_window
+from .integration import RegistryReview, WorkstationReview
+from .timeline import STAGE_LEVELS, focus_interval, recording_window, stage_strip
 from .tokens import ux_plot, ux_plot_layout
 
-HYPNOGRAM_STAGES = ("Unknown", "N3", "N2", "N1", "REM", "Wake")
 MODELS = {"v2": "Temporal V2", "v3": "V3 · selective", "v3b": "V3b"}
 
 
@@ -41,10 +40,7 @@ def _has_calibrator() -> bool:
 def _hypnogram_single(ctx: UXContext, data: list[dict], title: str | None = None, *, dashed: bool = False) -> go.Figure:
     tk = ctx.tokens
     ui = ctx.ui
-    codes = {stage: idx for idx, stage in enumerate(HYPNOGRAM_STAGES)}
-    x = [r["start"] for r in data] + [data[-1]["start"] + 30]
-    y = [codes.get(r["stage"], 0) for r in data] + [codes.get(data[-1]["stage"], 0)]
-    labels = [r["stage"] for r in data] + [data[-1]["stage"]]
+    x, y, labels = stage_strip(data, 0.0, data[-1]["start"] + 30)
     fig = go.Figure(
         go.Scatter(
             x=x,
@@ -57,7 +53,7 @@ def _hypnogram_single(ctx: UXContext, data: list[dict], title: str | None = None
             hovertemplate="%{x:.0f} s · %{customdata}<extra></extra>",
         )
     )
-    fig.update_yaxes(tickvals=list(range(len(HYPNOGRAM_STAGES))), ticktext=list(HYPNOGRAM_STAGES), range=[-0.35, len(HYPNOGRAM_STAGES) - 0.55])
+    fig.update_yaxes(tickvals=list(range(len(STAGE_LEVELS))), ticktext=list(STAGE_LEVELS), range=[-0.35, len(STAGE_LEVELS) - 0.55])
     return ux_plot_layout(fig, ui.t("elapsed"), ui.t("stage"), height=265, tokens=tk, show_legend=bool(title))
 
 
@@ -65,7 +61,6 @@ def _hypnogram_dual(ctx: UXContext, ref_data: list[dict], pred_data: list[dict])
     """Two clearly separated tracks so reference annotations and model predictions are never visually confused."""
     tk = ctx.tokens
     ui = ctx.ui
-    codes = {stage: idx for idx, stage in enumerate(HYPNOGRAM_STAGES)}
     fig = make_subplots(
         rows=2,
         cols=1,
@@ -82,9 +77,7 @@ def _hypnogram_dual(ctx: UXContext, ref_data: list[dict], pred_data: list[dict])
     ):
         if not series:
             continue
-        x = [r["start"] for r in series] + [series[-1]["start"] + 30]
-        y = [codes.get(r["stage"], 0) for r in series] + [codes.get(series[-1]["stage"], 0)]
-        labels = [r["stage"] for r in series] + [series[-1]["stage"]]
+        x, y, labels = stage_strip(series, 0.0, series[-1]["start"] + 30)
         fig.add_trace(
             go.Scatter(
                 x=x,
@@ -100,9 +93,9 @@ def _hypnogram_dual(ctx: UXContext, ref_data: list[dict], pred_data: list[dict])
             col=1,
         )
         fig.update_yaxes(
-            tickvals=list(range(len(HYPNOGRAM_STAGES))),
-            ticktext=list(HYPNOGRAM_STAGES),
-            range=[-0.35, len(HYPNOGRAM_STAGES) - 0.55],
+            tickvals=list(range(len(STAGE_LEVELS))),
+            ticktext=list(STAGE_LEVELS),
+            range=[-0.35, len(STAGE_LEVELS) - 0.55],
             row=row_idx,
             col=1,
         )
@@ -163,10 +156,10 @@ def sleep_page(ctx: UXContext) -> None:
                 ui.error(error)
         st.caption(ui.t("stage_aware_unavailable"))
 
-    annotated = recording_annotations(ui.registry, rec["id"])
-    ref_epochs = annotated["epochs"]
-    stg_analysis = ui.registry.latest(rec["id"]).get("staging")
-    pred_epochs = stg_analysis["result"]["epochs"] if stg_analysis else []
+    hypnograms = WorkstationReview.capture(ui.registry, rec["id"]).hypnograms()
+    annotated, prediction = hypnograms["reference"], hypnograms["prediction"]
+    ref_epochs = annotated["epochs"] if annotated else []
+    pred_epochs = prediction["epochs"] if prediction else []
 
     ctrl1, ctrl2 = st.columns((2.0, 1.5), vertical_alignment="center")
     source = ctrl1.segmented_control(
@@ -177,17 +170,13 @@ def sleep_page(ctx: UXContext) -> None:
         key="ux_sleep_source_" + rec["id"],
     ) or "annotated"
 
-    if source == "annotated":
-        data = ref_epochs
-        if data:
-            ctrl2.caption(ui.t(annotated["provenance"]["origin"]))
-    elif source == "predicted":
-        data = pred_epochs
-        if stg_analysis:
-            res = stg_analysis["result"]
-            ctrl2.caption(f"{res['model']} · {ui.t('calibration')}: {ui.t('model_available') if res['calibrated'] else ui.t('off')}")
-    else:
-        data = pred_epochs or ref_epochs
+    series = annotated if source == "annotated" else prediction if source == "predicted" else prediction or annotated
+    data = series["epochs"] if series else []
+    if source == "annotated" and annotated:
+        ctrl2.caption(ui.t(annotated["provenance"]["origin"]))
+    elif source == "predicted" and prediction:
+        provenance = prediction["provenance"]
+        ctrl2.caption(f"{provenance.get('model', ui.t('predicted'))} · {provenance['revision'][:8]}")
 
     if not data:
         st.info(ui.t("no_annotations" if source == "annotated" else "no_predictions"))
@@ -196,7 +185,8 @@ def sleep_page(ctx: UXContext) -> None:
     window = recording_window(rec)
     st.subheader(ui.t("hypnogram"))
     dual = source == "compare" and bool(ref_epochs and pred_epochs)
-    fig = _hypnogram_dual(ctx, ref_epochs, pred_epochs) if dual else _hypnogram_single(ctx, data, dashed=(source == "predicted"))
+    fig = (_hypnogram_dual(ctx, ref_epochs, pred_epochs) if dual else
+           _hypnogram_single(ctx, data, dashed=(series["source"] == "predicted")))
     fig.update_xaxes(range=(0.0, rec["duration"]), fixedrange=True)
     fig.add_vrect(
         x0=window.start, x1=window.end, fillcolor=ctx.tokens.accent,
@@ -234,8 +224,9 @@ def sleep_page(ctx: UXContext) -> None:
             "end": float(selected_end),
             "value": ep.get("confidence", ep["stage"]),
             "unit": "probability" if "confidence" in ep else "",
-            "reference": source,
-            "source": source,
+            "reference": series["source"],
+            "source": series["source"],
+            "provenance": series["provenance"],
             "review_status": "expert" if ep.get("review") else "reviewed",
             "explanation": f"{ui.t('stage')}: {ep['stage']} ({selected_start:.0f}–{selected_end:.0f} s).",
             "limitations_text": ui.t("sleep_limits"),
@@ -276,7 +267,7 @@ def sleep_page(ctx: UXContext) -> None:
         for name in ("confidence", "entropy"):
             u_fig.add_scatter(
                 x=[row["start"] for row in pred_epochs],
-                y=[row[name] for row in pred_epochs],
+                y=[row.get(name) for row in pred_epochs],
                 mode="lines",
                 name=ui.t(name),
             )

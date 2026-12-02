@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from html import escape
 import importlib.util
+import json
 from statistics import mean
 
 import numpy as np
@@ -13,7 +14,6 @@ import streamlit as st
 
 from hypnotrust.studio.cap import respiratory_endpoint_requirements
 from hypnotrust.studio.i18n import translate
-from hypnotrust.studio.report import build_report, findings_csv, html_report, json_report
 from hypnotrust.studio.research import cognitive_features, coherence, oxygen_summary, participant_summary, participant_trajectory
 from hypnotrust.studio.signal_io import open_edf, read_window
 from hypnotrust.studio.sleep import delta_trajectories, recording_annotations, stage_summary
@@ -21,7 +21,7 @@ from hypnotrust.studio.spectral import DEFAULT_BANDS, describe
 from hypnotrust.studio.ui_common import OPERATION_ERRORS, channel_text, configure_window, csv_download, picked_channels
 from hypnotrust.studio.ui_research import documentation_page as _legacy_docs, settings_page as _legacy_settings
 from .fixtures import synthetic_biomarker_cohort_fixture
-from .integration import RespiratorySource, SyntheticRespiratorySource
+from .integration import RespiratorySource, SyntheticRespiratorySource, WorkstationReview
 from .page_lab import trace_indices
 from .pages_analysis import _hypnogram_single
 from .shell import UXContext, paginated_table, set_selected_evidence
@@ -548,8 +548,6 @@ def biomarkers_page(ctx: UXContext) -> None:
 
 
 def report_page(ctx: UXContext) -> None:
-    from hypnotrust.studio.report_figures import pdf_report
-
     ui = ctx.ui
     tk = ctx.tokens
     rec = ui.need_recording()
@@ -576,32 +574,43 @@ def report_page(ctx: UXContext) -> None:
         show_ev = sc4.checkbox(ui.t("ux_sec_evidence"), value=True, key="ux_rep_s_ev")
         show_lim = sc5.checkbox(ui.t("ux_sec_limits"), value=True, key="ux_rep_s_lim")
 
-    try:
-        annotated = recording_annotations(ui.registry, rec["id"])
-    except OPERATION_ERRORS:
-        annotated = None
-    prepared = build_report(ui.registry, rec, annotated)
+    science = WorkstationReview.capture(ui.registry, rec["id"])
+    selection_key = "ux_report_selection_" + rec["id"]
+    scope_key = "ux_report_scope_" + rec["id"]
+    saved = st.session_state.get(selection_key)
+    scope = st.radio(ui.t("review_report_scope"),
+                     ("review_full_evidence", "review_selected_only") if saved else ("review_full_evidence",),
+                     horizontal=True, key=scope_key, format_func=ui.t)
+    if scope == "review_selected_only" and saved["context"] != science.context:
+        st.warning(ui.t("review_context_stale"))
+        return
+    selection = saved["selection"] if scope == "review_selected_only" else None
+    prepared_json = science.report("json", language, selection=selection)
+    prepared = json.loads(prepared_json)
+    if selection is not None:
+        st.caption(ui.t("review_scope_selected_note"))
 
     m1, m2, m3 = st.columns(3)
     m1.metric(ui.t("ux_coverage"), f"{prepared['coverage']['coverage_percent']:.1f}%")
     m2.metric(ui.t("flag_count"), len(prepared["findings"]))
     m3.metric(t("missing_information"), len(prepared["missing"]))
 
-    prefix = f"hypnotrust-{rec['id'][:8]}-{language}"
+    prefix = f"hypnotrust-{rec['id'][:8]}-{language}-{'selected' if selection is not None else 'full'}"
     formats = [
-        ("report_html", html_report, "html", "text/html"),
-        ("report_json", json_report, "json", "application/json"),
-        ("report_csv", findings_csv, "csv", "text/csv"),
+        ("html", "text/html"),
+        ("json", "application/json"),
+        ("csv", "text/csv"),
     ]
     if importlib.util.find_spec("matplotlib"):
-        formats.append(("report_pdf", pdf_report, "pdf", "application/pdf"))
+        formats.append(("pdf", "application/pdf"))
     else:
         st.info(t("pdf_unavailable"))
 
-    for col, (key, make, ext, mime) in zip(st.columns(len(formats)), formats):
+    for col, (ext, mime) in zip(st.columns(len(formats)), formats):
         col.download_button(
-            ui.t(key),
-            data=lambda formatter=make: formatter(prepared, language),
+            ui.t("report_" + ext),
+            data=(prepared_json if ext == "json" else
+                  lambda fmt=ext: science.report(fmt, language, selection=selection)),
             file_name=f"{prefix}.{ext}",
             mime=mime,
             on_click="ignore",
@@ -615,12 +624,11 @@ def report_page(ctx: UXContext) -> None:
             st.write(f"**{t('recording')}:** `{rec['participant']}` · `{rec['id'][:8]}` · {prepared['coverage']['analyzed_seconds']:.0f} s ({prepared['coverage']['coverage_percent']:.1f}%)")
             st.caption(f"{t('missing_information')}: {', '.join(t(k) for k in prepared['missing']) or '—'}")
         if show_hyp:
-            epochs = (annotated["epochs"] if annotated and annotated.get("epochs") else [])
-            if not epochs:
-                stg = ui.registry.latest(rec["id"]).get("staging")
-                epochs = stg["result"]["epochs"] if stg else []
-            if epochs:
-                ux_plot(ui, _hypnogram_single(ctx, epochs), "ux_rep_hyp_preview")
+            hypnograms = science.hypnograms()
+            series = hypnograms["reference"] or hypnograms["prediction"]
+            if series and series["epochs"]:
+                ux_plot(ui, _hypnogram_single(ctx, series["epochs"], dashed=(series["source"] == "predicted")),
+                        "ux_rep_hyp_preview")
             else:
                 st.caption(t("no_annotations"))
         if show_fnd and prepared["findings"]:

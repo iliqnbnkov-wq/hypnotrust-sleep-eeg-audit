@@ -7,6 +7,7 @@ import streamlit as st
 from hypnotrust.studio.signal_io import MAX_WINDOW_S
 
 WINDOW_PRESETS = (5.0, 10.0, 30.0, 60.0, 120.0, 300.0)
+STAGE_LEVELS = ("Unknown", "N3", "N2", "N1", "REM", "Wake")
 
 
 @dataclass(frozen=True)
@@ -47,3 +48,21 @@ def focus_interval(key: str, duration: float, start: float, end: float) -> None:
     first = max(0.0, min(duration, start))
     last = max(first, min(duration, end))
     set_window(key, duration, first, max(10.0, last - first))
+
+
+def stage_strip(stages: list[dict], start: float, end: float):
+    levels = {label: index for index, label in enumerate(STAGE_LEVELS)}
+    x, y, labels = [], [], []
+    for epoch in stages:
+        a, b = max(epoch["start"], start), min(epoch["start"] + 30, end)
+        if a >= b:
+            continue
+        if x and a != x[-1]:
+            x.append(None)
+            y.append(None)
+            labels.append(None)
+        label = epoch["stage"]
+        x.extend((a, b))
+        y.extend((levels.get(label, 0),) * 2)
+        labels.extend((label,) * 2)
+    return x, y, labels

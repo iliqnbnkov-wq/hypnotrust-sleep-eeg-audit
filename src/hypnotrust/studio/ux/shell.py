@@ -395,7 +395,7 @@ def render_evidence_panel(ctx: UXContext) -> None:
             f'<div class="ht-evidence-row"><span class="k">{escape(ui.t("ux_measured_value"))}</span><span class="v">{escape(val_str)}</span></div>',
             f'<div class="ht-evidence-row"><span class="k">{escape(ui.t("ux_reference_value"))}</span><span class="v">{escape(ref_str)}</span></div>',
             f'<div class="ht-evidence-row"><span class="k">{escape(ui.t("ux_detection_method"))}</span><span class="v">{escape(str(ev.get("source", ev.get("origin", "—"))))}</span></div>',
-            f'<div class="ht-evidence-row"><span class="k">{escape(ui.t("review_status"))}</span><span class="v">{status_pill_html(ui.t(rstat), r_tone, tk)}</span></div>',
+            f'<div class="ht-evidence-row"><span class="k">{escape(ui.t("review_status"))}</span><span class="v">{status_pill_html(ui.t("review_state_" + rstat if ev.get("review_group") else rstat), r_tone, tk)}</span></div>',
         ])
         st.markdown(f'<div class="ht-evidence-card">{rows_html}</div>', unsafe_allow_html=True)
 
@@ -427,7 +427,8 @@ def render_evidence_panel(ctx: UXContext) -> None:
             )
 
         # Real registry review form (skip saving on synthetic fixtures)
-        if ev.get("id") and not ev.get("is_synthetic") and not ev["id"].startswith(("synth-", "resp-", "epoch-", "epoch:")):
+        if (ev.get("id") and not ev.get("review_group") and not ev.get("is_synthetic")
+                and not ev["id"].startswith(("synth-", "resp-", "epoch-", "epoch:"))):
             with st.expander(ui.t("review_status"), expanded=False):
                 with st.form(f"panel_review_{ev['id']}"):
                     cur_status = rstat if rstat in REVIEW_STATES else "unreviewed"

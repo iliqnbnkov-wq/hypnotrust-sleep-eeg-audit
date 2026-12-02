@@ -5,6 +5,11 @@ from __future__ import annotations
 from hypnotrust.studio.i18n import MESSAGES as BASE_MESSAGES
 
 UX_MESSAGES: dict[str, tuple[str, str]] = {
+    "ux_consolidated_groups": ("Consolidated groups", "Групирани находки"),
+    "review_conflict": ("Another decision was saved. Check the latest review and submit again.",
+                        "Записано е друго решение. Прегледайте последната версия и опитайте отново."),
+    "review_context_stale": ("The source revisions changed. Save a fresh selection in Findings.",
+                             "Версиите на източниците са променени. Запазете нов избор в „Находки“."),
     "ux_clipped": ("outside scale", "извън скалата"),
     "ux_inspector": ("Signal Inspector · raw samples", "Инспектор на сигнала · оригинални семпли"),
     "ux_sample_pair": ("Cursors A and B · sample indices in window", "Курсори A и B · индекси на пробите в прозореца"),
