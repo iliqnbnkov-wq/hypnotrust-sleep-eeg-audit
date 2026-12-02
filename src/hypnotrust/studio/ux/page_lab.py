@@ -16,7 +16,9 @@ from .shell import UXContext, get_selected_evidence, set_selected_evidence
 from .tokens import ux_plot, ux_plot_layout
 
 STAGE_LEVELS = ("Unknown", "N3", "N2", "N1", "REM", "Wake")
-WINDOW_PRESETS = (10.0, 30.0, 60.0, 120.0, 300.0)
+from .measurement import measure_interval
+
+WINDOW_PRESETS = (5.0, 10.0, 30.0, 60.0, 120.0, 300.0)
 SCALE_PRESETS = (0.0, 50.0, 100.0, 250.0, 500.0, 1000.0)
 
 
@@ -62,6 +64,13 @@ def _set_preset_span(key: str, duration: float, new_span: float) -> None:
     start = float(st.session_state.get(key + "_start", 0.0))
     st.session_state[key + "_span"] = span
     st.session_state[key + "_start"] = max(0.0, min(max(0.0, duration - span), start))
+
+
+def _apply_selected_span(key: str, duration: float) -> None:
+    span = st.session_state.get(key + "_span_preset")
+    if span is not None:
+        _set_preset_span(key, duration, span)
+        st.session_state[key + "_jump_ts"] = st.session_state[key + "_start"]
 
 
 def _jump_timestamp(key: str, duration: float) -> None:
@@ -253,8 +262,14 @@ def _waveform_figure(
                 row=i,
                 col=1,
             )
+        clipped = scale > 0 and window.unit == "µV" and any(
+            np.any(np.abs(layer_values) > scale) for _, layer_values, _, _ in layers
+        )
+        title = window.unit or ui.t("unknown_unit")
+        if clipped:
+            title += " · " + ui.t("ux_clipped")
         fig.update_yaxes(
-            title_text=window.unit or ui.t("unknown_unit"),
+            title_text=title,
             row=i,
             col=1,
             range=[-scale, scale] if scale > 0 and window.unit == "µV" else None,
@@ -451,17 +466,15 @@ def lab_page(ctx: UXContext) -> None:
             avail_presets = [p for p in WINDOW_PRESETS if p <= max_span + 1e-6] or [max_span]
             cur_span = float(st.session_state[key + "_span"])
             closest = min(avail_presets, key=lambda p: abs(p - cur_span))
-            chosen_p = st.segmented_control(
+            st.segmented_control(
                 ui.t("ux_window_preset"),
                 avail_presets,
                 default=closest,
                 format_func=lambda p: f"{int(p)} s",
                 key=f"{key}_span_preset",
+                on_change=_apply_selected_span,
+                args=(key, dur),
             )
-            if chosen_p is not None and abs(float(chosen_p) - cur_span) > 0.1:
-                _set_preset_span(key, dur, float(chosen_p))
-                st.rerun()
-
         with r2_nav:
             start = float(st.session_state[key + "_start"])
             span = float(st.session_state[key + "_span"])
@@ -648,6 +661,27 @@ def lab_page(ctx: UXContext) -> None:
                 events=events,
                 highlighted_event=get_selected_evidence(),
             )
+            with st.expander(ui.t("ux_inspector")):
+                idx = st.selectbox(ui.t("choose_channels"), range(len(readings)),
+                                   format_func=lambda i: channel_text(readings[i][0]), key=key + "_inspect_ch")
+                channel, raw, _ = readings[idx]
+                count = len(raw.values)
+                if count:
+                    a, b = (0, 0) if count == 1 else st.slider(
+                        ui.t("ux_sample_pair"), 0, count - 1, (0, count - 1),
+                        key=f"{key}_ab_{channel['index']}_{start}_{span}",
+                    )
+                    try:
+                        metrics = measure_interval(raw.time, raw.values, a, b)
+                    except ValueError:
+                        st.info(ui.t("no_measurable"))
+                    else:
+                        st.table({label if label.endswith("(s)") else f"{label} ({raw.unit})": [value]
+                                  for label, value in metrics.items()})
+                        fig.add_vrect(x0=raw.time[a], x1=raw.time[b], fillcolor="#729cf5",
+                                      opacity=0.08, line_width=0)
+                else:
+                    st.info(ui.t("no_measurable"))
             ux_plot(ui, fig, "ux_lab_waveform", export=True)
             note = ui.t("ux_downsample_warning") if downsampled else ui.t("plot_note")
             st.caption(f"{note} · {ui.t('ux_zoom_pan_hint')}")

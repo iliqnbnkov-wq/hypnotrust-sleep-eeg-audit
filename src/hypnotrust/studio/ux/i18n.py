@@ -5,6 +5,9 @@ from __future__ import annotations
 from hypnotrust.studio.i18n import MESSAGES as BASE_MESSAGES
 
 UX_MESSAGES: dict[str, tuple[str, str]] = {
+    "ux_clipped": ("outside scale", "извън скалата"),
+    "ux_inspector": ("Signal Inspector · raw samples", "Инспектор на сигнала · сурови проби"),
+    "ux_sample_pair": ("Cursors A and B · sample indices in window", "Курсори A и B · индекси на пробите в прозореца"),
     # Navigation groups & pages
     "nav_workspace": ("Workspace", "Работно пространство"),
     "nav_signal_analysis": ("Signal Analysis", "Сигнален анализ"),
