@@ -109,6 +109,13 @@ def test_synthetic_native_measurement_review_conflict_and_scoped_report(tmp_path
     history = reloaded.group(context, group)["history"]
     assert [row["status"] for row in history] == ["artifact", "further"]
 
+    app.segmented_control(key="ux_top_language").set_value("bg").run()
+    clean()
+    assert app.segmented_control(key="ux_findings_source_mode_bg").value == "live"
+    assert app.selectbox(key=f"ht007_{primary}_budget_bg").value == ("minutes", 1)
+    assert app.selectbox(key=f"ht007_{primary}_group_bg").value == group
+    assert any(item.label == "История на прегледа" for item in app.expander)
+
     app.button(key="ht007_open_report").click().run()
     clean()
     assert len(app.get("download_button")) == 4
@@ -141,5 +148,5 @@ def test_synthetic_native_measurement_review_conflict_and_scoped_report(tmp_path
     registry.save_analysis(primary, "spectral", {}, {})
     app.run()
     clean()
-    assert any("The recording evidence changed" in item.value for item in app.warning)
+    assert any("Доказателствата за записа са променени" in item.value for item in app.warning)
     assert not app.get("download_button")

@@ -40,13 +40,16 @@ def findings_page(ctx: UXContext) -> None:
         unsafe_allow_html=True,
     )
 
+    saved_source = "ht007_findings_source"
+    source_key = "ux_findings_source_mode" if ui.language == "en" else "ux_findings_source_mode_bg"
+    st.session_state.setdefault(source_key, st.session_state.get(saved_source, "live"))
     src_mode = st.segmented_control(
         ui.t("ux_findings_source"),
         ("live", "synthetic_fixture"),
-        default="live",
         format_func=lambda k: ui.t("ux_live_registry") if k == "live" else ui.t("ux_synthetic_fixture"),
-        key="ux_findings_source_mode",
+        key=source_key,
     ) or "live"
+    st.session_state[saved_source] = src_mode
 
     if src_mode == "live":
         review_workspace(ctx, rec)

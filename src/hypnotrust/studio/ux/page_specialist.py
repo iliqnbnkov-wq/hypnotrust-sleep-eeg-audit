@@ -75,24 +75,27 @@ def review_workspace(ctx: UXContext, recording: dict) -> None:
     filters, budgets = st.columns(2)
     lanes = list(dict.fromkeys(LANES.values()))
     if review.synthetic:
-        lanes = [None, *lanes]
+        lanes.insert(0, "all")
     else:
         lanes.remove("respiratory")
-    lane_key, budget_key = prefix + "_lane", prefix + "_budget"
-    st.session_state.setdefault(lane_key, st.session_state.get(lane_key + "_saved", lanes[0]))
-    st.session_state.setdefault(budget_key, st.session_state.get(budget_key + "_saved", BUDGETS[0]))
+    suffix = "_bg" if ui.language == "bg" else ""
+    lane_key, budget_key = prefix + "_lane" + suffix, prefix + "_budget" + suffix
+    saved_lane, saved_budget = prefix + "_lane_saved", prefix + "_budget_saved"
+    st.session_state.setdefault(lane_key, st.session_state.get(saved_lane, lanes[0]))
+    st.session_state.setdefault(budget_key, st.session_state.get(saved_budget, BUDGETS[0]))
     lane = filters.selectbox(
         ui.t("review_lane"), lanes, key=lane_key,
-        format_func=lambda item: ui.t("review_all_queues" if item is None else "review_lane_" + item),
+        format_func=lambda item: ui.t("review_all_queues" if item == "all" else "review_lane_" + item),
     )
     kind, amount = budgets.selectbox(
         ui.t("review_budget"), BUDGETS, format_func=lambda pair: ui.t("review_" + pair[0], amount=pair[1]),
         key=budget_key,
     )
-    st.session_state[lane_key + "_saved"] = lane
-    st.session_state[budget_key + "_saved"] = (kind, amount)
+    st.session_state[saved_lane] = lane
+    st.session_state[saved_budget] = (kind, amount)
     budget = ReviewBudget(kind, amount)
-    queue = review.backend.queue(review.context, budget, lane=lane, limit=PAGE_SIZE)
+    queue_lane = None if lane == "all" else lane
+    queue = review.backend.queue(review.context, budget, lane=queue_lane, limit=PAGE_SIZE)
     summary = queue["selection"]["budget"]
     first, middle, last = st.columns(3)
     first.metric(ui.t("review_original_total"), summary["original_entries"])
@@ -115,14 +118,14 @@ def review_workspace(ctx: UXContext, recording: dict) -> None:
         page = st.number_input(ui.t("review_page"), 1, page_count, preferred_page, step=1,
                                key=prefix + "_page")
         if page > 1:
-            queue = review.backend.queue(review.context, budget, lane=lane, offset=(page - 1) * PAGE_SIZE,
+            queue = review.backend.queue(review.context, budget, lane=queue_lane, offset=(page - 1) * PAGE_SIZE,
                                          limit=PAGE_SIZE)
     by_id = {group["id"]: group for group in queue["groups"]}
     ids = list(by_id)
     previous = (get_selected_evidence() or {}).get("id")
     selected = st.selectbox(
         ui.t("finding_group"), ids, index=ids.index(previous) if previous in by_id else 0,
-        key=prefix + "_group",
+        key=prefix + "_group" + suffix,
         format_func=lambda key: (
             f"{by_id[key]['start']:.3f}–{by_id[key]['end']:.3f} s · "
             f"{ui.t('review_lane_' + by_id[key]['lane'])} · {by_id[key]['priority']['value']:.1f}/100"

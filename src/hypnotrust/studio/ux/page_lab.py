@@ -472,15 +472,16 @@ def lab_page(ctx: UXContext) -> None:
             ui.t("ux_trace_mode"), ("raw", "filtered", "overlay"), default="raw",
             format_func=lambda m: ui.t(f"ux_trace_{m}"), key=key + "_trace_mode",
         ) or "raw"
-        stage_key = key + "_source"
-        st.session_state.setdefault(stage_key, st.session_state.get(stage_key + "_saved", "annotated"))
+        saved_stage = key + "_source_saved"
+        stage_key = key + "_source" + ("_bg" if ui.language == "bg" else "")
+        st.session_state.setdefault(stage_key, st.session_state.get(saved_stage, "annotated"))
         stage_source = c_stage.selectbox(
             ui.t("display_stages"), ("annotated", "predicted", "compare", "stages_off"),
             format_func=lambda value: ui.t({
                 "compare": "ux_compare_ref_pred", "predicted": "ht007_predictions",
             }.get(value, value)), key=stage_key,
         )
-        st.session_state[stage_key + "_saved"] = stage_source
+        st.session_state[saved_stage] = stage_source
         with c_filter.popover(ui.t("filtering"), width="stretch"):
             bp_on = st.checkbox(ui.t("bandpass"), value=(trace_mode != "raw"), key=key + "_bp_on")
             low_hz = st.number_input(ui.t("lower_hz"), 0.1, 150.0, 0.5, step=0.1, disabled=not bp_on, key=key + "_bp_low")
