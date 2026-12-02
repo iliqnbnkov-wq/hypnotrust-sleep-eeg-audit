@@ -12,16 +12,19 @@ import streamlit as st
 
 from hypnotrust.studio.findings import explanation
 from hypnotrust.studio.registry import REVIEW_STATES, Registry
-from hypnotrust.studio.ui_common import UI, jump_to_lab
+from hypnotrust.studio.ui_common import UI
 from .i18n import ux_translate
+from .integration import RegistryReview
+from .timeline import focus_interval, recording_window
 from .tokens import WorkstationTokens, active_theme_mode, get_tokens, status_pill_html
 
 NAVIGATION: dict[str, tuple[str, ...]] = {
-    "nav_workspace": ("overview", "participants", "registry", "datasets"),
-    "nav_signal_analysis": ("lab", "sleep", "quality", "deviations", "findings", "reliability"),
-    "nav_research": ("analytics", "transitions", "breathing", "biomarkers"),
-    "nav_system": ("report", "settings", "docs"),
+    "research": ("overview", "participants", "registry", "datasets", "analytics", "biomarkers"),
+    "signal": ("lab", "sleep", "breathing", "transitions"),
+    "review": ("findings", "quality", "deviations", "reliability"),
+    "report": ("report", "settings", "docs"),
 }
+MODE_FOR_PAGE = {route: mode for mode, routes in NAVIGATION.items() for route in routes}
 
 NAV_ICONS: dict[str, str] = {
     "overview": ":material/space_dashboard:",
@@ -128,11 +131,13 @@ def get_selected_evidence() -> dict[str, Any] | None:
 
 def jump_to_ux_lab(rec: dict, start: float, end: float, channel_index: int | None) -> None:
     """Navigate cleanly to the UX EEG Laboratory focused on the requested interval and channel."""
-    jump_to_lab(rec, start, end, channel_index)
+    st.session_state["active_recording"] = rec["id"]
     key = "lab_" + rec["id"]
-    span = min(float(rec["duration"]), 300.0, max(10.0, float(end) - float(start)))
-    st.session_state[key + "_span"] = span
-    st.session_state[key + "_jump_ts"] = max(0.0, float(start))
+    focus_interval(key, float(rec["duration"]), start, end)
+    if channel_index is not None and channel_index in {ch["index"] for ch in rec["channels"]}:
+        cur = st.session_state.get(key + "_channels", [])
+        st.session_state[key + "_channels"] = [channel_index, *[i for i in cur if i != channel_index]][:8]
+    _change_page("lab")
 
 
 def paginated_table(
@@ -179,6 +184,31 @@ def _change_page(page: str) -> None:
     st.session_state["studio_page"] = page
 
 
+def _change_mode() -> None:
+    mode = st.session_state["ux_mode_control"]
+    if mode:
+        _change_page(st.session_state.get("ux_mode_page_" + mode, NAVIGATION[mode][0]))
+
+
+def render_mode_bar(ctx: UXContext) -> None:
+    mode = MODE_FOR_PAGE[ctx.page]
+    st.session_state["ux_mode_page_" + mode] = ctx.page
+    st.session_state["ux_mode_control"] = mode
+    with st.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+        st.segmented_control(
+            ctx.t("ux_mode"), tuple(NAVIGATION), format_func=lambda key: ctx.t("ux_mode_" + key),
+            key="ux_mode_control", on_change=_change_mode, label_visibility="collapsed",
+        )
+        focused = st.session_state.get("ux_focus", False)
+        st.button(
+            ctx.t("ux_focus_exit" if focused else "ux_focus_enter"),
+            key="ux_focus_toggle",
+            icon=":material/close_fullscreen:" if focused else ":material/open_in_full:",
+            on_click=lambda: st.session_state.__setitem__("ux_focus", not focused),
+        )
+
+
+
 def render_sidebar(db: Registry, lang: str, records: list[dict], page: str) -> UXUI:
     with st.sidebar:
         ui = UXUI(db, lang, records, None)
@@ -213,7 +243,7 @@ def render_sidebar(db: Registry, lang: str, records: list[dict], page: str) -> U
 
         with st.container(key="ux_nav"):
             for group_key, routes in NAVIGATION.items():
-                st.caption(ui.t(group_key))
+                st.caption(ui.t("ux_mode_" + group_key))
                 for route in routes:
                     st.button(
                         ui.t(route),
@@ -244,7 +274,7 @@ def render_top_workspace_bar(ctx: UXContext) -> None:
             default=ui.language,
             format_func={"en": "EN", "bg": "BG"}.get,
             key="ux_top_language",
-            label_visibility="collapsed",
+            label_visibility="visible",
         )
         if new_lang and new_lang != ui.language:
             ui.registry.set_setting("language", new_lang)
@@ -258,14 +288,14 @@ def render_top_workspace_bar(ctx: UXContext) -> None:
             default=current_mode,
             format_func={"light": ui.t("ux_light"), "dark": ui.t("ux_dark")}.get,
             key="ux_top_theme",
-            label_visibility="collapsed",
+            label_visibility="visible",
         )
         if new_theme and new_theme != current_mode:
             st.session_state["ux_theme_mode"] = new_theme
             st.rerun()
 
     with ctrl_ev:
-        if ctx.page in EVIDENCE_PAGES:
+        if ctx.page in EVIDENCE_PAGES and not st.session_state.get("ux_focus", False):
             ev_open = st.session_state.get("ux_evidence_open", True)
             lbl = ui.t("ux_hide_evidence") if ev_open else ui.t("ux_show_evidence")
             if st.button(lbl, key="ux_toggle_evidence", icon=":material/dock_to_left:", width="stretch"):
@@ -385,7 +415,7 @@ def render_evidence_panel(ctx: UXContext) -> None:
             st.caption(f"**{ui.t('ux_limitations_label')}:** {lim}")
 
         # Jump to EEG Lab button if recording active
-        if ui.recording and ev.get("recording") in {ui.recording["id"], None, "SYNTH-REC-01"}:
+        if ui.recording and ev.get("recording") == ui.recording["id"] and not ev.get("standalone_fixture"):
             ch_idx = ev.get("channel_index")
             st.button(
                 ui.t("open_lab"),
@@ -397,7 +427,7 @@ def render_evidence_panel(ctx: UXContext) -> None:
             )
 
         # Real registry review form (skip saving on synthetic fixtures)
-        if ev.get("id") and not ev.get("is_synthetic") and ev.get("id", "").startswith(("synth-", "resp-")) is False:
+        if ev.get("id") and not ev.get("is_synthetic") and not ev["id"].startswith(("synth-", "resp-", "epoch-", "epoch:")):
             with st.expander(ui.t("review_status"), expanded=False):
                 with st.form(f"panel_review_{ev['id']}"):
                     cur_status = rstat if rstat in REVIEW_STATES else "unreviewed"
@@ -410,7 +440,7 @@ def render_evidence_panel(ctx: UXContext) -> None:
                     )
                     notes = st.text_area(ui.t("review_notes"), ev.get("review_notes") or "", max_chars=2000)
                     if st.form_submit_button(ui.t("save_review"), type="primary", width="stretch"):
-                        ui.registry.review(ev["id"], new_state, notes)
+                        RegistryReview(ui.registry).save(ev["id"], new_state, notes)
                         ev["review_status"] = new_state
                         ev["review_notes"] = notes
                         set_selected_evidence(ev)
@@ -423,12 +453,8 @@ def render_bottom_status_bar(ctx: UXContext) -> None:
     rec = ui.recording
     if rec:
         key = "lab_" + rec["id"]
-        start = st.session_state.get(key + "_start")
-        span = st.session_state.get(key + "_span")
-        if start is not None and span is not None:
-            win_str = f"{float(start):.1f}–{float(start) + float(span):.1f} s / {rec['duration']:.0f} s"
-        else:
-            win_str = f"0.0–{rec['duration']:.0f} s"
+        window = recording_window(rec)
+        win_str = f"{window.start:.3f}–{window.end:.3f} s / {rec['duration']:.3f} s"
         sel_indices = st.session_state.get(key + "_channels")
         by_idx = {ch["index"]: ch for ch in rec["channels"]}
         if sel_indices:

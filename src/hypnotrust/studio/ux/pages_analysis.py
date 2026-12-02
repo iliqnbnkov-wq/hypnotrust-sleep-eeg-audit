@@ -24,6 +24,8 @@ from hypnotrust.studio.sleep import (
 )
 from hypnotrust.studio.ui_common import OPERATION_ERRORS, channel_text, csv_download
 from .shell import UXContext, jump_to_ux_lab, paginated_table, set_selected_evidence
+from .integration import RegistryReview
+from .timeline import focus_interval, recording_window
 from .tokens import ux_plot, ux_plot_layout
 
 HYPNOGRAM_STAGES = ("Unknown", "N3", "N2", "N1", "REM", "Wake")
@@ -191,29 +193,34 @@ def sleep_page(ctx: UXContext) -> None:
         st.info(ui.t("no_annotations" if source == "annotated" else "no_predictions"))
         return
 
+    window = recording_window(rec)
     st.subheader(ui.t("hypnogram"))
-    if source == "compare" and ref_epochs and pred_epochs:
-        ux_plot(ui, _hypnogram_dual(ctx, ref_epochs, pred_epochs), "ux_hypnogram_dual", export=True)
-    else:
-        ux_plot(ui, _hypnogram_single(ctx, data, dashed=(source == "predicted")), "ux_hypnogram", export=True)
+    dual = source == "compare" and bool(ref_epochs and pred_epochs)
+    fig = _hypnogram_dual(ctx, ref_epochs, pred_epochs) if dual else _hypnogram_single(ctx, data, dashed=(source == "predicted"))
+    fig.update_xaxes(range=(0.0, rec["duration"]), fixedrange=True)
+    fig.add_vrect(
+        x0=window.start, x1=window.end, fillcolor=ctx.tokens.accent,
+        opacity=0.20, line_color=ctx.tokens.accent, line_width=1,
+    )
+    ux_plot(ui, fig, "ux_hypnogram_dual" if dual else "ux_hypnogram", export=True, fixed_axes=True)
 
-    # Quick Epoch Inspector + Jump to EEG Laboratory
     by_start = {epoch["start"]: epoch for epoch in data}
-    e_col1, e_col2 = st.columns((2.4, 1.4), vertical_alignment="bottom")
+    default_start = next((v for v in reversed(by_start) if v <= window.start), next(iter(by_start)))
+    e_col1, e_focus, e_col2 = st.columns((2.4, 1.15, 1.4), vertical_alignment="bottom")
     selected_start = e_col1.selectbox(
-        ui.t("epoch"),
-        tuple(by_start),
-        format_func=lambda s: f"{s:.0f}–{s + 30:.0f} s · {by_start[s]['stage']}",
-        key="ux_sleep_epoch_sel",
+        ui.t("epoch"), tuple(by_start), index=list(by_start).index(default_start),
+        format_func=lambda s: f"{s:.0f}–{min(s + 30, rec['duration']):.0f} s · {ui.t(by_start[s]['stage'])}",
+        key="ux_sleep_epoch_sel_" + rec["id"],
+    )
+    selected_end = min(selected_start + 30, rec["duration"])
+    e_focus.button(
+        ui.t("ux_focus_epoch"), on_click=focus_interval,
+        args=("lab_" + rec["id"], float(rec["duration"]), selected_start, selected_end),
+        width="stretch", key="ux_sleep_focus_epoch",
     )
     e_col2.button(
-        ui.t("ux_jump_epoch"),
-        on_click=jump_to_ux_lab,
-        args=(rec, selected_start, selected_start + 30, None),
-        type="primary",
-        icon=":material/ecg_heart:",
-        width="stretch",
-        key="ux_sleep_open_lab",
+        ui.t("ux_jump_epoch"), on_click=jump_to_ux_lab, args=(rec, selected_start, selected_end, None),
+        type="primary", icon=":material/ecg_heart:", width="stretch", key="ux_sleep_open_lab",
     )
     if selected_start in by_start:
         ep = by_start[selected_start]
@@ -224,13 +231,13 @@ def sleep_page(ctx: UXContext) -> None:
             "channel": ui.t("stage_window"),
             "channel_index": -1,
             "start": float(selected_start),
-            "end": float(selected_start + 30),
+            "end": float(selected_end),
             "value": ep.get("confidence", ep["stage"]),
             "unit": "probability" if "confidence" in ep else "",
             "reference": source,
             "source": source,
             "review_status": "expert" if ep.get("review") else "reviewed",
-            "explanation": f"{ui.t('stage')}: {ep['stage']} ({selected_start:.0f}–{selected_start + 30:.0f} s).",
+            "explanation": f"{ui.t('stage')}: {ep['stage']} ({selected_start:.0f}–{selected_end:.0f} s).",
             "limitations_text": ui.t("sleep_limits"),
             "is_synthetic": rec["dataset"] == "synthetic",
         })
@@ -371,7 +378,7 @@ def _events_view(ctx: UXContext, rec: dict, analysis: dict) -> None:
         )
         notes = st.text_area(ui.t("review_notes"), event["review_notes"] or "", max_chars=2000)
         if st.form_submit_button(ui.t("save_review")):
-            ui.registry.review(chosen, state, notes)
+            RegistryReview(ui.registry).save(chosen, state, notes)
             st.session_state["studio_flash"] = "saved"
             st.rerun()
 

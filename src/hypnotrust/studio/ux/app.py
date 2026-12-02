@@ -28,6 +28,7 @@ from .shell import (
     recording_coverage_pct,
     render_bottom_status_bar,
     render_evidence_panel,
+    render_mode_bar,
     render_sidebar,
     render_top_workspace_bar,
 )
@@ -47,6 +48,11 @@ def main() -> None:
     )
     tokens = get_tokens()
     inject_workstation_css(tokens)
+    focused = st.session_state.get("ux_focus", False)
+    if focused:
+        st.html("""<style>
+            [data-testid="stSidebar"], [data-testid="stExpandSidebarButton"] { display: none; }
+        </style>""")
 
     try:
         db = ux_registry_at(str(default_root()))
@@ -86,7 +92,7 @@ def main() -> None:
     # Clear stale evidence when switching active recording or leaving synthetic fixture pages
     cur_ev = st.session_state.get("ux_selected_evidence")
     if isinstance(cur_ev, dict):
-        if ui.recording is None or (page == "lab" and cur_ev.get("recording") != ui.recording["id"]):
+        if ui.recording is None or cur_ev.get("recording") != ui.recording["id"]:
             st.session_state.pop("ux_selected_evidence", None)
     progress = db.progress()
     cov_pct = recording_coverage_pct(db, ui.recording) if ui.recording else None
@@ -102,12 +108,14 @@ def main() -> None:
         has_annotations=has_annot,
     )
 
-    render_top_workspace_bar(ctx)
+    with st.container(key="ux_record_context"):
+        render_top_workspace_bar(ctx)
+        render_mode_bar(ctx)
 
     if flash := st.session_state.pop("studio_flash", None):
         st.success(ui.t(flash))
 
-    evidence_open = page in EVIDENCE_PAGES and st.session_state.get("ux_evidence_open", True)
+    evidence_open = not focused and page in EVIDENCE_PAGES and st.session_state.get("ux_evidence_open", True)
     try:
         if evidence_open:
             main_col, ev_col = st.columns((3.25, 1.15), gap="small")
