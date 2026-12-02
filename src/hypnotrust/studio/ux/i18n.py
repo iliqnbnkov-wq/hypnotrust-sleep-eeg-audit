@@ -6,7 +6,7 @@ from hypnotrust.studio.i18n import MESSAGES as BASE_MESSAGES
 
 UX_MESSAGES: dict[str, tuple[str, str]] = {
     "ux_clipped": ("outside scale", "извън скалата"),
-    "ux_inspector": ("Signal Inspector · raw samples", "Инспектор на сигнала · сурови проби"),
+    "ux_inspector": ("Signal Inspector · raw samples", "Инспектор на сигнала · оригинални семпли"),
     "ux_sample_pair": ("Cursors A and B · sample indices in window", "Курсори A и B · индекси на пробите в прозореца"),
     # Navigation groups & pages
     "nav_workspace": ("Workspace", "Работно пространство"),
@@ -150,6 +150,8 @@ UX_MESSAGES: dict[str, tuple[str, str]] = {
     "ux_focus_enter": ("Focus mode", "Режим на фокус"),
     "ux_focus_exit": ("Exit focus", "Изход от фокус"),
     "ux_navigate_recording": ("Window position (seconds from recording start)", "Позиция на прозореца (секунди от началото на записа)"),
+    "ux_signal_controls": ("Signal and navigation controls", "Контроли за сигнал и навигация"),
+    "ux_measurement": ("Measurement", "Измерване"),
     "ux_channel_scales": ("Channel scales", "Скали на каналите"),
     "ux_channel_scale_help": ("Enter the symmetric ± amplitude limit in each channel’s unit. Use 0 for automatic scaling.", "Въведете симетрична граница ± в единицата на всеки канал. Използвайте 0 за автоматична скала."),
     "ux_cursor": ("Cursor", "Курсор"),

@@ -152,7 +152,7 @@ def _navigator_strip(ctx: UXContext, rec: dict, stages: list[dict], start: float
         line_width=1.5,
     )
     fig.update_xaxes(range=(0.0, float(rec["duration"])), fixedrange=True)
-    fig = ux_plot_layout(fig, None, None, height=96, tokens=tk, show_legend=False)
+    fig = ux_plot_layout(fig, None, None, height=80, tokens=tk, show_legend=False)
     fig.update_layout(margin={"l": 56, "r": 18, "t": 8, "b": 22})
     return fig
 
@@ -270,16 +270,14 @@ def _waveform_figure(
         row = "all" if event["channel"] < 0 else rows_by_channel.get(event["channel"])
         if row and event["start"] < end and event["end"] >= start:
             ev_color = tk.event_colors.get(event.get("kind", "quality"), tk.palette[5])
-            fig.add_vrect(
-                x0=max(start, event["start"]),
-                x1=min(end, event["end"]),
-                col=1,
-                row=row,
-                fillcolor=ev_color,
-                opacity=0.16,
-                line_width=0,
-                layer="below",
-            )
+            first, last = max(start, event["start"]), min(end, event["end"])
+            if event["start"] == event["end"]:
+                fig.add_vline(x=first, col=1, row=row, line_color=ev_color, line_width=1.5)
+            elif first < last:
+                fig.add_vrect(
+                    x0=first, x1=last, col=1, row=row, fillcolor=ev_color,
+                    opacity=0.16, line_width=0, layer="below",
+                )
 
     # Highlight currently inspected event if inside view
     if highlighted_event:
@@ -460,18 +458,22 @@ def _cursor_measurement(ctx: UXContext, key: str, readings: list, fig: go.Figure
     rows = []
     for label, time_label, amplitude, sample in (("A", "A (s)", "A", first + a), ("B", "B (s)", "B", first + b)):
         rows.append({
-            ui.t("ux_cursor"): label, ui.t("sample"): str(sample),
+            ui.t("ux_cursor"): f"{label} · {sample}",
             ui.t("elapsed"): f"{metrics[time_label]:.15g}",
-            f"{ui.t('ux_amplitude')} ({unit})": f"{metrics[amplitude]:.15g}",
+            unit: f"{metrics[amplitude]:.15g}",
         })
     st.table(rows)
-    st.table([{
-        "Δt (s)": f"{metrics['Δt (s)']:.15g}",
-        f"{ui.t('ux_delta_amplitude')} ({unit})": f"{metrics['ΔV']:.15g}",
-        f"{ui.t('ux_abs_peak')} ({unit})": f"{metrics['|peak|']:.15g}",
-        f"{ui.t('ux_peak_to_peak')} ({unit})": f"{metrics['peak-to-peak']:.15g}",
-        f"RMS ({unit})": f"{metrics['RMS']:.15g}",
-    }])
+    descriptions = {
+        "Δt (s)": "Δt (s)",
+        "ΔV": f"{ui.t('ux_delta_amplitude')} ({unit})",
+        "|peak|": f"{ui.t('ux_abs_peak')} ({unit})",
+        "peak-to-peak": f"{ui.t('ux_peak_to_peak')} ({unit})",
+        "RMS": f"RMS ({unit})",
+    }
+    st.table([
+        {ui.t("ux_measurement"): description, ui.t("value"): f"{metrics[metric]:.15g}"}
+        for metric, description in descriptions.items()
+    ])
 
 
 def lab_page(ctx: UXContext) -> None:
@@ -497,7 +499,9 @@ def lab_page(ctx: UXContext) -> None:
         st.session_state[channel_key] = defaults
 
     review = RegistryReview(ui.registry)
-    with st.container(key="ux_lab_toolbar", border=True):
+    focused = st.session_state.get("ux_focus", False)
+    toolbar = st.expander(ui.t("ux_signal_controls"), expanded=False) if focused else st.container(border=True)
+    with toolbar, st.container(key="ux_lab_toolbar"):
         c_ch, c_mode, c_stage, c_filter = st.columns((2.3, 1.65, 1.15, 1), vertical_alignment="bottom")
         selected_ids = c_ch.multiselect(
             ui.t("choose_channels"), list(by_idx),
@@ -612,32 +616,32 @@ def lab_page(ctx: UXContext) -> None:
                 on_change=_jump, args=(key, dur, "_navigator_ts"),
             )
 
-        f_sel, f_btn, f_flags = st.columns((3.0, 1.4, 1.5), vertical_alignment="bottom")
-        overlays = f_flags.toggle(ui.t("flag_intervals"), value=True, key=key + "_overlays")
+        findings = review.findings(rec)
+        event_area = st.container(horizontal=True, vertical_alignment="bottom")
+        overlays = event_area.toggle(ui.t("flag_intervals"), value=True, key=key + "_overlays")
         events = review.events(rec["id"], start, end) if overlays else []
         # Keep the explicit selection across window changes while retaining access to all recent findings.
-        findings = review.findings(rec)
         by_evidence = {f["id"]: f for f in findings[:150]}
         for event in events:
             by_evidence.setdefault(event["id"], event_evidence(rec, event))
-        currently_selected = get_selected_evidence() or {}
-        selected_id = currently_selected.get("id")
-        event_key = key + "_event"
-        if st.session_state.get(event_key) != selected_id:
-            st.session_state[event_key] = selected_id if selected_id in by_evidence else None
-        chosen_id = f_sel.selectbox(
-            ui.t("ux_jump_finding"), list(by_evidence), index=None, key=event_key,
-            format_func=lambda eid: (
-                f"{by_evidence[eid]['start']:.3f}–{by_evidence[eid]['end']:.3f} s · "
-                f"{ui.t(by_evidence[eid]['method'])} · {ui.t(by_evidence[eid]['channel'])}"
-            ),
-            on_change=_select_evidence, args=(event_key, by_evidence),
-        )
-        f_btn.button(
-            ui.t("ux_jump_go"), key=key + "_find_go", disabled=chosen_id is None,
-            on_click=_jump_to_finding_item, args=(key, rec, by_evidence.get(chosen_id)),
-            width="stretch",
-        )
+        if by_evidence:
+            currently_selected = get_selected_evidence() or {}
+            selected_id = currently_selected.get("id")
+            event_key = key + "_event"
+            if st.session_state.get(event_key) != selected_id:
+                st.session_state[event_key] = selected_id if selected_id in by_evidence else None
+            chosen_id = event_area.selectbox(
+                ui.t("ux_jump_finding"), list(by_evidence), index=None, key=event_key,
+                format_func=lambda eid: (
+                    f"{by_evidence[eid]['start']:.3f}–{by_evidence[eid]['end']:.3f} s · "
+                    f"{ui.t(by_evidence[eid]['method'])} · {ui.t(by_evidence[eid]['channel'])}"
+                ),
+                on_change=_select_evidence, args=(event_key, by_evidence),
+            )
+            event_area.button(
+                ui.t("ux_jump_go"), key=key + "_find_go", disabled=chosen_id is None,
+                on_click=_jump_to_finding_item, args=(key, rec, by_evidence.get(chosen_id)),
+            )
 
     if not selected_ids:
         st.info(ui.t("choose_channels"))
@@ -645,19 +649,20 @@ def lab_page(ctx: UXContext) -> None:
     tab_wave, tab_spec = st.tabs([ui.t("view_signals"), ui.t("spectra")])
     with tab_wave:
         if readings:
-            chart = st.empty()
-            scale_controls, cursor_controls = st.columns((1, 2), gap="small")
-            with scale_controls.popover(ui.t("ux_channel_scales"), width="stretch"):
-                scales = _channel_scales(ui, key, readings)
-            fig, downsampled = _waveform_figure(
-                ctx, readings, scales, trace_mode, start=start, end=end,
-                stages=stages, events=events, highlighted_event=get_selected_evidence(),
-            )
-            with cursor_controls.expander(ui.t("ux_inspector"), expanded=True):
-                _cursor_measurement(ctx, key, readings, fig)
-            with chart.container():
-                ux_plot(ui, fig, "ux_lab_waveform", export=True, fixed_axes=True)
-                st.caption(ui.t("ux_downsample_warning") if downsampled else ui.t("plot_note"))
+            with st.container(key="ux_signal_inspection"):
+                chart, controls = st.columns((2.3, 1.15), gap="small")
+                with controls:
+                    with st.popover(ui.t("ux_channel_scales"), width="stretch"):
+                        scales = _channel_scales(ui, key, readings)
+                    fig, downsampled = _waveform_figure(
+                        ctx, readings, scales, trace_mode, start=start, end=end,
+                        stages=stages, events=events, highlighted_event=get_selected_evidence(),
+                    )
+                    with st.expander(ui.t("ux_inspector"), expanded=True):
+                        _cursor_measurement(ctx, key, readings, fig)
+                with chart:
+                    ux_plot(ui, fig, "ux_lab_waveform", export=True, fixed_axes=True)
+                    st.caption(ui.t("ux_downsample_warning") if downsampled else ui.t("plot_note"))
 
     with tab_spec:
         if spectra:

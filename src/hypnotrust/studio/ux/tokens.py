@@ -270,6 +270,72 @@ def inject_workstation_css(tokens: WorkstationTokens) -> None:
     color: var(--ht-ink-secondary);
 }}
 
+[data-testid="stAppDeployButton"] {{
+    display: none;
+}}
+
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] >
+[data-testid="stLayoutWrapper"]:has(> .st-key-ux_record_context),
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > .st-key-ux_record_context {{
+    position: sticky;
+    top: 3.65rem;
+    z-index: 3;
+    background: var(--ht-bg-app);
+    padding-block: 0.25rem;
+}}
+
+.st-key-ux_record_context, .st-key-ux_lab_timeline {{
+    gap: 0.4rem;
+}}
+
+[data-testid="stExpander"] summary {{
+    background-color: var(--ht-bg-surface-alt);
+    color: var(--ht-ink);
+}}
+
+[data-testid="stExpander"] summary:hover,
+[data-testid="stExpander"] summary:focus-visible {{
+    background-color: var(--ht-accent-subtle);
+    color: var(--ht-ink);
+}}
+
+[data-testid="stCaptionContainer"] p {{
+    color: var(--ht-ink-muted) !important;
+}}
+
+[data-baseweb="select"] svg {{
+    color: var(--ht-ink-muted);
+}}
+
+.st-key-ux_signal_inspection [data-testid="stTable"] {{
+    overflow-x: auto;
+}}
+
+.st-key-ux_signal_inspection [data-testid="stTable"] :is(th, td) {{
+    border-color: var(--ht-border);
+    color: var(--ht-ink);
+    padding: 0.25rem 0.45rem;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}}
+
+.st-key-ux_signal_inspection [data-testid="stTable"] th {{
+    background-color: var(--ht-bg-surface-alt);
+}}
+
+@container (max-width: 760px) {{
+    .st-key-ux_signal_inspection > [data-testid="stHorizontalBlock"] {{
+        flex-wrap: wrap;
+    }}
+    .st-key-ux_signal_inspection > [data-testid="stHorizontalBlock"] > [data-testid="stColumn"] {{
+        flex-basis: 100%;
+        min-width: 0;
+    }}
+}}
+.st-key-ux_signal_inspection {{
+    container-type: inline-size;
+}}
+
 /* Sidebar brand & nav */
 .ht-sidebar-brand {{
     padding: 0.25rem 0.2rem 0.55rem;

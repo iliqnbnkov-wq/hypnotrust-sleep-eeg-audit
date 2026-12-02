@@ -108,8 +108,9 @@ def main() -> None:
         has_annotations=has_annot,
     )
 
-    render_top_workspace_bar(ctx)
-    render_mode_bar(ctx)
+    with st.container(key="ux_record_context"):
+        render_top_workspace_bar(ctx)
+        render_mode_bar(ctx)
 
     if flash := st.session_state.pop("studio_flash", None):
         st.success(ui.t(flash))
