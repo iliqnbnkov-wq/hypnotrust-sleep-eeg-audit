@@ -2,7 +2,7 @@
 
 The release branch `feature/release-hardening` starts at `428e424e0c1b19514d4a10cf476d505cf5582960` on `feature/unified-workstation-integration`. Both operating-system jobs on that commit completed successfully. [Baseline Studio CI](https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/actions/runs/46883736731)
 
-The release workflow verifies clean installs, Python syntax, loopback readiness and the first rendered screen of each entry point on Windows and Ubuntu, followed by the Studio and targeted compatibility suites. [Release branch CI](https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/actions/workflows/studio-ci.yml?query=branch%3Afeature%2Frelease-hardening)
+The release workflow verifies clean installs, Python syntax, loopback readiness and the first rendered screen of each entry point on Windows and Ubuntu. It runs the release benchmark on a one-hour generated recording and then runs the Studio and targeted compatibility suites. [Release branch CI](https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/actions/workflows/studio-ci.yml?query=branch%3Afeature%2Frelease-hardening)
 
 ## Clean installation and tests
 
