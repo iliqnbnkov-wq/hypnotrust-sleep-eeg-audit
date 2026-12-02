@@ -11,21 +11,20 @@ import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 
-from hypnotrust.studio.cap import respiratory_endpoint_requirements
 from hypnotrust.studio.i18n import translate
-from hypnotrust.studio.report import build_report, findings_csv, html_report, json_report
-from hypnotrust.studio.research import cognitive_features, coherence, oxygen_summary, participant_summary, participant_trajectory
+from hypnotrust.studio.report import build_report
+from hypnotrust.studio.research import cognitive_features, coherence, participant_summary, participant_trajectory
 from hypnotrust.studio.signal_io import open_edf, read_window
 from hypnotrust.studio.sleep import delta_trajectories, recording_annotations, stage_summary
 from hypnotrust.studio.spectral import DEFAULT_BANDS, describe
-from hypnotrust.studio.ui_common import OPERATION_ERRORS, channel_text, configure_window, csv_download, picked_channels
+from hypnotrust.studio.ui_common import OPERATION_ERRORS, channel_text, configure_window, csv_download
 from hypnotrust.studio.ui_research import documentation_page as _legacy_docs, settings_page as _legacy_settings
 from .fixtures import synthetic_biomarker_cohort_fixture
-from .integration import RespiratorySource, SyntheticRespiratorySource
-from .page_lab import trace_indices
+from .integration import RespiratorySource, SyntheticRespiratorySource, WorkstationReview
+from .page_specialist import render_report_downloads
 from .pages_analysis import _hypnogram_single
 from .shell import UXContext, paginated_table, set_selected_evidence
-from .timeline import TimeWindow, recording_window
+from .timeline import TimeWindow
 from .tokens import status_pill_html, ux_plot, ux_plot_layout
 
 
@@ -312,76 +311,13 @@ def breathing_page(ctx: UXContext) -> None:
     mode = st.segmented_control(
         ui.t("ux_resp_mode"),
         ("live", "synthetic_fixture"),
-        default="synthetic_fixture" if ui.recording is None else "live",
-        format_func=lambda k: ui.t("ux_resp_live") if k == "live" else ui.t("ux_resp_fixture"),
+        default="live",
+        format_func=lambda k: ui.t("ht007_resp_recording") if k == "live" else ui.t("ux_resp_fixture"),
         key="ux_resp_mode_sel",
     ) or "synthetic_fixture"
 
-    expected_modalities = ("EEG", "EOG", "Airflow", "Thoracic", "Abdominal", "SpO2", "Heart rate")
-
     if mode == "live":
-        rec = ui.need_recording()
-        if rec is None:
-            return
-        edf = open_edf(ui.raw(rec))
-        avail_kinds = {ch["kind"] for ch in rec["channels"]}
-        avail_rows = [
-            {
-                ui.t("channel_kind"): kind,
-                ui.t("status"): ui.t("available") if kind in avail_kinds else ui.t("ux_unavailable"),
-                ui.t("channel"): ", ".join(ch["label"] for ch in rec["channels"] if ch["kind"] == kind) or "—",
-            }
-            for kind in expected_modalities
-        ]
-        with st.expander(ui.t("ux_channel_availability"), expanded=False):
-            ui.show(avail_rows)
-
-        resp_kinds = ("EEG", "EOG", "Airflow", "Thoracic", "Abdominal", "Respiratory", "SpO2", "Heart rate")
-        channels = [ch for ch in rec["channels"] if ch["kind"] in resp_kinds]
-        endpoint = respiratory_endpoint_requirements([ch for ch in rec["channels"] if ch["kind"] != "EEG"])
-        if not endpoint["requirements_met"]:
-            st.caption(f"{ui.t('respiratory_events_missing')} ({', '.join(ui.t(k) for k in endpoint['missing'])})")
-        if not channels:
-            st.info(ui.t("no_resp"))
-            return
-
-        defaults = [ch["index"] for ch in channels if ch["kind"] in {"Airflow", "Thoracic", "Abdominal", "SpO2", "EEG"}][:5]
-        selected = picked_channels(ui, channels, "ux_resp_ch_" + rec["id"], defaults=defaults)
-        window = recording_window(rec)
-        start, span = window.start, window.span
-        st.caption(f"{ui.t('ux_status_window')} · {window.start:.3f}–{window.end:.3f} s")
-        st.button(
-            ui.t("ux_open_signal_window"), key="ux_resp_open_signal",
-            on_click=lambda: st.session_state.__setitem__("studio_page", "lab"),
-        )
-        if not selected:
-            return
-        readings = [(ch, read_window(edf, ch, start, span)) for ch in selected]
-
-        fig = make_subplots(
-            rows=len(readings), cols=1, shared_xaxes=True,
-            vertical_spacing=min(0.06, 0.16 / max(1, len(readings))),
-            subplot_titles=[f"{ch['label']} ({w.unit or ui.t('unknown_unit')})" for ch, w in readings],
-        )
-        spo2_rows = []
-        for idx, (ch, w) in enumerate(readings, 1):
-            ids, _ = trace_indices(w.values)
-            fig.add_trace(
-                go.Scattergl(x=w.time[ids], y=w.values[ids], mode="lines", name=ch["label"], line={"width": 1.2}),
-                row=idx, col=1,
-            )
-            fig.update_yaxes(title_text=w.unit or "", row=idx, col=1)
-            if ch["kind"] == "SpO2":
-                stats = oxygen_summary(w.values, w.unit)
-                if stats:
-                    spo2_rows.append({"channel": ch["label"], "start": start, "end": start + span, **stats})
-        fig.update_xaxes(range=(start, window.end), fixedrange=True)
-        fig.update_xaxes(title_text=ui.t("elapsed"), row=len(readings), col=1)
-        fig.update_annotations(font_size=11.5, xanchor="left", x=0.005)
-        ux_plot(ui, ux_plot_layout(fig, height=max(280, len(readings) * 125), tokens=tk, show_legend=False), "ux_resp_live_wave", export=True, fixed_axes=True)
-        if spo2_rows:
-            st.subheader(ui.t("ux_resp_desat"))
-            ui.show(spo2_rows)
+        st.info(ui.t("ht007_resp_unavailable"))
         return
 
     # Synthetic HT-P3-005 Respiratory Prototype Fixture
@@ -548,25 +484,48 @@ def biomarkers_page(ctx: UXContext) -> None:
 
 
 def report_page(ctx: UXContext) -> None:
-    from hypnotrust.studio.report_figures import pdf_report
-
     ui = ctx.ui
     tk = ctx.tokens
     rec = ui.need_recording()
     if rec is None:
         return
 
+    review = WorkstationReview(ui.registry, rec)
     st.caption(ui.t("report_intro"))
-    c_lang, c_sec = st.columns((1.1, 2.5))
-    language = c_lang.selectbox(
-        ui.t("report_language"),
-        ("en", "bg"),
-        index=int(ui.language == "bg"),
-        format_func={"en": "English", "bg": "Български"}.get,
-        key="ux_rep_lang",
+    controls, c_sec = st.columns((1.1, 2.5))
+    language = controls.selectbox(
+        ui.t("report_language"), ("en", "bg"), index=int(ui.language == "bg"),
+        format_func={"en": "English", "bg": "Български"}.get, key="ux_rep_lang",
     )
     t = lambda key: translate(language, key)
+    formats = [
+        ("report_html", "html", "text/html"), ("report_json", "json", "application/json"),
+        ("report_csv", "csv", "text/csv"),
+    ]
+    if importlib.util.find_spec("matplotlib"):
+        formats.append(("report_pdf", "pdf", "application/pdf"))
+    else:
+        st.info(t("pdf_unavailable"))
 
+    snapshot = st.session_state.get("ht007_report_" + rec["id"])
+    scope = c_sec.radio(
+        ui.t("review_report_scope"), ("review_selected_only", "review_full_evidence") if snapshot
+        else ("review_full_evidence",), format_func=ui.t,
+        key=f"ht007_report_scope_{rec['id']}_{snapshot is not None}",
+    )
+    if scope == "review_selected_only":
+        scope_summary = snapshot.selection["budget"]
+        st.caption(ui.t("ht007_scoped_summary", groups=scope_summary["selected_groups"],
+                        seconds=scope_summary["unique_seconds"]))
+        st.button(ui.t("findings"), key="ht007_report_back",
+                  on_click=lambda: st.session_state.__setitem__("studio_page", "findings"))
+        render_report_downloads(ctx, review, language, snapshot, "ux_rep_dl", formats)
+        with st.expander(ui.t("provenance")):
+            st.json({"evidence_revisions": snapshot.selection["revisions"],
+                     "grouping": snapshot.selection["grouping"], "priority": snapshot.selection["priority"],
+                     "filters": snapshot.selection["filters"]})
+        return
+    render_report_downloads(ctx, review, language, None, "ux_rep_dl", formats)
     with c_sec:
         st.caption(ui.t("ux_report_sections"))
         sc1, sc2, sc3, sc4, sc5 = st.columns(5)
@@ -576,38 +535,14 @@ def report_page(ctx: UXContext) -> None:
         show_ev = sc4.checkbox(ui.t("ux_sec_evidence"), value=True, key="ux_rep_s_ev")
         show_lim = sc5.checkbox(ui.t("ux_sec_limits"), value=True, key="ux_rep_s_lim")
 
-    try:
-        annotated = recording_annotations(ui.registry, rec["id"])
-    except OPERATION_ERRORS:
-        annotated = None
+    stages = review.stages()
+    annotated = stages.get("annotated")
     prepared = build_report(ui.registry, rec, annotated)
 
     m1, m2, m3 = st.columns(3)
     m1.metric(ui.t("ux_coverage"), f"{prepared['coverage']['coverage_percent']:.1f}%")
     m2.metric(ui.t("flag_count"), len(prepared["findings"]))
     m3.metric(t("missing_information"), len(prepared["missing"]))
-
-    prefix = f"hypnotrust-{rec['id'][:8]}-{language}"
-    formats = [
-        ("report_html", html_report, "html", "text/html"),
-        ("report_json", json_report, "json", "application/json"),
-        ("report_csv", findings_csv, "csv", "text/csv"),
-    ]
-    if importlib.util.find_spec("matplotlib"):
-        formats.append(("report_pdf", pdf_report, "pdf", "application/pdf"))
-    else:
-        st.info(t("pdf_unavailable"))
-
-    for col, (key, make, ext, mime) in zip(st.columns(len(formats)), formats):
-        col.download_button(
-            ui.t(key),
-            data=lambda formatter=make: formatter(prepared, language),
-            file_name=f"{prefix}.{ext}",
-            mime=mime,
-            on_click="ignore",
-            width="stretch",
-            key=f"ux_rep_dl_{ext}",
-        )
 
     st.subheader(ui.t("ux_report_preview"))
     with st.container(border=True):
@@ -617,8 +552,7 @@ def report_page(ctx: UXContext) -> None:
         if show_hyp:
             epochs = (annotated["epochs"] if annotated and annotated.get("epochs") else [])
             if not epochs:
-                stg = ui.registry.latest(rec["id"]).get("staging")
-                epochs = stg["result"]["epochs"] if stg else []
+                epochs = stages.get("predicted", {}).get("epochs", [])
             if epochs:
                 ux_plot(ui, _hypnogram_single(ctx, epochs), "ux_rep_hyp_preview")
             else:

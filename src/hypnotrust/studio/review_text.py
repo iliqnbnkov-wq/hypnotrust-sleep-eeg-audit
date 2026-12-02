@@ -1,6 +1,7 @@
 """English and Bulgarian specialist-review labels."""
 
 MESSAGES = {
+    "saved_staging": ("Saved stage prediction", "Запазено предсказание на стадия"),
     "review_scope_note": ("Priorities organize research review. Signal evidence and human decisions are shown separately.",
                           "Приоритетите подреждат изследователския преглед. Сигналните доказателства и човешките решения са отделни."),
     "review_lane": ("Review queue", "Опашка за преглед"),

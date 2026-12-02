@@ -116,6 +116,13 @@ def build_report(registry, recording: dict, annotated: dict | None = None, *, re
         row["review_group"] = group_for_entry.get(row["id"])
     staging = analysis.get("staging")
     predictions = staging["result"] if staging else None
+    if predictions:
+        provenance = predictions.get("provenance") or {}
+        predictions = predictions | {"provenance": provenance | {
+            "origin": provenance.get("origin") or "saved_staging",
+            "revision": staging["id"],
+            "created": staging["created"],
+        }}
     summaries = {}
     for value in (annotated, predictions):
         if value and value["epochs"]:
@@ -193,6 +200,7 @@ def findings_csv(report: dict, language: str) -> bytes:
     stream = StringIO()
     writer = csv.writer(stream)
     summary = review_summary_fields(report, language) | {
+        "dataset": report["recording"]["dataset"],
         "duration": report["recording"]["duration"], "analyzed_duration": report["coverage"]["analyzed_seconds"],
         "review_capabilities": {t("capability_" + key): {"status": t("capability_status_" + value["status"]),
                                 "reasons": [t(reason) for reason in value["reasons"]]}

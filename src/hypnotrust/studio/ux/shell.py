@@ -13,7 +13,7 @@ import streamlit as st
 from hypnotrust.studio.findings import explanation
 from hypnotrust.studio.registry import REVIEW_STATES, Registry
 from hypnotrust.studio.ui_common import UI
-from .i18n import ux_translate
+from .i18n import UX_MESSAGES, ux_translate
 from .integration import RegistryReview
 from .timeline import focus_interval, recording_window
 from .tokens import WorkstationTokens, active_theme_mode, get_tokens, status_pill_html
@@ -59,6 +59,12 @@ class UXUI(UI):
 
     def t(self, key: str, **values) -> str:
         return ux_translate(self.language, key, **values)
+
+    def error(self, error: Exception) -> None:
+        if isinstance(error, ValueError) and str(error) in UX_MESSAGES:
+            st.error(self.t(str(error)))
+        else:
+            super().error(error)
 
 
 @dataclass
@@ -426,8 +432,12 @@ def render_evidence_panel(ctx: UXContext) -> None:
                 args=(ui.recording, start, end, ch_idx if isinstance(ch_idx, int) and ch_idx >= 0 else None),
             )
 
+        if ev.get("group_review") and ctx.page != "findings":
+            st.button(ui.t("ht007_return_group"), key="ht007_return_group", width="stretch",
+                      on_click=_change_page, args=("findings",))
+
         # Real registry review form (skip saving on synthetic fixtures)
-        if ev.get("id") and not ev.get("is_synthetic") and not ev["id"].startswith(("synth-", "resp-", "epoch-", "epoch:")):
+        if ev.get("id") and not (ev.get("is_synthetic") or ev.get("group_review")) and not ev["id"].startswith(("synth-", "resp-", "epoch-", "epoch:")):
             with st.expander(ui.t("review_status"), expanded=False):
                 with st.form(f"panel_review_{ev['id']}"):
                     cur_status = rstat if rstat in REVIEW_STATES else "unreviewed"

@@ -1,8 +1,11 @@
+from io import BytesIO
+
 import edfio
 import numpy as np
 import pytest
 
-from hypnotrust.studio.ux.page_lab import _cached_window
+from hypnotrust.studio.registry import Registry
+from hypnotrust.studio.ux.integration import WorkstationReview
 from hypnotrust.studio.ux.measurement import measure_interval
 from hypnotrust.studio.ux.timeline import bounded_window
 
@@ -42,15 +45,19 @@ def test_window_bounds_and_short_recording():
     assert bounded_window(900, -20, 800).span == 300
 
 def test_original_samples_are_clipped_to_half_open_display_window(tmp_path):
-    path = tmp_path / "analytic.edf"
+    target = BytesIO()
     raw = edfio.EdfSignal(np.arange(8), 4, label="EEG", physical_dimension="uV", physical_range=(-8, 8))
-    edfio.Edf([raw], data_record_duration=1).write(path)
-    channel = (0, "EEG", "EEG", 4.0, "µV")
-    window = _cached_window(str(path), "analytic", channel, 0.26, 0.52)
+    edfio.Edf([raw], data_record_duration=1).write(target)
+    target.seek(0)
+    registry = Registry(tmp_path / "analytic")
+    participant = registry.register("SIM-ANALYTIC")
+    rec = registry.import_recording(participant, "analytic.edf", target, "synthetic")
+    source = WorkstationReview(registry, registry.recording(rec))
+    window = source.signals(0.26, 0.78, (0,))[0]
     np.testing.assert_array_equal(window.time, [0.5, 0.75])
     np.testing.assert_allclose(window.values, [2, 3], atol=0.001)
-    final = _cached_window(str(path), "analytic", channel, 1.49, 0.51)
+    assert window.fs == 4 and window.unit == "µV"
+    final = source.signals(1.49, 2.0, (0,))[0]
     np.testing.assert_array_equal(final.time, [1.5, 1.75])
     np.testing.assert_allclose(final.values, [6, 7], atol=0.001)
-    with pytest.raises(ValueError, match="no_measurable"):
-        _cached_window(str(path), "analytic", channel, 1.9, 0.1)
+    assert not len(source.signals(1.9, 2.0, (0,))[0].values)

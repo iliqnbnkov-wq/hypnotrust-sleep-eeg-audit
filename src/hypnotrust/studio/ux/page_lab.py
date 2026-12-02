@@ -3,18 +3,15 @@
 from __future__ import annotations
 
 from html import escape
-import math
 
 import numpy as np
 import plotly.graph_objects as go
 from plotly.subplots import make_subplots
 import streamlit as st
 
-from hypnotrust.studio.signal_io import SignalWindow, open_edf, read_interval
-from hypnotrust.studio.sleep import recording_annotations
 from hypnotrust.studio.spectral import DEFAULT_BANDS, describe, display_indices, fft, process, spectrogram
 from hypnotrust.studio.ui_common import channel_text, csv_download
-from .integration import RegistryReview, event_evidence
+from .integration import NativeTrace, RegistryReview, WorkstationReview, event_evidence
 from .measurement import measure_interval
 from .shell import UXContext, get_selected_evidence, set_selected_evidence
 from .timeline import WINDOW_PRESETS, focus_interval, recording_window, set_window
@@ -37,33 +34,6 @@ def trace_indices(values: np.ndarray, limit: int = 3200) -> tuple[np.ndarray, bo
         if missing.size:
             indices.append(left + missing[0])
     return np.unique(indices), True
-
-
-@st.cache_data(max_entries=32, show_spinner=False)
-def _cached_window(
-    raw_path: str,
-    digest: str,
-    channel_tuple: tuple[int, str, str, float, str],
-    start: float,
-    span: float,
-) -> SignalWindow:
-    from pathlib import Path
-
-    idx, label, kind, fs, unit = channel_tuple
-    ch = {"index": idx, "label": label, "kind": kind, "fs": fs, "unit": unit}
-    edf = open_edf(Path(raw_path))
-    fs = edf.signals[idx].sampling_frequency
-    # The display interval is half-open. Convert to channel sample boundaries
-    # before using the backend reader, which rounds times to the nearest sample.
-    def first_sample(time: float) -> int:
-        index = math.floor(time * fs)
-        return index if index / fs >= time else index + 1
-
-    first = first_sample(start)
-    stop = first_sample(min(edf.duration, start + span))
-    if first >= stop:
-        raise ValueError("no_measurable")
-    return read_interval(edf, ch, first / fs, min(edf.duration, stop / fs))
 
 
 def _shift_window(key: str, duration: float, sign: int, step: float | None = None) -> None:
@@ -107,24 +77,26 @@ def _stage_strip(stages: list[dict], start: float, end: float):
     return x, y, labels
 
 
-def _navigator_strip(ctx: UXContext, rec: dict, stages: list[dict], start: float, end: float) -> go.Figure:
-    """Compact full-recording navigator strip highlighting current active window."""
-    tk = ctx.tokens
-    fig = go.Figure()
-    x, y, labels = _stage_strip(stages, 0.0, float(rec["duration"]))
-    if x:
-        fig.add_trace(
-            go.Scatter(
-                x=x,
-                y=y,
-                line_shape="hv",
-                mode="lines",
-                line={"color": tk.stage_trace, "width": 1.4},
-                customdata=labels,
-                hovertemplate="%{x:.0f} s · %{customdata}<extra></extra>",
-                showlegend=False,
+def _stage_traces(ctx: UXContext, stages: dict, start: float, end: float):
+    for source, series in stages.items():
+        x, y, labels = _stage_strip(series["epochs"], start, end)
+        if x:
+            predicted = source == "predicted"
+            yield go.Scatter(
+                x=x, y=y, line_shape="hv", mode="lines", name=ctx.t("ht007_predictions" if predicted else source), showlegend=True,
+                line={"color": ctx.tokens.filtered_trace if predicted else ctx.tokens.stage_trace,
+                      "width": 1.8, "dash": "dash" if predicted else "solid"},
+                customdata=[ctx.t(label) if label else None for label in labels],
+                hovertemplate="%{x:.3f} s · %{customdata}<extra>%{fullData.name}</extra>",
             )
-        )
+
+
+def _navigator_strip(ctx: UXContext, rec: dict, stages: dict, start: float, end: float) -> go.Figure:
+    """Compact full-recording navigator strip highlighting the active window."""
+    tk = ctx.tokens
+    traces = list(_stage_traces(ctx, stages, 0.0, float(rec["duration"])))
+    fig = go.Figure(traces)
+    if traces:
         fig.update_yaxes(
             tickvals=list(range(len(STAGE_LEVELS))),
             ticktext=list(STAGE_LEVELS),
@@ -159,20 +131,20 @@ def _navigator_strip(ctx: UXContext, rec: dict, stages: list[dict], start: float
 
 def _waveform_figure(
     ctx: UXContext,
-    readings: list[tuple[dict, SignalWindow, np.ndarray | None]],
+    readings: list[tuple[dict, NativeTrace, np.ndarray | None]],
     scales: dict[int, float],
     trace_mode: str,
     *,
     start: float,
     end: float,
-    stages: list[dict],
+    stages: dict,
     events: list[dict],
     highlighted_event: dict | None,
 ) -> tuple[go.Figure, bool]:
     ui = ctx.ui
     tk = ctx.tokens
-    stage_data = _stage_strip(stages, start, end) if stages else None
-    show_stages = bool(stage_data and stage_data[0])
+    stage_traces = list(_stage_traces(ctx, stages, start, end))
+    show_stages = bool(stage_traces)
     titles = ([ui.t("hypnogram")] if show_stages else []) + [
         f"{ch['label']} ({w.unit or ui.t('unknown_unit')}, {w.fs:g} Hz)"
         for ch, w, _ in readings
@@ -187,24 +159,10 @@ def _waveform_figure(
         subplot_titles=titles,
     )
 
-    if show_stages and stage_data:
-        x, y, labels = stage_data
-        fig.add_trace(
-            go.Scatter(
-                x=x,
-                y=y,
-                mode="lines",
-                line_shape="hv",
-                name=ui.t("hypnogram"),
-                showlegend=False,
-                line={"color": tk.stage_trace, "width": 1.8},
-                customdata=labels,
-                hovertemplate="%{x:.1f} s · %{customdata}<extra></extra>",
-            ),
-            row=1,
-            col=1,
-        )
-        tickvals = sorted({v for v in y if v is not None})
+    if show_stages:
+        for trace in stage_traces:
+            fig.add_trace(trace, row=1, col=1)
+        tickvals = sorted({value for trace in stage_traces for value in trace.y if value is not None})
         fig.update_yaxes(
             tickvals=tickvals,
             ticktext=[STAGE_LEVELS[i] for i in tickvals],
@@ -455,6 +413,8 @@ def _cursor_measurement(ctx: UXContext, key: str, readings: list, fig: go.Figure
         return
 
     unit = raw.unit or ui.t("unknown_unit")
+    if raw.native_unit and raw.native_unit != raw.unit:
+        st.caption(ui.t("ht007_signal_unit", native=raw.native_unit, unit=unit))
     rows = []
     for label, time_label, amplitude, sample in (("A", "A (s)", "A", first + a), ("B", "B (s)", "B", first + b)):
         rows.append({
@@ -499,6 +459,7 @@ def lab_page(ctx: UXContext) -> None:
         st.session_state[channel_key] = defaults
 
     review = RegistryReview(ui.registry)
+    source = WorkstationReview(ui.registry, rec)
     focused = st.session_state.get("ux_focus", False)
     toolbar = st.expander(ui.t("ux_signal_controls"), expanded=False) if focused else st.container(border=True)
     with toolbar, st.container(key="ux_lab_toolbar"):
@@ -511,10 +472,15 @@ def lab_page(ctx: UXContext) -> None:
             ui.t("ux_trace_mode"), ("raw", "filtered", "overlay"), default="raw",
             format_func=lambda m: ui.t(f"ux_trace_{m}"), key=key + "_trace_mode",
         ) or "raw"
+        stage_key = key + "_source"
+        st.session_state.setdefault(stage_key, st.session_state.get(stage_key + "_saved", "annotated"))
         stage_source = c_stage.selectbox(
-            ui.t("display_stages"), ("annotated", "predicted", "stages_off"),
-            format_func=ui.t, key=key + "_source",
+            ui.t("display_stages"), ("annotated", "predicted", "compare", "stages_off"),
+            format_func=lambda value: ui.t({
+                "compare": "ux_compare_ref_pred", "predicted": "ht007_predictions",
+            }.get(value, value)), key=stage_key,
         )
+        st.session_state[stage_key + "_saved"] = stage_source
         with c_filter.popover(ui.t("filtering"), width="stretch"):
             bp_on = st.checkbox(ui.t("bandpass"), value=(trace_mode != "raw"), key=key + "_bp_on")
             low_hz = st.number_input(ui.t("lower_hz"), 0.1, 150.0, 0.5, step=0.1, disabled=not bp_on, key=key + "_bp_low")
@@ -561,17 +527,12 @@ def lab_page(ctx: UXContext) -> None:
     bandpass = (low_hz, high_hz) if (bp_on or trace_mode in {"filtered", "overlay"}) else None
     notch = notch_hz or None
 
-    edf = open_edf(ui.raw(rec))
     bands = ui.registry.setting("bands", DEFAULT_BANDS)
     readings, spectra = [], []
-    raw_path_str = str(ui.raw(rec))
-
-    for ch in (by_idx[i] for i in selected_ids):
-        ch_tuple = (ch["index"], ch["label"], ch["kind"], float(ch["fs"]), ch["unit"])
-        try:
-            window = _cached_window(raw_path_str, rec["digest"], ch_tuple, start, span)
-        except ValueError as error:
-            st.warning(f"{channel_text(ch)} · {ui.t(str(error))}")
+    for index, window in source.signals(start, end, tuple(selected_ids)).items():
+        ch = by_idx[index]
+        if not len(window.values):
+            st.caption(f"{channel_text(ch)} · {ui.t('no_measurable')}")
             continue
 
         processed = None
@@ -592,16 +553,18 @@ def lab_page(ctx: UXContext) -> None:
             except ValueError as error:
                 st.warning(f"{channel_text(ch)} · {ui.t(str(error))}")
 
-    # Load sleep stages for navigator and synchronized strip
-    stages: list[dict] = []
-    if stage_source == "annotated":
-        stages = recording_annotations(ui.registry, rec["id"], edf=edf)["epochs"]
-    elif stage_source == "predicted":
-        stg = ui.registry.latest(rec["id"], "staging").get("staging")
-        stages = stg["result"]["epochs"] if stg else []
-
-    if stage_source != "stages_off" and not stages:
-        st.caption(ui.t("no_annotations" if stage_source == "annotated" else "no_predictions"))
+    stages = {}
+    if stage_source != "stages_off":
+        all_stages = source.stages()
+        stages = {name: series for name, series in all_stages.items()
+                  if stage_source in {"compare", name}}
+        for name, unavailable in (("annotated", "no_annotations"), ("predicted", "no_predictions")):
+            if stage_source in {"compare", name} and name not in stages:
+                st.caption(ui.t(unavailable))
+        if stages:
+            with st.expander(ui.t("provenance")):
+                st.json({ui.t("ht007_predictions" if name == "predicted" else name): series["provenance"]
+                         for name, series in stages.items()})
 
     with st.container(key="ux_lab_timeline"):
         st.plotly_chart(
@@ -624,6 +587,9 @@ def lab_page(ctx: UXContext) -> None:
         by_evidence = {f["id"]: f for f in findings[:150]}
         for event in events:
             by_evidence.setdefault(event["id"], event_evidence(rec, event))
+        selected_group = get_selected_evidence()
+        if selected_group and selected_group.get("group_review"):
+            by_evidence[selected_group["id"]] = selected_group
         if by_evidence:
             currently_selected = get_selected_evidence() or {}
             selected_id = currently_selected.get("id")

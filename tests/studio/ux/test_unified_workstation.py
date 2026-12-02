@@ -1,0 +1,145 @@
+"""Synthetic end-to-end verification for the unified Workstation."""
+
+import csv
+from io import StringIO
+import json
+from pathlib import Path
+
+from streamlit.testing.v1 import AppTest
+
+from hypnotrust.studio.registry import Registry
+from hypnotrust.studio.review_backend import ReviewBackend
+from hypnotrust.studio.review_budget import ReviewBudget
+from hypnotrust.studio.signal_io import synthetic_edf
+
+
+APP = Path(__file__).resolve().parents[3] / "app" / "studio_ux.py"
+
+
+def seed_unified_registry(registry: Registry) -> tuple[str, str]:
+    participant = registry.register("SIM-UNIFIED", "Synthetic")
+    primary = registry.import_recording(participant, "synthetic-primary.edf", synthetic_edf(), "synthetic")
+    other = registry.import_recording(participant, "synthetic-other.edf", synthetic_edf(variant=1), "synthetic")
+    prediction = {
+        "source": "predicted", "provenance": {"model": "deterministic synthetic fixture"},
+        "epochs": [{"start": epoch * 30, "stage": "N1", "confidence": 0.8, "entropy": 0.2,
+                    "margin": 0.6, "review": False} for epoch in range(12)],
+    }
+    registry.save_analysis(primary, "staging", {}, prediction)
+    flags = [{"channel": 0, "method": "flatline", "start": 30, "end": 55, "value": 0.0,
+              "threshold": {"limit": 0.4, "unit": "µV"}, "severity": "review"}]
+    registry.save_analysis(primary, "quality", {"channel_ids": [0]},
+                           {"scan_start": 0, "scan_end": 360}, flags)
+    deviation = {"channel": 0, "method": "deviation_rms", "value": 6.0, "severity": "review",
+                 "threshold": {"limit": 4, "unit": "robust z", "measured": 12, "measured_unit": "µV"}}
+    registry.save_analysis(primary, "deviations", {}, {}, [
+        deviation | {"start": 40, "end": 61}, deviation | {"start": 250, "end": 325},
+    ])
+    return primary, other
+
+
+def test_synthetic_native_measurement_review_conflict_and_scoped_report(tmp_path, monkeypatch):
+    root = tmp_path / "workstation"
+    registry = Registry(root)
+    primary, other = seed_unified_registry(registry)
+    monkeypatch.setenv("HYPNOTRUST_STUDIO_DATA", str(root))
+    app = AppTest.from_file(APP, default_timeout=90).run()
+
+    def clean():
+        assert not app.exception
+        assert not app.error, [item.value for item in app.error]
+
+    def go(view):
+        app.sidebar.button(key="nav_" + view).click().run()
+        clean()
+
+    def plot(key):
+        chart = next(c for c in app.get("plotly_chart") if c.proto.id.endswith("-" + key))
+        return json.loads(chart.proto.spec)
+
+    app.sidebar.selectbox(key="active_recording").set_value(primary).run()
+    clean()
+    go("lab")
+    prefix = "lab_" + primary
+    app.selectbox(key=prefix + "_source").set_value("compare").run()
+    clean()
+    waveform = plot("ux_lab_waveform")
+    assert len({trace["name"] for trace in waveform["data"] if trace.get("line", {}).get("dash")}) == 2
+    app.segmented_control(key=prefix + "_span_preset").set_value(5.0).run()
+    app.button(key=prefix + "_nav_next_epoch").click().run()
+    clean()
+    assert plot("ux_lab_waveform")["layout"]["xaxis"]["range"] == [30, 35]
+    measured = app.table[-1].value
+    measurements = dict(zip(measured["Measurement"], measured["Measured value"]))
+    assert float(measurements["Δt (s)"]) == 4.99
+    assert float(measurements["Peak-to-peak (µV)"]) == 0.0
+
+    go("findings")
+    app.selectbox(key=f"ht007_{primary}_budget").set_value(("minutes", 1)).run()
+    clean()
+    backend = ReviewBackend(registry)
+    context = backend.context(primary)
+    queue = backend.queue(context, ReviewBudget("minutes", 1))
+    assert queue["selection"]["budget"]["unique_seconds"] == 31
+    assert len(queue["selection"]["selected_ids"]) == 2
+    desired = next(group for group in queue["groups"] if group["start"] == 30)
+    app.selectbox(key=f"ht007_{primary}_group").set_value(desired["id"]).run()
+    clean()
+    selected_evidence = app.session_state["ux_selected_evidence"]
+    assert selected_evidence["group_review"] and selected_evidence["id"] == desired["id"]
+    app.button(key="ht007_open_lab").click().run()
+    clean()
+    assert plot("ux_lab_waveform")["layout"]["xaxis"]["range"] == [30, 55]
+    app.button(key="ht007_return_group").click().run()
+    clean()
+
+    group = desired["id"]
+    key = "ht007_decision_" + group
+    first = backend.decide(context, group, "further", expected_revision=None, notes="Concurrent synthetic decision")
+    app.selectbox(key=key + "_status").set_value("artifact")
+    app.text_area(key=key + "_notes").set_value("Synthetic inspection decision")
+    next(button for button in app.button if button.label == "Save group decision").click().run()
+    assert any("A newer decision was saved" in item.value for item in app.error)
+    assert [row["id"] for row in backend.group(context, group)["history"]] == [first]
+    app.selectbox(key=key + "_status").set_value("artifact")
+    app.text_area(key=key + "_notes").set_value("Synthetic inspection decision")
+    next(button for button in app.button if button.label == "Save group decision").click().run()
+    clean()
+    reloaded = ReviewBackend(Registry(root))
+    history = reloaded.group(context, group)["history"]
+    assert [row["status"] for row in history] == ["artifact", "further"]
+
+    app.button(key="ht007_open_report").click().run()
+    clean()
+    assert len(app.get("download_button")) == 4
+    snapshot = app.session_state["ht007_report_" + primary]
+    report = json.loads(backend.report(snapshot.context, "json", "bg", selection=snapshot.selection))
+    assert report["language"] == "bg" and report["recording"]["dataset"] == "synthetic"
+    assert report["review"]["scope"] == "review_selected_only"
+    assert report["review"]["unique_seconds"] == 31
+    assert {row["id"] for row in report["review"]["groups"]} == set(snapshot.selection["selected_ids"])
+    assert {row["review_group"] for row in report["findings"]} == set(snapshot.selection["selected_ids"])
+    assert report["stages"]["annotated"]["provenance"]["origin"] == "annotations_embedded"
+    assert report["stages"]["predicted"]["provenance"]["model"] == "deterministic synthetic fixture"
+    assert report["stages"]["predicted"]["provenance"]["origin"] == "saved_staging"
+    staging_revision = context["analysis_revisions"]["staging"]
+    assert report["stages"]["predicted"]["provenance"]["revision"] == staging_revision
+    assert report["analyses"]["staging"]["id"] == staging_revision
+    assert backend.hypnograms(context)["prediction"]["provenance"]["revision"] == staging_revision
+
+    assert b"Saved stage prediction" in backend.report(snapshot.context, "html", "en", selection=snapshot.selection)
+    assert backend.report(snapshot.context, "pdf", "bg", selection=snapshot.selection).startswith(b"%PDF-")
+    csv_export = backend.report(snapshot.context, "csv", "en", selection=snapshot.selection).decode("utf-8-sig")
+    csv_rows = list(csv.DictReader(StringIO(csv_export)))
+    assert csv_rows[0]["Dataset"] == "synthetic"
+
+    app.sidebar.selectbox(key="active_recording").set_value(other).run()
+    clean()
+    assert app.radio(key=f"ht007_report_scope_{other}_False").value == "review_full_evidence"
+    app.sidebar.selectbox(key="active_recording").set_value(primary).run()
+    clean()
+    registry.save_analysis(primary, "spectral", {}, {})
+    app.run()
+    clean()
+    assert any("The recording evidence changed" in item.value for item in app.warning)
+    assert not app.get("download_button")

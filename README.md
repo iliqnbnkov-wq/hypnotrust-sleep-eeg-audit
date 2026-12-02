@@ -16,9 +16,9 @@ On a computer with Python 3.12, open PowerShell in this checkout and run:
 .\run_studio.ps1 -Install
 ```
 
-The first launch provisions `.venv-studio` from `requirements-studio.txt`. Use `.\run_studio.ps1` for subsequent launches. Open **Dataset Management** for the approved development cohort or **Recording Library** for manual EDF imports and synthetic examples. The legacy dashboard continues to use `.\run_app.ps1`. A clean checkout launches with an empty registry.
+The first launch provisions `.venv-studio` from `requirements-studio.txt`. Use `.\run_studio.ps1` for subsequent launches. Open **Dataset Management** for the approved development cohort or **Recording Library** for manual EDF imports and synthetic examples. The launcher opens the unified Workstation by default. Use `.\run_studio.ps1 -Legacy` for the previous Studio or `.\run_app.ps1` for the legacy dashboard. A clean checkout launches with an empty registry.
 
-[English guide](docs/phase3/USER_GUIDE_EN.md) · [Ръководство на български](docs/phase3/USER_GUIDE_BG.md) · [Dataset workflow](docs/phase3/DATASET_WORKFLOW.md) · [Scientific methods](docs/phase3/SCIENTIFIC_METHODS.md) · [Verification](docs/phase3/IMPLEMENTATION_PROGRESS.md)
+[English guide](docs/phase3/USER_GUIDE_EN.md) · [Ръководство на български](docs/phase3/USER_GUIDE_BG.md) · [Dataset workflow](docs/phase3/DATASET_WORKFLOW.md) · [Scientific methods](docs/phase3/SCIENTIFIC_METHODS.md) · [Verification](docs/phase3/IMPLEMENTATION_PROGRESS.md) · [Unified Workstation integration](docs/phase3/unified_workstation/INTEGRATION.md)
 
 ## Core idea
 

@@ -161,17 +161,12 @@ def test_studio_ux_empty_and_full_navigation(tmp_path, monkeypatch):
     app.button(key="ux_trans_run").click().run()
     clean()
 
-    # Respiratory Research: live (missing Abdominal) & synthetic fixture
+    # Active-recording respiratory analysis stays unavailable; the synthetic fixture remains separate.
     go("breathing")
-    start = app.session_state[scope + "_start"]
-    span = app.session_state[scope + "_span"]
-    assert plot("ux_resp_live_wave")["layout"]["xaxis"]["range"] == [start, start + span]
-    app.button(key="ux_resp_open_signal").click().run()
-    clean()
-    assert plot("ux_lab_waveform")["layout"]["xaxis"]["range"] == [start, start + span]
-    go("breathing")
+    assert any("Respiratory analysis for active recordings is unavailable" in item.value for item in app.info)
     app.segmented_control(key="ux_resp_mode_sel").set_value("synthetic_fixture").run()
     clean()
+    assert plot("ux_resp_fixture_wave")["layout"]["xaxis"]["range"] == [0, 120]
 
     # EEG Biomarkers, Reports, Datasets, Settings, Docs
     go("biomarkers")

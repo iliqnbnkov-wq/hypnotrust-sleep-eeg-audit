@@ -12,6 +12,8 @@ import numpy as np
 
 from hypnotrust.studio.findings import findings as collect_findings
 from hypnotrust.studio.registry import Registry
+from hypnotrust.studio.review_backend import ReviewBackend
+from hypnotrust.studio.review_contracts import RecordingContext, ReportSelection, StageSeries
 
 from .fixtures import synthetic_respiratory_fixture
 from .timeline import TimeWindow
@@ -45,6 +47,67 @@ def event_evidence(recording: dict, event: dict) -> dict:
         "channel": by_index.get(event["channel"], "stage_window"),
         "source": event["kind"],
     }
+
+
+@dataclass(frozen=True)
+class NativeTrace:
+    time: np.ndarray
+    values: np.ndarray
+    fs: float
+    unit: str
+    native_unit: str
+
+
+@dataclass(frozen=True)
+class ReportSnapshot:
+    context: RecordingContext
+    selection: ReportSelection
+
+
+class WorkstationReview:
+    """Bind the frontend to one recording and its current backend revisions."""
+
+    def __init__(self, registry: Registry, recording: dict):
+        self.backend = ReviewBackend(registry)
+        self.context = self.backend.context(recording["id"])
+        self.synthetic = recording["dataset"] == "synthetic"
+
+    def signals(self, start: float, end: float, channels: tuple[int, ...]) -> dict[int, NativeTrace]:
+        if not channels:
+            return {}
+        response = self.backend.signal({
+            "recording": self.context["recording"],
+            "recording_sha256": self.context["recording_sha256"],
+            "start": start,
+            "end": min(end, self.context["duration_s"]),
+            "channel_indices": channels,
+            "sampling": "native",
+        })
+        return {
+            trace["index"]: NativeTrace(
+                np.asarray(trace["elapsed_s"], dtype=float), np.asarray(trace["values"], dtype=float),
+                trace["fs_hz"], trace["unit"], trace["native_unit"],
+            )
+            for trace in response["channels"]
+        }
+
+    def stages(self) -> dict[str, StageSeries]:
+        response = self.backend.hypnograms(self.context)
+        return {
+            series["source"]: series for series in (response["reference"], response["prediction"])
+            if series is not None
+        }
+
+    def evidence(self, group: dict) -> dict:
+        return {
+            "id": group["id"], "recording": self.context["recording"], "start": group["start"], "end": group["end"],
+            "channel_index": next((index for index in group["channel_indices"] if index >= 0), -1),
+            "channel": ", ".join(group["channels"]) or "stage_window",
+            "method": "review_lane_" + group["lane"], "source": group["grouping"]["revision"],
+            "value": group["priority"]["value"], "unit": "ht007_priority_unit",
+            "review_status": "review_state_" + group["review_status"],
+            "group_review": True, "is_synthetic": self.synthetic,
+        }
 
 
 class RespiratorySignal(TypedDict):

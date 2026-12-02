@@ -24,7 +24,7 @@ from hypnotrust.studio.sleep import (
 )
 from hypnotrust.studio.ui_common import OPERATION_ERRORS, channel_text, csv_download
 from .shell import UXContext, jump_to_ux_lab, paginated_table, set_selected_evidence
-from .integration import RegistryReview
+from .integration import RegistryReview, WorkstationReview
 from .timeline import focus_interval, recording_window
 from .tokens import ux_plot, ux_plot_layout
 
@@ -138,6 +138,7 @@ def sleep_page(ctx: UXContext) -> None:
     if rec is None:
         return
 
+    review = WorkstationReview(ui.registry, rec)
     with st.expander(f"{ui.t('model')} · {MODEL_RELEASE}", expanded=False):
         status = model_status()
         compatible = inputs_supported(rec["channels"])
@@ -158,36 +159,34 @@ def sleep_page(ctx: UXContext) -> None:
                 ui.registry.save_analysis(rec["id"], "staging", settings, result, uncertainty_events(result))
                 st.session_state["ux_sleep_source_" + rec["id"]] = "predicted"
                 st.success(ui.t("saved"))
+                review = WorkstationReview(ui.registry, rec)
             except OPERATION_ERRORS as error:
                 ui.registry.save_analysis(rec["id"], "staging", settings, {}, status="failed")
                 ui.error(error)
         st.caption(ui.t("stage_aware_unavailable"))
 
-    annotated = recording_annotations(ui.registry, rec["id"])
-    ref_epochs = annotated["epochs"]
-    stg_analysis = ui.registry.latest(rec["id"]).get("staging")
-    pred_epochs = stg_analysis["result"]["epochs"] if stg_analysis else []
+    stages = review.stages()
+    annotated = stages.get("annotated")
+    predicted = stages.get("predicted")
+    ref_epochs = annotated["epochs"] if annotated else []
+    pred_epochs = predicted["epochs"] if predicted else []
 
     ctrl1, ctrl2 = st.columns((2.0, 1.5), vertical_alignment="center")
     source = ctrl1.segmented_control(
         ui.t("stage_source"),
         ("annotated", "predicted", "compare"),
         default="annotated" if ref_epochs else "predicted",
-        format_func=lambda k: ui.t("ux_compare_ref_pred") if k == "compare" else ui.t(k),
+        format_func=lambda k: ui.t({"compare": "ux_compare_ref_pred", "predicted": "ht007_predictions"}.get(k, k)),
         key="ux_sleep_source_" + rec["id"],
     ) or "annotated"
 
-    if source == "annotated":
-        data = ref_epochs
-        if data:
-            ctrl2.caption(ui.t(annotated["provenance"]["origin"]))
-    elif source == "predicted":
-        data = pred_epochs
-        if stg_analysis:
-            res = stg_analysis["result"]
-            ctrl2.caption(f"{res['model']} · {ui.t('calibration')}: {ui.t('model_available') if res['calibrated'] else ui.t('off')}")
-    else:
-        data = pred_epochs or ref_epochs
+    data = {"annotated": ref_epochs, "predicted": pred_epochs,
+            "compare": pred_epochs or ref_epochs}[source]
+    visible_stages = {name: series for name, series in stages.items() if source in {"compare", name}}
+    if visible_stages:
+        with ctrl2.expander(ui.t("provenance")):
+            st.json({ui.t("ht007_predictions" if name == "predicted" else name): series["provenance"]
+                     for name, series in visible_stages.items()})
 
     if not data:
         st.info(ui.t("no_annotations" if source == "annotated" else "no_predictions"))
