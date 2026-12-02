@@ -1,0 +1,81 @@
+{
+  "recording_context": {
+    "schema": "ht-review-integration/1",
+    "recording": "synthetic-night-1",
+    "participant": "SIM-001",
+    "night": 1,
+    "recording_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "duration_s": 180.0,
+    "time_base": "elapsed_seconds",
+    "channels": [
+      {"index": 0, "label": "EEG Fpz-Cz", "kind": "EEG", "fs": 100.0, "unit": "uV"},
+      {"index": 1, "label": "Airflow", "kind": "Airflow", "fs": 10.0, "unit": "a.u."},
+      {"index": 2, "label": "Thoracic", "kind": "Thoracic", "fs": 10.0, "unit": "a.u."},
+      {"index": 3, "label": "SpO2", "kind": "SpO2", "fs": 1.0, "unit": "%"}
+    ],
+    "evidence_revisions": {"deviations": "synthetic-deviation-revision", "staging": "synthetic-model-revision"},
+    "analysis_revisions": {"deviations": "synthetic-deviation-revision", "staging": "synthetic-model-revision", "spectral": "synthetic-spectrum-revision"},
+    "annotation_revision": "synthetic-hypnogram-revision"
+  },
+  "window_request": {
+    "recording": "synthetic-night-1",
+    "recording_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "start": 60.0,
+    "end": 75.0,
+    "channel_indices": [0],
+    "max_points": 500,
+    "sampling": "display"
+  },
+  "hypnograms": {
+    "schema": "ht-hypnograms/1",
+    "recording": "synthetic-night-1",
+    "recording_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "start": 60.0,
+    "end": 75.0,
+    "epoch_s": 30,
+    "time_base": "elapsed_seconds",
+    "reference": {
+      "source": "annotated",
+      "epochs": [{"start": 60.0, "stage": "N3"}],
+      "provenance": {"origin": "annotations_companion", "revision": "synthetic-hypnogram-revision"}
+    },
+    "prediction": {
+      "source": "predicted",
+      "epochs": [{"start": 60.0, "stage": "N2", "confidence": 0.65}],
+      "provenance": {"origin": "saved_staging", "revision": "synthetic-model-revision", "model": "fixture"}
+    }
+  },
+  "spectral_summary": {
+    "schema": "ht-spectral-summary/1",
+    "source": "measured",
+    "recording": "synthetic-night-1",
+    "recording_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "analysis_revision": "synthetic-spectrum-revision",
+    "created": "2026-01-01T00:00:00+00:00",
+    "settings": {"coverage": {"scan_start": 60.0, "scan_end": 75.0}},
+    "result": {"bands": [{"channel": 0, "band": "delta", "metric": "band_power", "unit": "µV²", "median": 12.5}]}
+  },
+  "budget": {"kind": "minutes", "amount": 5, "scope": "recording"},
+  "respiratory_evidence": {
+    "schema": "ht-respiratory-evidence/1",
+    "recording": "synthetic-night-1",
+    "recording_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "time_base": "elapsed_seconds",
+    "alignment_verified": true,
+    "alignment_provenance": {"origin": "synthetic fixture", "offset_s": 0.0},
+    "available_channels": [1, 2, 3],
+    "reference_revision": "synthetic-resp-reference",
+    "expert_events": [{
+      "id": "synthetic-reference-1", "source": "expert_reference", "recording": "synthetic-night-1",
+      "start": 60.0, "end": 72.0, "event_label": "synthetic_reference_interval",
+      "uncertainty": null, "source_revision": "synthetic-resp-reference", "methods": {"origin": "fixture"},
+      "channel_indices": [1, 2, 3]
+    }],
+    "candidate_events": [{
+      "id": "synthetic-candidate-1", "source": "experimental_candidate", "recording": "synthetic-night-1",
+      "start": 59.0, "end": 71.0, "event_label": "synthetic_candidate_interval",
+      "uncertainty": 0.3, "source_revision": "synthetic-candidate-revision", "methods": {"origin": "fixture"},
+      "channel_indices": [1, 2]
+    }]
+  }
+}

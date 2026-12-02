@@ -22,6 +22,10 @@ MAX_UPLOAD = 512 * 1024 * 1024
 MAX_ANNOTATIONS = 8 * 1024 * 1024
 REVIEW_STATES = ("unreviewed", "reviewed", "artifact", "variation", "expert")
 ANALYSIS_KINDS = ("spectral", "staging", "quality", "deviations", "transitions", "observations")
+RECORDING_QUERY = (
+    "SELECT r.*, p.cohort, s.source_key, s.night FROM recordings r "
+    "JOIN participants p ON p.id=r.participant LEFT JOIN development_sources s ON s.recording=r.id"
+)
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS participants (
     id TEXT PRIMARY KEY, cohort TEXT NOT NULL, notes TEXT NOT NULL, created TEXT NOT NULL
@@ -65,6 +69,17 @@ CREATE TABLE IF NOT EXISTS reviews (
     status TEXT NOT NULL, notes TEXT NOT NULL, created TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS event_reviews ON reviews(event, id DESC);
+CREATE TABLE IF NOT EXISTS review_groups (
+    id TEXT PRIMARY KEY, recording TEXT NOT NULL REFERENCES recordings(id) ON DELETE CASCADE,
+    snapshot TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS review_groups_recording ON review_groups(recording);
+CREATE TABLE IF NOT EXISTS group_reviews (
+    id INTEGER PRIMARY KEY,
+    source_group TEXT NOT NULL REFERENCES review_groups(id) ON DELETE CASCADE,
+    status TEXT NOT NULL, notes TEXT NOT NULL, correction TEXT NOT NULL, created TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS group_reviews_latest ON group_reviews(source_group,id DESC);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
@@ -265,12 +280,16 @@ class Registry:
 
     def recordings(self) -> list[dict]:
         with self.connect() as db:
-            rows = db.execute(
-                "SELECT r.*, p.cohort, s.source_key, s.night FROM recordings r "
-                "JOIN participants p ON p.id=r.participant LEFT JOIN development_sources s ON s.recording=r.id "
-                "ORDER BY r.created DESC"
-            )
+            rows = db.execute(RECORDING_QUERY + " ORDER BY r.created DESC")
             return [dict(row) | {"channels": json.loads(row["channels"])} for row in rows]
+
+    def recording(self, identifier: str) -> dict:
+        check_scope(identifier)
+        with self.connect() as db:
+            row = db.execute(RECORDING_QUERY + " WHERE r.id=?", (identifier,)).fetchone()
+        if row is None:
+            raise ValueError("unknown_recording")
+        return dict(row) | {"channels": json.loads(row["channels"])}
 
     def remove_recording(self, identifier: str, *, confirmed: bool = False) -> None:
         if not confirmed:
@@ -336,10 +355,14 @@ class Registry:
             rows = db.execute(query + " ORDER BY created DESC, id LIMIT ?", (*params, limit))
             return [dict(row) | {k: json.loads(row[k]) for k in ("settings", "result")} for row in rows]
 
-    def latest(self, recording: str, kind: str | None = None) -> dict[str, dict]:
+    def latest(self, recording: str, kind: str | None = None, *, report_projection: bool = False) -> dict[str, dict]:
+        fields = ("id,recording,kind,status,settings,created,CASE kind "
+                  "WHEN 'quality' THEN json_remove(result,'$.features') "
+                  "WHEN 'staging' THEN json_remove(result,'$.probabilities','$.variants') ELSE result END AS result"
+                  if report_projection else "*")
         with self.connect() as db:
             rows = db.execute(
-                "SELECT * FROM analyses WHERE id IN ("
+                "SELECT " + fields + " FROM analyses WHERE id IN ("
                 "SELECT id FROM (SELECT id, ROW_NUMBER() OVER (PARTITION BY kind ORDER BY created DESC,id) AS pos "
                 "FROM analyses WHERE recording=? AND status='complete' AND (? IS NULL OR kind=?)) WHERE pos=1)",
                 (recording, kind, kind),
@@ -415,12 +438,19 @@ class Registry:
             """, (recording, end, start, pending_only, limit))
             return [dict(row) | {"threshold": json.loads(row["threshold"])} for row in rows]
 
-    def events(self, analysis: str) -> list[dict]:
+    def events(self, analysis: str, event_ids: tuple[str, ...] | None = None) -> list[dict]:
+        if event_ids == ():
+            return []
+        constraint = ""
+        parameters = (analysis,)
+        if event_ids is not None:
+            constraint = " AND e.id IN (SELECT value FROM json_each(?))"
+            parameters = (analysis, _json(event_ids))
         with self.connect() as db:
             rows = db.execute(
                 "SELECT e.*, COALESCE(r.status, 'unreviewed') review_status, r.notes review_notes "
                 "FROM events e LEFT JOIN reviews r ON r.id=(SELECT MAX(id) FROM reviews WHERE event=e.id) "
-                "WHERE e.analysis=? ORDER BY e.start, e.channel, e.method", (analysis,)
+                "WHERE e.analysis=?" + constraint + " ORDER BY e.start, e.channel, e.method", parameters
             )
             return [dict(row) | {"threshold": json.loads(row["threshold"])} for row in rows]
 

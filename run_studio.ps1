@@ -3,7 +3,8 @@ param(
     [int]$Port = 8501,
     [string]$DataDirectory,
     [switch]$Install,
-    [switch]$Headless
+    [switch]$Headless,
+    [switch]$Legacy
 )
 
 $ErrorActionPreference = 'Stop'
@@ -27,8 +28,9 @@ try {
         if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
     }
 
+    $entrypoint = if ($Legacy) { 'studio.py' } else { 'studio_ux.py' }
     $argsStudio = @(
-        '-B', '-m', 'streamlit', 'run', 'studio.py',
+        '-B', '-m', 'streamlit', 'run', $entrypoint,
         '--server.address=127.0.0.1', "--server.port=$Port",
         '--server.maxUploadSize=512', '--browser.gatherUsageStats=false'
     )

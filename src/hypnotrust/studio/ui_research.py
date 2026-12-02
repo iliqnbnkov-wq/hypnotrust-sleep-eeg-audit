@@ -267,14 +267,21 @@ def report_page(ui: UI):
         annotated = recording_annotations(ui.registry, rec["id"])
     except OPERATION_ERRORS:
         annotated = None
-    prepared = build_report(ui.registry, rec, annotated)
+    selection = st.session_state.get("review_report_" + rec["id"])
+    scope = st.radio(ui.t("review_report_scope"),
+                     ("review_full_evidence", "review_selected_only") if selection else ("review_full_evidence",),
+                     horizontal=True, format_func=ui.t, key="review_scope_" + rec["id"])
+    prepared = build_report(ui.registry, rec, annotated,
+                            review_selection=selection if scope == "review_selected_only" else None)
     st.metric(ui.t("flag_count"), len(prepared["findings"]))
+    if scope == "review_selected_only":
+        st.caption(ui.t("review_scope_selected_note"))
     t = lambda key: translate(language, key)
     st.subheader(t("missing_information"))
     st.write(", ".join(t(key) for key in prepared["missing"]) or "—")
     st.subheader(t("scientific_limits"))
     st.write(t("report_limits"))
-    prefix = f"hypnotrust-{rec['id'][:8]}-{language}"
+    prefix = f"hypnotrust-{rec['id'][:8]}-{language}-{'selected' if scope == 'review_selected_only' else 'full'}"
     formats = [
         ("report_html", html_report, "html", "text/html"),
         ("report_json", json_report, "json", "application/json"),

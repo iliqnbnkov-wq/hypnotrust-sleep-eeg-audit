@@ -63,6 +63,7 @@ def pdf_report(report: dict, language: str) -> bytes:
 
     from .findings import explanation
     from .i18n import translate
+    from .review_report import evidence_explanation, review_summary_fields
 
     def t(key):
         return translate(language, key)
@@ -113,6 +114,32 @@ def pdf_report(report: dict, language: str) -> bytes:
             y = flow(details, label, value, y)
         document.savefig(details)
 
+        review = report["review"]
+        groups = {g["id"]: g for g in review["groups"]}
+        overview = page("review_report_scope")
+        y = 0.87
+        summary = "\n".join(f"{t(key)}  {format_number(value)}"
+                            for key, value in review_summary_fields(report, language).items())
+        y = flow(overview, "", summary, y)
+        if review["scope"] == "review_selected_only":
+            y = flow(overview, "", t("review_scope_selected_note"), y)
+        y = flow(overview, t("review_method_configuration"),
+                 f"{review['grouping']['revision']} · {review['prioritization']['revision']}", y)
+        if groups:
+            statement = [t("review_pdf_excerpt") + "\n"]
+            for group in list(groups.values())[:6]:
+                statement.append(f"{group['start']:.3f}–{group['end']:.3f} s  "
+                                 f"{t('review_lane_' + group['lane'])}  {group['priority']['value']:.2f}  "
+                                 f"{t('review_state_' + group['review_status'])}")
+            flow(overview, t("review_selected_groups"), "\n".join(statement), y)
+        document.savefig(overview)
+        cap = page("review_capabilities")
+        y = 0.87
+        for key, item in report["capabilities"]["checks"].items():
+            y = flow(cap, t("capability_" + key),
+                     " · ".join([t("capability_status_" + item["status"]), *(t(reason) for reason in item["reasons"])]), y)
+        document.savefig(cap)
+
         if report["stages"]:
             stage_page = page("hypnogram")
             for i, (source, data) in enumerate(report["stages"].items()):
@@ -162,16 +189,19 @@ def pdf_report(report: dict, language: str) -> bytes:
         document.savefig(analysis)
 
         if report["selected_evidence"]:
-            subs = page("localized_evidence")
-            top = 0.87
             for item in report["selected_evidence"][:3]:
-                y = flow(subs, t(item["category"]), explanation(item, language), top, width=97)
+                subs = page("localized_evidence")
+                text = evidence_explanation(item, groups, language) or explanation(item, language)
+                y = flow(subs, t(item["category"]), text, 0.87, width=92)
+                if group := groups.get(item.get("review_group")):
+                    human = group["human_review"] or {}
+                    y = flow(subs, t("review_group_decision"), t("review_state_" + group["review_status"]), y)
+                    for field, key in (("notes", "review_group_notes"), ("correction", "review_correction")):
+                        if human.get(field):
+                            y = flow(subs, t(key), human[field][:250], y)
                 if item.get("trace"):
-                    wave(subs.add_axes((0.17, y - 0.107, 0.69, 0.105)), item, t("elapsed"))
-                    top = y - 0.168
-                else:
-                    top = y - 0.027
-            document.savefig(subs)
+                    wave(subs.add_axes((0.16, max(0.10, y - 0.28), 0.73, 0.23)), item, t("elapsed"))
+                document.savefig(subs)
 
         provenance = page("provenance")
         y = flow(provenance, t("digest"), recording["digest"], 0.87)

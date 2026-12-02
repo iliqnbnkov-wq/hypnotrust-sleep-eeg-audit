@@ -99,6 +99,10 @@ def spectrogram(values, fs: float) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
 def band_power(f: np.ndarray, density: np.ndarray, low: float, high: float) -> float | None:
     if not (len(f) >= 2 and f[0] <= low < high <= f[-1] + 1e-10):
         return None
+    left, right = f.searchsorted((low, high))
+    if right < len(f) and f[left] == low and f[right] == high:
+        # Exact bins have the same endpoints as interpolation without copying the grid.
+        return float(np.trapezoid(density[left:right + 1], f[left:right + 1]))
     inner = (f > low) & (f < high)
     grid = np.r_[low, f[inner], high]
     values = np.r_[np.interp(low, f, density), density[inner], np.interp(high, f, density)]

@@ -113,7 +113,7 @@ def read_window(edf, channel: dict, start: float, length: float) -> SignalWindow
     return read_interval(edf, channel, start, min(start + length, edf.duration))
 
 
-def read_interval(edf, channel: dict, start: float, stop: float) -> SignalWindow:
+def read_interval(edf, channel: dict, start: float, stop: float, *, inside: bool = False) -> SignalWindow:
     if (not math.isfinite(start) or not math.isfinite(stop) or not 0 <= start < stop <= edf.duration
             or stop - start > MAX_WINDOW_S + 1e-10 or not 0 <= channel["index"] < len(edf.signals)):
         raise ValueError("invalid_window")
@@ -123,10 +123,16 @@ def read_interval(edf, channel: dict, start: float, stop: float) -> SignalWindow
         raise ValueError("invalid_sampling")
     start_index = round(start * fs)
     stop_index = round(stop * fs)
-    if stop_index <= start_index or stop_index - start_index > MAX_WINDOW_SAMPLES:
+    if inside:
+        # Select the first index at or beyond each bound on the represented time grid.
+        start_index += int(start_index / fs < start)
+        stop_index += int(stop_index / fs < stop)
+    samples = stop_index - start_index
+    if (samples <= 0 and not inside) or samples > MAX_WINDOW_SAMPLES:
         raise ValueError("invalid_window")
     unit, scale = _unit_pair(signal.physical_dimension, channel["kind"])
-    raw = signal.get_data_slice(start_index / fs, stop_index / fs).astype(float) * scale
+    raw = (signal.get_data_slice(start_index / fs, stop_index / fs).astype(float) * scale
+           if samples else np.empty(0, dtype=float))
     time = (start_index + np.arange(len(raw))) / fs
     limits = tuple(float(limit * scale) for limit in signal.physical_range)
     return SignalWindow(time, raw, fs, unit, signal.physical_dimension, limits)

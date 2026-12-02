@@ -114,7 +114,8 @@ def ensure_observations(registry: Registry, recording: dict) -> str:
     return revision
 
 
-def findings(registry: Registry, recording: dict, analysis_ids: dict | None = None) -> list[dict]:
+def findings(registry: Registry, recording: dict, analysis_ids: dict | None = None, *,
+             event_ids: tuple[str, ...] | None = None, include_config: bool = True) -> list[dict]:
     with registry.connect() as db:
         if analysis_ids is None:
             rows = db.execute("""SELECT id,kind,settings,created FROM (
@@ -136,7 +137,7 @@ def findings(registry: Registry, recording: dict, analysis_ids: dict | None = No
     result = []
     for analysis in analyses:
         config = json.loads(analysis["settings"])
-        for event in registry.events(analysis["id"]):
+        for event in registry.events(analysis["id"], event_ids):
             category = _category(event["method"])
             detail = event["threshold"]
             reference = {
@@ -156,14 +157,17 @@ def findings(registry: Registry, recording: dict, analysis_ids: dict | None = No
                     reference["rule"] = "configured_threshold"
             priority = ("informational" if event["severity"] == "informational" else
                         "priority_high" if event["method"] in {"invalid", "flatline", "clipping"} else "review")
-            result.append(event | {"participant": recording["participant"], "recording": recording["id"],
-                "source": analysis["kind"], "category": category, "analysis_config": config,
+            row = event | {"participant": recording["participant"], "recording": recording["id"],
+                "source": analysis["kind"], "category": category,
                 "reference": {k: v for k, v in reference.items() if v is not None},
                 "channel_index": event["channel"],
                 "channel": channels.get(event["channel"], analysis.get("model_channels", "stage_window")),
                 "unit": detail.get("measured_unit", detail.get("unit")),
                 "score": event["value"], "value": detail.get("measured", event["value"]),
-                "priority": priority, "limitations": "finding_limit_" + category})
+                "priority": priority, "limitations": "finding_limit_" + category}
+            if include_config:
+                row["analysis_config"] = config
+            result.append(row)
     return sorted(result, key=lambda row: (row["start"], row["channel"], row["method"], row["id"]))
 
 
