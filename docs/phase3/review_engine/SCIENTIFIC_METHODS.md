@@ -36,3 +36,16 @@ Source revision for the delivered extension is `0ec68680fd7257e6eb8a18354de8437c
 | Pz-Oz N3→N2 | 9 | −155.65 | −183.17 to −148.16 | −12.01 |
 
 For k=3 the median Fpz-Cz minus Pz-Oz contrasts are +101.41 µV² on entry and −233.30 µV² on exit across nine people. Matched signed directional sums have medians −276.95 and −112.24 µV² across eight people. The paired-night contrast includes eight participants for N2→N3 and seven for N3→N2. Median quality-clear versus all-window within-person contrasts were zero for all four k=3 channel-direction cells, with participant-level variation preserved in the full tables.
+
+### Paired-night variability in HT-P3-004R
+
+These are night 2 minus night 1 differences in the post-transition minus pre-transition delta change. Each row uses only participants with both nights eligible for the channel and direction. The IQR describes the paired participants. The relative column is in percentage points.
+
+| k=3, all eligible windows | Participants | Median in µV² | Q25 to Q75 in µV² | Relative median in pp |
+| --- | ---: | ---: | ---: | ---: |
+| Fpz-Cz N2→N3 | 8 | +16.44 | −53.33 to +117.91 | −1.24 |
+| Pz-Oz N2→N3 | 8 | −12.27 | −45.65 to +75.11 | −0.67 |
+| Fpz-Cz N3→N2 | 7 | −91.25 | −360.70 to +184.12 | −0.71 |
+| Pz-Oz N3→N2 | 7 | −30.82 | −234.98 to +1.96 | −6.58 |
+
+The paired-night values come from the existing extension's `contrast_summary.csv` at revision `0ec68680fd7257e6eb8a18354de8437c043a88cc`. HT-P3-004R reads that output and verifies the two pinned source digests. The night-specific spread appears in all four empirical interquartile ranges. These descriptive differences are internal to the development cohort.
