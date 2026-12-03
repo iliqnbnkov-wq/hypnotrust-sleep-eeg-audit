@@ -55,9 +55,17 @@ jobs:
           persist-credentials: false
           sparse-checkout-cone-mode: false
           sparse-checkout: |
+            /.github/workflows/studio-ci.yml
             /app/
             /configs/
             /core/
+            /docs/phase3/USER_GUIDE_BG.md
+            /docs/phase3/USER_GUIDE_EN.md
+            /docs/phase3/SCIENTIFIC_METHODS.md
+            /docs/phase3/KNOWN_LIMITATIONS.md
+            /docs/phase3/CLINICAL_RESEARCH_ROADMAP.md
+            /docs/phase3/DATASET_WORKFLOW.md
+            /docs/phase3/UI_DESIGN_RESEARCH.md
             /scripts/
             /src/
             /tests/
