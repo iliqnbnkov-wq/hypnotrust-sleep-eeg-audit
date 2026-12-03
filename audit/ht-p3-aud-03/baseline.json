@@ -1,0 +1,693 @@
+{
+  "revision": "7c7bfbb7a8b8a276c70e724e31e5191cc0596af4",
+  "count": {
+    "PASS": 54,
+    "FINDING": 3,
+    "UNEXPECTED": 0
+  },
+  "git_metadata": {
+    "tracked_candidate_paths_by_name": 8,
+    "tracked_raw_file_extensions": 0
+  },
+  "checks": [
+    {
+      "check": "Registry refuses storage inside synthetic Git repository",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Reserved identity as participant rejected",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Reserved identity in notes rejected",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Import preflight blocks reserved filename",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Import preflight blocks unknown development filename",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Import preflight blocks unavailable dataset",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Import preflight blocks disallowed file type",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Rejected imports left registry and disk empty",
+      "expected": [
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        0
+      ],
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Invalid/path-like ID rejected at registry storage",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Manual import keeps EDF byte-for-byte unchanged",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Synthetic patient header marker remains in local managed copy",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Stored EDF path uses opaque registry identifier",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Companion import requires explicit confirmation",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Reserved companion filename rejected before read",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Identical bytes cannot be registered again as another record",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Authorized bound synthetic signal is readable",
+      "expected": 16,
+      "actual": 16,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Valid identifier with different digest cannot retrieve samples",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Different context participant rejected",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Time beyond synthetic recording rejected",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Channel outside bound recording rejected",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Default batch analysis ignores manual synthetic records",
+      "expected": [],
+      "actual": [],
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Review excludes unproven development metadata",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Cache prohibits unapproved input before model or runtime access",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Evidence revision from second recording can't bind to first",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Stale report context cannot export after new evidence",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Export excludes raw patient header, local paths and recording notes",
+      "expected": false,
+      "actual": false,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Export omits QC window array and second revision",
+      "expected": false,
+      "actual": false,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Export carries linkable pseudonym, digest and free-text channel label",
+      "expected": [
+        "SIM-LOCAL",
+        "ba7e427d2f2cc66139975b6b568f8148b5c67cef43184072f5c48572c4db77c7",
+        "EEG SIMLABEL"
+      ],
+      "actual": [
+        "SIM-LOCAL",
+        "ba7e427d2f2cc66139975b6b568f8148b5c67cef43184072f5c48572c4db77c7",
+        "EEG SIMLABEL"
+      ],
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "QC revision still bound to same recording",
+      "expected": "75fe7b2e9bbe40d39dabd98f1b03d931",
+      "actual": "75fe7b2e9bbe40d39dabd98f1b03d931",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Modified synthetic EDF rejected before bounded sample return",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Development discovery looks for exact manifest asset",
+      "expected": 1,
+      "actual": 1,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Unmanifested asset is not probed",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Managed development import rejects incorrect payload digest",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Digest rejection cleaned temporary files",
+      "expected": 0,
+      "actual": 0,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Exact allowlisted synthetic study import",
+      "expected": [
+        "imported",
+        "not_local"
+      ],
+      "actual": [
+        "imported",
+        "not_local"
+      ],
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Source key, participant and digest are bound",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Altered development dataset loses approval",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Altered development cohort loses approval",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Altered development participant loses approval",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Altered development digest loses approval",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Altered development night loses approval",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Altered development source_key loses approval",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Managed companion rejects wrong bytes",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Wrong companion left no authoritative reference",
+      "expected": null,
+      "actual": null,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Cached developer stage path rechecks source content",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "OOF blocks reserved integer ID before split",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Calibrator blocks reserved integer ID before model",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "OOF blocks text-form reserved ID before split",
+      "expected": "ValueError",
+      "actual": "AssertionError",
+      "status": "FINDING",
+      "finding": "F01"
+    },
+    {
+      "check": "Calibrator blocks text-form reserved ID before model",
+      "expected": "ValueError",
+      "actual": "AssertionError",
+      "status": "FINDING",
+      "finding": "F01"
+    },
+    {
+      "check": "Generic feature validator permits integer-like subject strings without cohort constraint",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Explicit feature-development allowlist blocks equivalent text ID",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "OOF Subject: all rows validated exactly once",
+      "expected": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59
+      ],
+      "actual": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59
+      ],
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "OOF Subject: row disjoint in all folds",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "OOF Subject: participants disjoint in each fold",
+      "expected": [
+        0,
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        0,
+        0
+      ],
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "OOF session: all rows validated exactly once",
+      "expected": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59
+      ],
+      "actual": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25,
+        26,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59
+      ],
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "OOF session: row disjoint in all folds",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "OOF session: participants disjoint in each fold",
+      "expected": [
+        0,
+        0,
+        0
+      ],
+      "actual": [
+        4,
+        4,
+        4
+      ],
+      "status": "FINDING",
+      "finding": "F02"
+    }
+  ]
+}
