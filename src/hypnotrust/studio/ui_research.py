@@ -254,6 +254,7 @@ def analytics_page(ui: UI):
 
 def report_page(ui: UI):
     import importlib.util
+    from functools import partial
 
     from .report_figures import pdf_report
 
@@ -273,6 +274,7 @@ def report_page(ui: UI):
                      horizontal=True, format_func=ui.t, key="review_scope_" + rec["id"])
     prepared = build_report(ui.registry, rec, annotated,
                             review_selection=selection if scope == "review_selected_only" else None)
+    st.caption(ui.t("report_current_review"))
     st.metric(ui.t("flag_count"), len(prepared["findings"]))
     if scope == "review_selected_only":
         st.caption(ui.t("review_scope_selected_note"))
@@ -288,7 +290,8 @@ def report_page(ui: UI):
         ("report_csv", findings_csv, "csv", "text/csv"),
     ]
     if importlib.util.find_spec("matplotlib"):
-        formats.append(("report_pdf", pdf_report, "pdf", "application/pdf"))
+        reproducible = st.checkbox(ui.t("report_pdf_reproducible"), help=ui.t("report_pdf_reproducible_help"))
+        formats.append(("report_pdf", partial(pdf_report, reproducible=reproducible), "pdf", "application/pdf"))
     else:
         st.info(t("pdf_unavailable"))
     for column, (key, make, extension, mime) in zip(st.columns(len(formats)), formats):

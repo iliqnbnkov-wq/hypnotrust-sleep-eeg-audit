@@ -13,6 +13,7 @@ import streamlit as st
 
 from hypnotrust.studio.i18n import translate
 from hypnotrust.studio.research import cognitive_features, coherence, participant_summary, participant_trajectory
+from hypnotrust.studio.review_contracts import ReportSnapshot
 from hypnotrust.studio.review_report import stage_label
 from hypnotrust.studio.signal_io import open_edf, read_window
 from hypnotrust.studio.sleep import delta_trajectories, recording_annotations, stage_summary
@@ -21,7 +22,7 @@ from hypnotrust.studio.ui_common import OPERATION_ERRORS, channel_text, configur
 from hypnotrust.studio.ui_research import documentation_page as _legacy_docs, settings_page as _legacy_settings
 from .fixtures import synthetic_biomarker_cohort_fixture
 from .integration import RespiratorySource, SyntheticRespiratorySource, WorkstationReview
-from .page_specialist import render_report_downloads
+from .page_specialist import capture_report, render_report_downloads
 from .pages_analysis import _hypnogram_single
 from .shell import UXContext, paginated_table, set_selected_evidence
 from .timeline import TimeWindow
@@ -492,6 +493,8 @@ def report_page(ctx: UXContext) -> None:
 
     review = WorkstationReview(ui.registry, rec)
     st.caption(ui.t("report_intro"))
+    if error := st.session_state.pop("ht007_report_capture_error_" + rec["id"], None):
+        ui.error(error)
     controls, c_sec = st.columns((1.1, 2.5))
     language = controls.selectbox(
         ui.t("report_language"), ("en", "bg"), index=int(ui.language == "bg"),
@@ -507,25 +510,56 @@ def report_page(ctx: UXContext) -> None:
     else:
         st.info(t("pdf_unavailable"))
 
-    snapshot = st.session_state.get("ht007_report_" + rec["id"])
+    snapshot_key = "ht007_report_" + rec["id"]
+    snapshot = st.session_state.get(snapshot_key)
+    if snapshot is not None and not isinstance(snapshot, ReportSnapshot):
+        st.session_state.pop(snapshot_key)
+        st.info(ui.t("report_snapshot_recapture"))
+        snapshot = None
     scope = c_sec.radio(
         ui.t("review_report_scope"), ("review_selected_only", "review_full_evidence") if snapshot
         else ("review_full_evidence",), format_func=ui.t,
         key=f"ht007_report_scope_{rec['id']}_{snapshot is not None}",
     )
+    selection = None
     if scope == "review_selected_only":
-        scope_summary = snapshot.selection["budget"]
+        selection = snapshot.selection
+        scope_summary = selection["budget"]
         st.caption(ui.t("ht007_scoped_summary", groups=scope_summary["selected_groups"],
                         seconds=scope_summary["unique_seconds"]))
         st.button(ui.t("findings"), key="ht007_report_back",
                   on_click=lambda: st.session_state.__setitem__("studio_page", "findings"))
-        render_report_downloads(ctx, review, language, snapshot, "ux_rep_dl", formats)
-        with st.expander(ui.t("provenance")):
-            st.json({"evidence_revisions": snapshot.selection["revisions"],
-                     "grouping": snapshot.selection["grouping"], "priority": snapshot.selection["priority"],
-                     "filters": snapshot.selection["filters"]})
-        return
-    render_report_downloads(ctx, review, language, None, "ux_rep_dl", formats)
+    else:
+        snapshot = st.session_state.get("ht007_report_full_" + rec["id"])
+
+    mode = "current_review"
+    if snapshot is None:
+        controls.caption(ui.t("report_current_review"))
+    else:
+        mode = controls.radio(ui.t("report_review_mode"), ("immutable_snapshot", "current_review"),
+                              format_func=lambda value: ui.t("report_" + value),
+                              key=f"ht007_report_version_{rec['id']}_{scope}")
+    older = snapshot is not None and snapshot.context != review.context
+    if mode == "immutable_snapshot":
+        if older:
+            st.warning(ui.t("report_snapshot_older"))
+        prepared = review.backend.prepare_report(snapshot.context, snapshot=snapshot)
+    else:
+        if older and selection is not None:
+            st.warning(ui.t("ht007_report_stale"))
+            return
+        prepared = review.backend.prepare_report(review.context, selection=selection)
+        controls.button(ui.t("report_capture_snapshot"), on_click=capture_report, args=(review, selection),
+                        key=f"ht007_capture_{scope}")
+
+    reproducible = False
+    if any(extension == "pdf" for _, extension, _ in formats):
+        reproducible = controls.checkbox(ui.t("report_pdf_reproducible"), value=mode == "immutable_snapshot",
+                                         help=ui.t("report_pdf_reproducible_help"), key=f"ux_rep_pdf_{mode}")
+    render_report_downloads(ctx, prepared, language, formats, reproducible_pdf=reproducible)
+    with st.expander(ui.t("report_export_provenance")):
+        st.json(prepared["report_provenance"])
+
     with c_sec:
         st.caption(ui.t("ux_report_sections"))
         sc1, sc2, sc3, sc4, sc5 = st.columns(5)
@@ -534,8 +568,6 @@ def report_page(ctx: UXContext) -> None:
         show_fnd = sc3.checkbox(ui.t("ux_sec_findings"), value=True, key="ux_rep_s_fnd")
         show_ev = sc4.checkbox(ui.t("ux_sec_evidence"), value=True, key="ux_rep_s_ev")
         show_lim = sc5.checkbox(ui.t("ux_sec_limits"), value=True, key="ux_rep_s_lim")
-
-    prepared = review.backend.prepare_report(review.context)
 
     m1, m2, m3 = st.columns(3)
     m1.metric(ui.t("ux_coverage"), f"{prepared['coverage']['coverage_percent']:.1f}%")

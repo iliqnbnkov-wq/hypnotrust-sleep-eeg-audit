@@ -2,6 +2,10 @@
 
 from io import BytesIO
 import json
+import os
+import re
+import subprocess
+import sys
 
 import edfio
 import numpy as np
@@ -41,7 +45,8 @@ def trial(tmp_path):
                                                        evidence | {"start": 60.0, "end": 65.0}])
     registry.save_analysis(first, "staging", {}, _prediction("N2"))
     registry.save_analysis(first, "spectral", {"coverage": {"scan_start": 0, "scan_end": 360}},
-                           {"bands": [{"channel": 0, "band": "delta", "unit": "µV²", "median": 12.5}]})
+                           {"bands": [{"channel": 0, "band": "delta", "metric": "band_power",
+                                       "unit": "µV²", "windows": 12, "median": 12.5}]})
     return registry, ReviewBackend(registry), first, second
 
 
@@ -153,6 +158,124 @@ def test_review_queue_detail_revision_conflict_and_scoped_report(trial):
                                                                           "scope": "recording"}}}
     with pytest.raises(ValueError, match="review_selection_stale"):
         backend.report(context, "json", "en", selection=changed)
+
+
+def test_frozen_report_keeps_groups_metrics_and_decisions_after_new_evidence(trial, monkeypatch):
+    registry, backend, first, second = trial
+    annotation = registry.attach_annotations(first, "companion.edf", _companion(), confirmed=True)
+    context = backend.context(first)
+    selection = backend.queue(context, ReviewBudget("count", 1))["selection"]
+    group_id, = selection["selected_ids"]
+    member = backend.group(context, group_id)["group"]["evidence"][0]["id"]
+    before_first_review = backend.capture_report(context, selection=selection)
+    assert before_first_review.prepare(context)["report_provenance"]["decision_revisions"] == {group_id: None}
+    old_revision = backend.decide(context, group_id, "further", expected_revision=None, notes="Original review")
+    registry.review(member, "reviewed", "Original evidence review")
+    event_revision = registry.review_history(member)[0]["id"]
+    snapshot = backend.capture_report(context, selection=selection)
+    prepared = backend.prepare_report(context, snapshot=snapshot)
+    manifest = prepared["report_provenance"]
+    assert manifest["mode"] == "immutable_snapshot"
+    assert manifest["captured_at"].endswith("+00:00")
+    assert manifest["analysis_revisions"] == context["analysis_revisions"]
+    assert manifest["evidence_revisions"] == context["evidence_revisions"]
+    assert manifest["annotation_revision"] == annotation
+    assert manifest["selected_group_ids"] == [group_id]
+    assert manifest["decision_revisions"] == {group_id: old_revision}
+    assert manifest["decision_revision_cutoff"] == old_revision
+    assert manifest["event_decision_revisions"] == {member: event_revision}
+    assert manifest["metric_definitions"]["review_coverage"] == "recording-interval-union-30s-epochs/1"
+    assert prepared["selected_evidence"][0]["trace"]["unit"] == "µV"
+
+    frozen_exports = {
+        (format, language): backend.report(context, format, language, snapshot=snapshot, reproducible_pdf=True)
+        for language in ("bg", "en") for format in ("json", "html", "csv", "pdf")
+    }
+    new_revision = backend.decide(context, group_id, "interesting", expected_revision=old_revision,
+                                  notes="Subsequent review")
+    registry.review(member, "artifact", "Subsequent evidence review")
+    current = json.loads(backend.report(context, "json", "en", selection=selection))
+    current_manifest = current["report_provenance"]
+    assert current_manifest["mode"] == "current_review"
+    assert current_manifest["report_id"] != manifest["report_id"]
+    assert current_manifest["decision_revisions"] == {group_id: new_revision}
+    assert current_manifest["decision_revision_cutoff"] == new_revision
+    assert current_manifest["event_decision_revisions"] == {member: registry.review_history(member)[0]["id"]}
+    assert current["review"]["groups"][0]["review_status"] == "interesting"
+    assert current["findings"][0]["review_notes"] == "Subsequent evidence review"
+
+    registry.save_analysis(first, "staging", {}, _prediction("N1"))
+    assert backend.context(first) != context
+    with pytest.raises(ValueError, match="report_snapshot_context_mismatch"):
+        backend.report(backend.context(first), "json", "en", snapshot=snapshot)
+    with pytest.raises(ValueError, match="report_snapshot_context_mismatch"):
+        backend.report(backend.context(second), "json", "en", snapshot=snapshot)
+    with pytest.raises(ValueError, match="report_snapshot_context_mismatch"):
+        backend.report(context, "json", "en", snapshot=snapshot, selection=selection)
+
+    # Mutating caller-owned values and later registry reads cannot change a frozen report.
+    prepared["report_provenance"]["metric_definitions"].clear()
+    snapshot.context["evidence_revisions"].clear()
+    snapshot.selection["selected_ids"].clear()
+    monkeypatch.setattr(registry, "connect", lambda: pytest.fail("Frozen rendering must be self-contained"))
+    for (format, language), original in frozen_exports.items():
+        assert backend.report(context, format, language, snapshot=snapshot, reproducible_pdf=True) == original
+        if format != "pdf":
+            assert current_manifest["report_id"].encode() not in original
+    assert json.loads(frozen_exports["json", "bg"])["review"]["groups"][0]["review_status"] == "further"
+    assert json.loads(frozen_exports["json", "en"])["findings"][0]["review_notes"] == "Original evidence review"
+
+
+@pytest.mark.parametrize("language", ("bg", "en"))
+def test_reproducible_pdf_matches_in_separate_processes(trial, language):
+    _, backend, first, _ = trial
+    context = backend.context(first)
+    snapshot = backend.capture_report(context)
+    payload = json.dumps(snapshot.prepare(context), ensure_ascii=False).encode("utf-8")
+    code = (
+        "import json, sys\n"
+        "from hypnotrust.studio.report_figures import pdf_report\n"
+        "report = json.load(sys.stdin.buffer)\n"
+        "sys.stdout.buffer.write(pdf_report(report, sys.argv[1], reproducible=True))\n"
+    )
+    results = [
+        subprocess.check_output(
+            [sys.executable, "-B", "-c", code, language], input=payload,
+            env=os.environ | {"PYTHONHASHSEED": str(seed), "SOURCE_DATE_EPOCH": str(epoch)},
+            timeout=90,
+        )
+        for seed, epoch in ((5, 0), (17, 1700000000))
+    ]
+    assert results[0] == results[1]
+    assert results[0].startswith(b"%PDF-") and results[0].rstrip().endswith(b"%%EOF")
+    assert b"/CreationDate" not in results[0] and b"/ModDate" not in results[0]
+    assert b"reproducible/1" in results[0]
+
+
+def test_ordinary_pdf_uses_actual_generation_time(trial, monkeypatch):
+    from datetime import datetime, timezone
+    from hypnotrust.studio import report_figures
+
+    _, backend, first, _ = trial
+    context = backend.context(first)
+    times = iter((datetime(2026, 1, 2, 10, 30, 0, tzinfo=timezone.utc),
+                  datetime(2026, 1, 2, 10, 30, 5, tzinfo=timezone.utc)))
+
+    class PdfClock:
+        @staticmethod
+        def now(tz):
+            assert tz == timezone.utc
+            return next(times)
+
+    monkeypatch.setattr(report_figures, "datetime", PdfClock)
+    monkeypatch.setenv("SOURCE_DATE_EPOCH", "0")
+    prepared = backend.prepare_report(context)
+    first_pdf = report_figures.pdf_report(prepared, "en")
+    second_pdf = report_figures.pdf_report(prepared, "en")
+    creation_date = rb"/CreationDate \(D:([0-9]{14})Z\)"
+    assert re.search(creation_date, first_pdf)[1] == b"20260102103000"
+    assert re.search(creation_date, second_pdf)[1] == b"20260102103005"
+    assert re.sub(creation_date, b"", first_pdf) == re.sub(creation_date, b"", second_pdf)
 
 
 @pytest.mark.parametrize("low,high", [(0.5, 4), (0.53, 3.93), (0.3, 5)])
