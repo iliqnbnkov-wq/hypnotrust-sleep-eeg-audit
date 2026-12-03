@@ -177,7 +177,7 @@ def review_workspace(ctx: UXContext, recording: dict) -> None:
         key="ht007_open_lab",
     )
     right.button(
-        ui.t("review_open_report"), on_click=capture_report,
+        ui.t("review_open_snapshot"), on_click=capture_report,
         args=(review, queue["selection"]), width="stretch", key="ht007_open_report",
     )
 

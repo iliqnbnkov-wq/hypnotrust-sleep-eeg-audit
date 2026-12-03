@@ -57,6 +57,8 @@ python -B -m compileall -q src/hypnotrust core app/app.py app/studio.py app/stud
 python -B -m pytest -q -rs -p no:cacheprovider tests/studio tests/test_temporal.py tests/test_validation.py tests/test_uncertainty.py tests/test_edf_evaluation.py
 ```
 
+Първият прогон в GitHub за `e8c44b8f52e0a368e4f1776622346ca9be6d6381` откри един провален тест в Ubuntu. Споделеният надпис на бутона за стария изглед се беше променил заедно с надписа в Workstation. Корекцията дава на действието за фиксиран отчет в Workstation собствен превод и възстановява договора на стария изглед. [Първи Studio CI прогон](https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/actions/runs/47172286653)
+
 ## Измерване на производителността
 
 Изпълнена е оригиналната последователност от AUD‑06 чрез непроменения `scripts/studio_release_bench.py`. Двата канала са по 100 Hz, със синтетични анотации, нов временен регистър и отделен измерващ процес. Медианите за 30 s прозорец и за опашката са от по три измервания. Времената са секунди, паметта е пик на работния набор в MiB.
