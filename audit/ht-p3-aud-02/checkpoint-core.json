@@ -1,0 +1,781 @@
+{
+  "base": "7c7bfbb7a8b8a276c70e724e31e5191cc0596af4",
+  "stage": "core",
+  "count": {
+    "PASS": 35,
+    "DEFECT": 7,
+    "UNEXPECTED": 0
+  },
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.0",
+    "pandas": "3.0.3",
+    "sklearn": "1.8.0"
+  },
+  "checks": [
+    {
+      "check": "Frozen class order",
+      "status": "PASS",
+      "expected": [
+        "Wake",
+        "N1",
+        "N2",
+        "N3",
+        "REM"
+      ],
+      "actual": [
+        "Wake",
+        "N1",
+        "N2",
+        "N3",
+        "REM"
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Application scoring: accuracy",
+      "status": "PASS",
+      "expected": 0.5714285714285714,
+      "actual": 0.5714285714285714,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Application scoring: balanced_accuracy",
+      "status": "PASS",
+      "expected": 0.6,
+      "actual": 0.6,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Application scoring: macro_f1",
+      "status": "PASS",
+      "expected": 0.5666666666666667,
+      "actual": 0.5666666666666667,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Application scoring: weighted_f1",
+      "status": "PASS",
+      "expected": 0.5714285714285714,
+      "actual": 0.5714285714285714,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Application scoring: cohen_kappa",
+      "status": "PASS",
+      "expected": 0.46153846153846156,
+      "actual": 0.46153846153846156,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Application scoring: Brier",
+      "status": "PASS",
+      "expected": 0.48500000000000004,
+      "actual": 0.48500000000000004,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Application scoring: log loss on frozen unsorted probability columns",
+      "status": "DEFECT",
+      "expected": 0.9622120082916691,
+      "actual": 2.0466194545328946,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": "F01"
+    },
+    {
+      "check": "Application log loss matches when labels and columns happen to be alphabetical",
+      "status": "PASS",
+      "expected": 0.9622120082916691,
+      "actual": 0.9622120082916691,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Perfect classification: core log loss",
+      "status": "DEFECT",
+      "expected": 0.0,
+      "actual": 36.04365338911715,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": "F01"
+    },
+    {
+      "check": "Maximum-confidence ECE in core: right-closed bins",
+      "status": "PASS",
+      "expected": 0.19285714285714287,
+      "actual": 0.1928571428571428,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Confusion matrix: counts are rows truth and columns predictions",
+      "status": "PASS",
+      "expected": [
+        [
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "actual": [
+        [
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Confusion matrix: labels",
+      "status": "PASS",
+      "expected": [
+        [
+          "true_Wake",
+          "true_N1",
+          "true_N2",
+          "true_N3",
+          "true_REM"
+        ],
+        [
+          "pred_Wake",
+          "pred_N1",
+          "pred_N2",
+          "pred_N3",
+          "pred_REM"
+        ]
+      ],
+      "actual": [
+        [
+          "true_Wake",
+          "true_N1",
+          "true_N2",
+          "true_N3",
+          "true_REM"
+        ],
+        [
+          "pred_Wake",
+          "pred_N1",
+          "pred_N2",
+          "pred_N3",
+          "pred_REM"
+        ]
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core per-stage F1",
+      "status": "PASS",
+      "expected": [
+        0.5,
+        0.6666666666666666,
+        0.0,
+        1.0,
+        0.6666666666666666
+      ],
+      "actual": [
+        0.5,
+        0.6666666666666666,
+        0.0,
+        1.0,
+        0.6666666666666666
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core per-stage support",
+      "status": "PASS",
+      "expected": [
+        2,
+        1,
+        1,
+        1,
+        2
+      ],
+      "actual": [
+        2,
+        1,
+        1,
+        1,
+        2
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core per-stage undefined precision represented as zero",
+      "status": "PASS",
+      "expected": [
+        0.5,
+        0.5,
+        0,
+        1.0,
+        1.0
+      ],
+      "actual": [
+        0.5,
+        0.5,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core per-stage recall",
+      "status": "PASS",
+      "expected": [
+        0.5,
+        1.0,
+        0,
+        1.0,
+        0.5
+      ],
+      "actual": [
+        0.5,
+        1.0,
+        0.0,
+        1.0,
+        0.5
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core top error pairs",
+      "status": "PASS",
+      "expected": [
+        [
+          "N2",
+          "N1",
+          1
+        ],
+        [
+          "REM",
+          "Wake",
+          1
+        ],
+        [
+          "Wake",
+          "N2",
+          1
+        ]
+      ],
+      "actual": [
+        [
+          "N2",
+          "N1",
+          1
+        ],
+        [
+          "REM",
+          "Wake",
+          1
+        ],
+        [
+          "Wake",
+          "N2",
+          1
+        ]
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "No reference: core accuracy/proper scores prohibited",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "No reference: core selective metric prohibited",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Unknown true label: core scoring rejected",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core ECE invalid bin count 0",
+      "status": "DEFECT",
+      "expected": "ValueError",
+      "actual": "accepted",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": "F03"
+    },
+    {
+      "check": "Core ECE invalid bin count -1",
+      "status": "DEFECT",
+      "expected": "ValueError",
+      "actual": "accepted",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": "F03"
+    },
+    {
+      "check": "Core Brier invalid finite probabilities",
+      "status": "DEFECT",
+      "expected": "ValueError",
+      "actual": "accepted",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": "F03"
+    },
+    {
+      "check": "Core Brier invalid-input result (evidence only)",
+      "status": "PASS",
+      "expected": 0.08,
+      "actual": 0.07999999999999999,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core ECE invalid nonfinite probability",
+      "status": "DEFECT",
+      "expected": "ValueError",
+      "actual": "accepted",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": "F03"
+    },
+    {
+      "check": "Core ECE nonfinite-input result (evidence only)",
+      "status": "PASS",
+      "expected": 0.0,
+      "actual": 0.0,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Prediction entry: feature order",
+      "status": "PASS",
+      "expected": [
+        "A",
+        "B"
+      ],
+      "actual": [
+        "A",
+        "B"
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Prediction entry: restore frozen class order",
+      "status": "PASS",
+      "expected": [
+        [
+          0.8,
+          0.05,
+          0.05,
+          0.05,
+          0.05
+        ],
+        [
+          0.1,
+          0.55,
+          0.2,
+          0.1,
+          0.05
+        ],
+        [
+          0.1,
+          0.6,
+          0.2,
+          0.05,
+          0.05
+        ],
+        [
+          0.05,
+          0.05,
+          0.1,
+          0.75,
+          0.05
+        ],
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.6
+        ],
+        [
+          0.15,
+          0.1,
+          0.45,
+          0.2,
+          0.1
+        ],
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ],
+      "actual": [
+        [
+          0.8,
+          0.05,
+          0.05,
+          0.05,
+          0.05
+        ],
+        [
+          0.1,
+          0.55,
+          0.2,
+          0.1,
+          0.05
+        ],
+        [
+          0.1,
+          0.6,
+          0.2,
+          0.05,
+          0.05
+        ],
+        [
+          0.05,
+          0.05,
+          0.1,
+          0.75,
+          0.05
+        ],
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.6
+        ],
+        [
+          0.15,
+          0.1,
+          0.45,
+          0.2,
+          0.1
+        ],
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Prediction entry: deterministic first-class argmax tie",
+      "status": "PASS",
+      "expected": [
+        "Wake",
+        "N1",
+        "N1",
+        "N3",
+        "REM",
+        "N2",
+        "Wake"
+      ],
+      "actual": [
+        "Wake",
+        "N1",
+        "N1",
+        "N3",
+        "REM",
+        "N2",
+        "Wake"
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Prediction entry: missing classifier classes",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Prediction entry: sums alone do not validate distribution",
+      "status": "DEFECT",
+      "expected": "ValueError",
+      "actual": "accepted",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": "F03"
+    },
+    {
+      "check": "Uncertainty adapter: maximum probability",
+      "status": "PASS",
+      "expected": [
+        0.8,
+        0.55,
+        0.6,
+        0.75,
+        0.6,
+        0.45,
+        0.2
+      ],
+      "actual": [
+        0.8,
+        0.55,
+        0.6,
+        0.75,
+        0.6,
+        0.45,
+        0.2
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Uncertainty adapter: normalized predictive entropy",
+      "status": "PASS",
+      "expected": [
+        0.48318813031192837,
+        0.7835043249800123,
+        0.7196392507304269,
+        0.5563308144749578,
+        0.7627069065377661,
+        0.8862106770924658,
+        1.0000000000000002
+      ],
+      "actual": [
+        0.4831881303119283,
+        0.7835043249800123,
+        0.7196392507304268,
+        0.5563308144749578,
+        0.7627069065377661,
+        0.8862106770924658,
+        1.0000000000000002
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Uncertainty adapter: margin",
+      "status": "PASS",
+      "expected": [
+        0.75,
+        0.35000000000000003,
+        0.39999999999999997,
+        0.65,
+        0.5,
+        0.25,
+        0.0
+      ],
+      "actual": [
+        0.75,
+        0.35000000000000003,
+        0.39999999999999997,
+        0.65,
+        0.5,
+        0.25,
+        0.0
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Review queue: ceil and no reference needed",
+      "status": "PASS",
+      "expected": 3,
+      "actual": 3,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Review queue: lower confidence chosen first",
+      "status": "PASS",
+      "expected": [
+        6,
+        5,
+        1
+      ],
+      "actual": [
+        6,
+        5,
+        1
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Review queue: threshold is max reviewed",
+      "status": "PASS",
+      "expected": 0.55,
+      "actual": 0.55,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Review queue: no reference column",
+      "status": "PASS",
+      "expected": false,
+      "actual": false,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Review queue: zero and all boundaries",
+      "status": "PASS",
+      "expected": [
+        0,
+        7
+      ],
+      "actual": [
+        0,
+        7
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core selective rounding retains nearest two",
+      "status": "PASS",
+      "expected": [
+        0.3,
+        2,
+        5
+      ],
+      "actual": [
+        0.3,
+        2.0,
+        5.0
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core actual retained coverage derived from counts",
+      "status": "PASS",
+      "expected": 0.2857142857142857,
+      "actual": 0.2857142857142857,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    }
+  ]
+}
