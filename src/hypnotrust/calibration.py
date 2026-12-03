@@ -24,6 +24,9 @@ from hypnotrust.constants import (
     EXCLUDED_TEST_SUBJECTS,
 )
 from hypnotrust.uncertainty import (
+    ECE_DECIMAL_V2,
+    LOG_LOSS_DEFINITION,
+    MACRO_F1_DEFINITION,
     validate_probability_matrix,
     maximum_confidence,
     predicted_class_indices,
@@ -232,30 +235,12 @@ def apply_calibrator(
     """Apply a fitted calibrator to a probability matrix."""
     _require_valid_calibrator(calibrator)
 
-    probabilities = np.asarray(probs)
-
-    if probabilities.ndim != 2 or probabilities.shape[1] != len(STAGE_ORDER):
-        raise ValueError(
-            f"probs must have shape [n_epochs, {len(STAGE_ORDER)}], "
-            f"got {probabilities.shape}"
-        )
-
-    validate_probability_matrix(probabilities)
-
+    probabilities = validate_probability_matrix(probs, expected_classes=len(STAGE_ORDER))
     X_calibration = _clip_log_proba(probabilities, epsilon)
-    calibrated = calibrator.predict_proba(X_calibration)
-
-    row_sums = calibrated.sum(axis=1)
-
-    if not np.allclose(row_sums, 1.0, atol=1e-5):
-        bad_rows = np.where(~np.isclose(row_sums, 1.0, atol=1e-5))[0]
-        raise ValueError(
-            f"Calibrated probabilities do not sum to 1.0 (atol=1e-5) "
-            f"for {len(bad_rows)} rows. First bad row index: {bad_rows[0]}, "
-            f"sum = {row_sums[bad_rows[0]]:.8f}"
-        )
-
-    return calibrated
+    return validate_probability_matrix(
+        calibrator.predict_proba(X_calibration),
+        expected_rows=len(probabilities), expected_classes=len(STAGE_ORDER),
+    )
 
 
 def compute_calibration_comparison(
@@ -265,6 +250,8 @@ def compute_calibration_comparison(
     label_names: Sequence[str],
     n_bins: int = 10,
     coverages: tuple[float, ...] = (1.0, 0.9, 0.8, 0.7, 0.6, 0.5),
+    *,
+    ece_definition: str = ECE_DECIMAL_V2,
 ) -> dict:
     """Compare uncalibrated and calibrated probability outputs."""
     if len(label_names) != len(STAGE_ORDER):
@@ -273,8 +260,12 @@ def compute_calibration_comparison(
             f"got {len(label_names)}: {label_names}"
         )
 
-    y_true = np.asarray(y_true)
+    if any(not isinstance(label, str) or not label for label in label_names) or len(set(label_names)) != len(label_names):
+        raise ValueError("label_names must contain unique class labels.")
 
+    y_true = np.asarray(y_true)
+    if y_true.ndim != 1 or y_true.dtype.kind not in "iu":
+        raise ValueError("y_true must be a one-dimensional sequence of integer labels.")
     if np.any(y_true < 0) or np.any(y_true >= len(label_names)):
         bad_values = np.unique(
             y_true[(y_true < 0) | (y_true >= len(label_names))]
@@ -285,8 +276,12 @@ def compute_calibration_comparison(
             f"corresponding to {label_names}."
         )
 
-    validate_probability_matrix(uncalibrated_probs)
-    validate_probability_matrix(calibrated_probs)
+    uncalibrated_probs = validate_probability_matrix(
+        uncalibrated_probs, expected_rows=len(y_true), expected_classes=len(label_names),
+    )
+    calibrated_probs = validate_probability_matrix(
+        calibrated_probs, expected_rows=len(y_true), expected_classes=len(label_names),
+    )
 
     def _compute_metrics(probabilities: np.ndarray) -> dict:
         confidence = maximum_confidence(probabilities)
@@ -311,6 +306,7 @@ def compute_calibration_comparison(
                 predictions,
                 confidence,
                 number_of_bins=n_bins,
+                definition=ece_definition,
             ),
             "log_loss": multiclass_log_loss(
                 y_true_string,
@@ -347,6 +343,7 @@ def compute_calibration_comparison(
                 f1_score(
                     y_true_string,
                     prediction_string,
+                    labels=label_names,
                     average="macro",
                     zero_division=0,
                 )
@@ -374,6 +371,8 @@ def compute_calibration_comparison(
     calibrated_predictions = predicted_class_indices(calibrated_probs)
 
     return {
+        "metric_definitions": {"ece": ece_definition, "ece_bins": int(n_bins), "log_loss": LOG_LOSS_DEFINITION,
+                               "macro_f1": MACRO_F1_DEFINITION, "classes": list(label_names)},
         "uncalibrated": _compute_metrics(uncalibrated_probs),
         "calibrated": _compute_metrics(calibrated_probs),
         "n_labels_changed": int(

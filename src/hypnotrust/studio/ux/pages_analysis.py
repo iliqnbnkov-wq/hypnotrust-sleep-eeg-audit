@@ -10,7 +10,9 @@ import streamlit as st
 
 from hypnotrust.constants import STAGE_ORDER
 from hypnotrust.studio.quality import DEFAULT_QUALITY, MAX_WINDOWS, deviations, scan, validate_quality
-from hypnotrust.studio.reliability import VIEWS, run as run_reliability
+from hypnotrust.studio.reliability import (
+    RELIABILITY_DIRECTORY, VIEWS, run as run_reliability, saved_reliability_directory,
+)
 from hypnotrust.studio.registry import REVIEW_STATES
 from hypnotrust.studio.signal_io import open_edf
 from hypnotrust.studio.sleep import (
@@ -22,7 +24,10 @@ from hypnotrust.studio.sleep import (
     stage_summary,
     uncertainty_events,
 )
-from hypnotrust.studio.ui_common import OPERATION_ERRORS, channel_text, csv_download
+from hypnotrust.studio.ui_common import (
+    OPERATION_ERRORS, channel_text, csv_download, show_event_sample_support, show_mains_coverage,
+)
+from hypnotrust.uncertainty import ECE_STUDIO_V1
 from .shell import UXContext, jump_to_ux_lab, paginated_table, set_selected_evidence
 from .integration import RegistryReview, WorkstationReview
 from .timeline import focus_interval, recording_window
@@ -333,7 +338,9 @@ def _events_view(ctx: UXContext, rec: dict, analysis: dict) -> None:
         key=key + "_selected",
     )
     event = by_id[chosen]
+    sample_start, sample_end = show_event_sample_support(ui, event)
     ev_payload = dict(event)
+    ev_payload["start"], ev_payload["end"] = sample_start, sample_end
     ev_payload["channel_index"] = event["channel"]
     ev_payload["channel"] = tags.get(event["channel"], "—")
     ev_payload["source"] = analysis["kind"]
@@ -361,7 +368,7 @@ def _events_view(ctx: UXContext, rec: dict, analysis: dict) -> None:
         key="ux_open_" + chosen,
         type="primary",
         on_click=jump_to_ux_lab,
-        args=(rec, event["start"], event["end"], event["channel"] if event["channel"] >= 0 else None),
+        args=(rec, sample_start, sample_end, event["channel"] if event["channel"] >= 0 else None),
         width="stretch",
     )
     with c2:
@@ -442,6 +449,7 @@ def quality_page(ctx: UXContext) -> None:
         m1, m2 = st.columns(2)
         m1.metric(ui.t("window_count"), res["window_count"])
         m2.metric(ui.t("flag_count"), res["flag_count"])
+        show_mains_coverage(ui, rec["channels"], res)
         _events_view(ctx, rec, recent)
 
 
@@ -520,11 +528,11 @@ def reliability_page(ctx: UXContext) -> None:
     ui = ctx.ui
     tk = ctx.tokens
     st.caption(ui.t("reliability_scope"))
-    directory = ui.registry.root / "reliability"
-    summary = directory / "reliability.json"
     if st.button(ui.t("compute_reliability"), key="ux_comp_rel"):
         with st.spinner(ui.t("processing")):
-            run_reliability(ui.registry, directory)
+            run_reliability(ui.registry, ui.registry.root / RELIABILITY_DIRECTORY)
+    directory = saved_reliability_directory(ui.registry.root)
+    summary = directory / "reliability.json"
     st.caption(ui.t("stage_aware_unavailable"))
     if not summary.is_file():
         st.info(ui.t("complete_staging_missing"))
@@ -544,6 +552,7 @@ def reliability_page(ctx: UXContext) -> None:
     fields = ("accuracy", "macro_f1", "kappa", "ece", "brier", "log_loss", "scored", "coverage", "review_error_capture", "selective_accuracy")
     ui.show([{"model": MODELS[v]} | {k: metrics[v].get(k) for k in fields} for v in VIEWS])
     st.caption(ui.t("reliability_method"))
+    st.caption(ui.t("reliability_ece_definition", definition=results.get("ece_definition", ECE_STUDIO_V1)))
 
     c_rc, c_cm = st.columns(2, gap="small")
     with c_rc:

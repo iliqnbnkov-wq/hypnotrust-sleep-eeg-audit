@@ -2,9 +2,10 @@ name: Studio CI
 
 on:
   push:
-    branches: [feature/hypnotrust-phase3-research-studio, feature/clinical-review-engine, feature/release-hardening]
+    branches: [feature/hypnotrust-phase3-research-studio, feature/clinical-review-engine, feature/release-hardening, feature/scientific-audit-remediation]
     paths:
       - ".github/workflows/studio-ci.yml"
+      - "app/app.py"
       - "app/studio.py"
       - "app/studio_ux.py"
       - "core/**"
@@ -14,9 +15,10 @@ on:
       - "scripts/studio_startup_check.py"
       - "scripts/studio_release_bench.py"
   pull_request:
-    branches: [main, feature/hypnotrust-phase3-research-studio, feature/unified-workstation-integration]
+    branches: [main, feature/hypnotrust-phase3-research-studio, feature/unified-workstation-integration, feature/release-hardening]
     paths:
       - ".github/workflows/studio-ci.yml"
+      - "app/app.py"
       - "app/studio.py"
       - "app/studio_ux.py"
       - "core/**"
@@ -51,6 +53,18 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /app/
+            /configs/
+            /core/
+            /scripts/
+            /src/
+            /tests/
+            /requirements-studio.txt
+            /results/temporal_v2/sleep_stage_random_forest_temporal_v2.joblib
+            /results/temporal_v2/sleep_stage_temporal_v2_features.json
+            /results/calibration_v3b/calibrator_v3b.joblib
       - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
@@ -64,7 +78,7 @@ jobs:
           printf 'HYPNOTRUST_STUDIO_DATA=%s/hypnotrust-studio\nMPLCONFIGDIR=%s/matplotlib\n_MNE_FAKE_HOME_DIR=%s\n' \
             "$RUNNER_TEMP" "$RUNNER_TEMP" "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - name: Check Python syntax
-        run: python -m compileall -q src/hypnotrust/studio app/studio.py app/studio_ux.py tests/studio scripts
+        run: python -m compileall -q src/hypnotrust core app/app.py app/studio.py app/studio_ux.py tests/studio scripts
       - name: Verify HTTP readiness and first render for both Studio entry points
         run: python -B scripts/studio_startup_check.py
       - name: Exercise the release benchmark with a one-hour synthetic recording

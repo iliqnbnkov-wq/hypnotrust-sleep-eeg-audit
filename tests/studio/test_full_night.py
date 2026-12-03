@@ -94,6 +94,8 @@ def test_interruption_resume_and_reuse_without_duplicate_events(permitted_fixtur
     most = registry.analysis(analyses["quality"])
     assert most["result"]["window_count"] == 72 * 2
     assert most["result"]["baseline_scope"] == "recording"
+    assert [entry["windows"] for entry in most["result"]["mains_coverage"]] == [72, 72]
+    assert most["result"]["features"][0]["sample_support"]["sample_start_index"] == 0
     candidates = registry.events(analyses["quality"])
     assert len({(e["start"], e["end"], e["channel"], e["method"]) for e in candidates}) == len(candidates)
     assert jobs.enqueue(recording, chunk_windows=11) == identifier

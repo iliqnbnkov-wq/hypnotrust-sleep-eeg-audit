@@ -1427,7 +1427,7 @@ def _render_results(result, queue, mode: str) -> None:
                     _card(
                         "ECE",
                         f"{ece_value:.4f}",
-                        "",
+                        metrics["metric_definitions"]["ece"],
                         "#f78716",
                     ),
                     unsafe_allow_html=True,

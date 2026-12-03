@@ -9,6 +9,7 @@ import numpy as np
 import pandas as pd
 
 from core.types import PipelineConfig
+from hypnotrust.uncertainty import validate_probability_matrix
 
 
 @lru_cache(maxsize=4)
@@ -102,7 +103,7 @@ def _reorder_probabilities_to_stage_order(
     model_class_set = set(model_classes)
     stage_set = set(stage_order)
 
-    if model_class_set != stage_set:
+    if model_class_set != stage_set or len(model_classes) != len(model_class_set) or len(stage_order) != len(stage_set):
         raise ValueError(
             "Model classes do not match configured stage_order. "
             f"model_classes={model_classes}, stage_order={stage_order}"
@@ -133,38 +134,16 @@ def predict_probabilities(
         feature_columns=config.feature_columns,
     )
 
-    probabilities = model.predict_proba(model_input)
-    probabilities = np.asarray(probabilities, dtype=float)
-
-    if probabilities.ndim != 2:
-        raise ValueError(
-            f"predict_proba must return a 2D array, got shape {probabilities.shape}"
-        )
-
-    if probabilities.shape[0] != len(model_input):
-        raise ValueError(
-            "predict_proba row count does not match input rows. "
-            f"rows={probabilities.shape[0]}, expected={len(model_input)}"
-        )
-
     model_classes = _get_model_classes(model)
+    probabilities = validate_probability_matrix(
+        model.predict_proba(model_input), expected_rows=len(model_input), expected_classes=len(model_classes),
+    )
 
-    probabilities = _reorder_probabilities_to_stage_order(
+    return _reorder_probabilities_to_stage_order(
         probabilities=probabilities,
         model_classes=model_classes,
         stage_order=config.stage_order,
     )
-
-    row_sums = probabilities.sum(axis=1)
-
-    if not np.allclose(row_sums, 1.0, atol=1e-5):
-        raise ValueError(
-            "Predicted probabilities do not sum to 1. "
-            "This indicates an invalid model output."
-        )
-
-    return probabilities
-
 
 def predict_stages_from_probabilities(
     probabilities: np.ndarray,
@@ -174,16 +153,7 @@ def predict_stages_from_probabilities(
     Convert probability matrix to predicted sleep stage labels.
     """
 
-    probabilities = np.asarray(probabilities, dtype=float)
-
-    if probabilities.ndim != 2:
-        raise ValueError("probabilities must be a 2D array.")
-
-    if probabilities.shape[1] != len(stage_order):
-        raise ValueError(
-            f"probability columns ({probabilities.shape[1]}) must match "
-            f"stage_order length ({len(stage_order)})."
-        )
+    probabilities = validate_probability_matrix(probabilities, expected_classes=len(stage_order))
 
     predicted_indices = np.argmax(probabilities, axis=1)
 

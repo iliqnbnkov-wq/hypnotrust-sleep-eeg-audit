@@ -14,7 +14,10 @@ from .signal_io import open_edf
 from .sleep import (
     MODEL_RELEASE, inputs_supported, model_status, recording_annotations, stage_record, stage_summary, uncertainty_events,
 )
-from .ui_common import OPERATION_ERRORS, UI, channel_text, csv_download, jump_to_lab, layout, picked_channels, plot, review_form
+from .ui_common import (
+    OPERATION_ERRORS, UI, channel_text, csv_download, jump_to_lab, layout, picked_channels, plot, review_form,
+    show_event_sample_support, show_mains_coverage,
+)
 
 
 def hypnogram_figure(ui: UI, data: list[dict]) -> go.Figure:
@@ -174,8 +177,9 @@ def events_view(ui: UI, rec: dict, analysis: dict):
               "threshold": json.dumps(event["threshold"], ensure_ascii=False),
               "review_status": ui.t(event["review_status"])}])
     st.caption(ui.t("detected"))
+    sample_start, sample_end = show_event_sample_support(ui, event)
     st.button(ui.t("open_lab"), key="open_" + chosen, on_click=jump_to_lab,
-              args=(rec, event["start"], event["end"], event["channel"] if event["channel"] >= 0 else None))
+              args=(rec, sample_start, sample_end, event["channel"] if event["channel"] >= 0 else None))
     review_form(ui, event)
     previous = ui.registry.review_history(chosen)
     if previous:
@@ -232,6 +236,7 @@ def quality_page(ui: UI):
         a, b = st.columns(2)
         a.metric(ui.t("window_count"), result["window_count"])
         b.metric(ui.t("flag_count"), result["flag_count"])
+        show_mains_coverage(ui, rec["channels"], result)
         events_view(ui, rec, recent)
 
 

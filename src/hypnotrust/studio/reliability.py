@@ -6,11 +6,16 @@ import argparse
 from collections import defaultdict
 from datetime import datetime, timezone
 import json
+import math
 from pathlib import Path
 
 import numpy as np
 
 from hypnotrust.constants import STAGE_ORDER
+from hypnotrust.uncertainty import (
+    ECE_DECIMAL_V2, ECE_STUDIO_V1, LOG_LOSS_DEFINITION, MACRO_F1_DEFINITION,
+    expected_calibration_error, validate_probability_matrix,
+)
 from .cohort_analysis import private_output, verified_annotations, write_csv, write_json
 from .full_night import NightJobs
 from .registry import Registry, default_root
@@ -18,7 +23,8 @@ from .sleep_edf import DEVELOPMENT_NIGHTS, approved_night
 from .staging_cache import approved_path
 
 VIEWS = ("v2", "v3", "v3b")
-SCHEMA = "studio-development-reliability/1"
+SCHEMA = "studio-development-reliability/2"
+RELIABILITY_DIRECTORY = "reliability-v2"
 LIMITS = {"population": "SC400–SC408 development; descriptive/in-sample",
           "ece": "10 equal bins [0,0.1), …, [0.9,1]; weighted absolute confidence–accuracy difference",
           "brier": "mean over epochs of the sum of squared deviations from one-hot truth (multiclass)",
@@ -31,26 +37,46 @@ LIMITS = {"population": "SC400–SC408 development; descriptive/in-sample",
 ORDER = {value: index for index, value in enumerate(STAGE_ORDER)}
 
 
+def saved_reliability_directory(root: Path) -> Path:
+    current = root / RELIABILITY_DIRECTORY
+    return current if (current / "reliability.json").is_file() else root / "reliability"
+
+
+def _saved_predictions(product: dict) -> dict:
+    if not isinstance(product, dict):
+        raise ValueError("invalid_stage_probabilities")
+    stage_order = product.get("stage_order")
+    epochs = product.get("epochs")
+    if (not isinstance(stage_order, (list, tuple)) or len(stage_order) != len(ORDER)
+            or any(not isinstance(stage, str) for stage in stage_order) or set(stage_order) != set(ORDER)
+            or not isinstance(epochs, list)):
+        raise ValueError("invalid_stage_probabilities")
+    try:
+        probability = validate_probability_matrix(
+            product.get("probabilities"), expected_rows=len(epochs), expected_classes=len(ORDER),
+        )
+    except ValueError as error:
+        raise ValueError("invalid_stage_probabilities") from error
+    probability = probability[:, [stage_order.index(stage) for stage in STAGE_ORDER]]
+    rows = {}
+    for epoch, p, index in zip(epochs, probability, probability.argmax(axis=1)):
+        if (not isinstance(epoch, dict) or epoch.get("stage") != STAGE_ORDER[index]
+                or not isinstance(epoch.get("review"), bool)):
+            raise ValueError("invalid_stage_probabilities")
+        start = epoch.get("start")
+        if type(start) not in (int, float) or not 0 <= start < math.inf or start in rows:
+            raise ValueError("invalid_stage_grid")
+        rows[start] = (epoch, p.tolist())
+    return rows
+
+
 def match_epochs(reference: list[dict], variants: dict) -> tuple[dict, dict]:
     truth = {row["start"]: row["stage"] for row in reference}
     if len(truth) != len(reference):
         raise ValueError("annotation_alignment")
-    aligned = {}
-    for model in ("v2", "v3b"):
-        product = variants[model]
-        if len(product["stage_order"]) != len(ORDER) or set(product["stage_order"]) != set(ORDER):
-            raise ValueError("invalid_stage_probabilities")
-        epochs = product["epochs"]
-        probability = np.asarray(product["probabilities"], dtype=float)
-        probability = probability[:, [product["stage_order"].index(stage) for stage in STAGE_ORDER]]
-        if (len(probability) != len(epochs) or not np.isfinite(probability).all()
-                or (probability < 0).any() or (probability > 1).any()
-                or not np.allclose(probability.sum(axis=1), 1.0, atol=1e-7, rtol=0)):
-            raise ValueError("invalid_stage_probabilities")
-        rows = {epoch["start"]: (epoch, p.tolist()) for epoch, p in zip(epochs, probability)}
-        if len(rows) != len(epochs):
-            raise ValueError("invalid_stage_grid")
-        aligned[model] = rows
+    if not isinstance(variants, dict) or not {"v2", "v3b"} <= variants.keys():
+        raise ValueError("comparison_variants_missing")
+    aligned = {model: _saved_predictions(variants[model]) for model in ("v2", "v3b")}
     common = set(truth).intersection(aligned["v2"], aligned["v3b"])
     time = sorted(start for start in common if truth[start] in ORDER)
     by_model = {}
@@ -65,17 +91,13 @@ def match_epochs(reference: list[dict], variants: dict) -> tuple[dict, dict]:
     return by_model, counts
 
 
-def _metrics(truth, predicted, probability) -> dict:
+def _metrics(truth, predicted, probability, ece_definition: str) -> dict:
     names = ("accuracy", "macro_f1", "kappa", "ece", "brier", "log_loss")
     if len(truth) == 0:
         return dict.fromkeys(names) | {"per_stage": [], "confusion": []}
     index = np.arange(len(truth))
     correct = truth == predicted
     confidence = probability[index, predicted]
-    bins = np.minimum((10 * confidence).astype(int), 9)
-    bin_count = np.bincount(bins, minlength=10)
-    sum_conf = np.bincount(bins, weights=confidence, minlength=10)
-    sum_correct = np.bincount(bins, weights=correct, minlength=10)
     confusion = np.zeros((len(ORDER), len(ORDER)), dtype=int)
     np.add.at(confusion, (truth, predicted), 1)
     actual, predictions = confusion.sum(axis=1), confusion.sum(axis=0)
@@ -89,13 +111,13 @@ def _metrics(truth, predicted, probability) -> dict:
                           "f1": 2 * tp / (n + p) if n + p else 0.0})
     return {"accuracy": accuracy, "macro_f1": float(np.mean([row["f1"] for row in per_stage])),
             "kappa": (accuracy - chance) / (1 - chance) if chance < 1 else None,
-            "ece": float(np.abs(sum_correct - sum_conf).sum() / bin_count.sum()),
+            "ece": expected_calibration_error(truth, predicted, confidence, definition=ece_definition),
             "brier": float(np.square(probability - np.eye(len(ORDER))[truth]).sum(axis=1).mean()),
             "log_loss": float(-np.log(np.clip(probability[index, truth], 1e-15, 1)).mean()),
             "per_stage": per_stage, "confusion": confusion.tolist()}
 
 
-def evaluate(rows: list[dict], view: str, *, curve=False) -> dict:
+def evaluate(rows: list[dict], view: str, *, curve=False, ece_definition: str = ECE_DECIMAL_V2) -> dict:
     truth = np.asarray([row["true"] for row in rows], dtype=int)
     pred = np.asarray([row["predicted"] for row in rows], dtype=int)
     probability = np.asarray([row["p"] for row in rows], dtype=float).reshape(-1, len(ORDER))
@@ -104,7 +126,7 @@ def evaluate(rows: list[dict], view: str, *, curve=False) -> dict:
     scoring = retained if view == "v3" else np.ones(len(rows), dtype=bool)
     correct = truth == pred
     errors = ~correct
-    metrics = _metrics(truth[scoring], pred[scoring], probability[scoring])
+    metrics = _metrics(truth[scoring], pred[scoring], probability[scoring], ece_definition)
     metrics.update(matched=len(rows), scored=int(scoring.sum()), reviewed=int(reviews.sum()),
                    coverage=float(retained.mean()) if len(rows) else None,
                    selective_accuracy=float(correct[retained].mean()) if retained.any() else None,
@@ -119,8 +141,16 @@ def evaluate(rows: list[dict], view: str, *, curve=False) -> dict:
     return metrics
 
 
-def run(registry: Registry, output: Path) -> dict:
+def run(registry: Registry, output: Path, *, ece_definition: str = ECE_DECIMAL_V2) -> dict:
+    if ece_definition not in (ECE_DECIMAL_V2, ECE_STUDIO_V1):
+        raise ValueError("invalid_ece_definition")
     directory = private_output(output)
+    summary_path = directory / "reliability.json"
+    if summary_path.exists():
+        saved = json.loads(summary_path.read_text(encoding="utf-8"))
+        if (not isinstance(saved, dict) or saved.get("schema") != SCHEMA
+                or saved.get("ece_definition") != ece_definition):
+            raise ValueError("reliability_output_conflict")
     records = {r["source_key"]: r for r in registry.recordings() if approved_night(r)}
     statuses = NightJobs(registry).status()
     sources, excluded = [], []
@@ -139,9 +169,9 @@ def run(registry: Registry, output: Path) -> dict:
             analysis = registry.analysis(status["summary"]["analyses"]["staging"]) if status else None
             if analysis is None:
                 raise ValueError("complete_staging_missing")
-            if not set(("v2", "v3b")).issubset(analysis["result"].get("variants", {})):
-                raise ValueError("comparison_variants_missing")
-            variants = analysis["result"]["variants"]
+            if not isinstance(analysis.get("result"), dict):
+                raise ValueError("invalid_stage_probabilities")
+            variants = analysis["result"].get("variants")
             matched, counts = match_epochs(reference["epochs"], variants)
             if not counts["matched"]:
                 raise ValueError("no_matched_reference")
@@ -155,17 +185,22 @@ def run(registry: Registry, output: Path) -> dict:
                 by_person[(night.participant, view)].extend(rows)
         except (OSError, ValueError, KeyError) as error:
             excluded.append(identity | {"reason": str(error)})
-    metrics = {view: evaluate(all_rows[view], view, curve=True) for view in VIEWS}
-    people = [{"participant": participant, "variant": view} | evaluate(rows, view)
+    metrics = {view: evaluate(all_rows[view], view, curve=True, ece_definition=ece_definition) for view in VIEWS}
+    people = [{"participant": participant, "variant": view, "ece_definition": ece_definition}
+              | evaluate(rows, view, ece_definition=ece_definition)
               for (participant, view), rows in sorted(by_person.items())]
     summary = {"schema": SCHEMA, "created": datetime.now(timezone.utc).isoformat(),
                "recordings": len(sources), "participants": len({row["participant"] for row in sources}),
                "matched_epochs": sum(row["matched"] for row in sources),
                "unknown_reference_epochs": sum(row["unknown_reference"] for row in sources),
                "excluded_recordings": len(excluded), "methods": LIMITS,
+               "ece_definition": ece_definition,
+               "metric_definitions": {"ece": ece_definition, "ece_bins": 10, "log_loss": LOG_LOSS_DEFINITION,
+                                      "macro_f1": MACRO_F1_DEFINITION, "classes": list(STAGE_ORDER)},
                "stage_order": list(STAGE_ORDER), "variants": metrics, "v4": "unavailable"}
-    write_json(directory / "reliability.json", summary)
-    write_json(directory / "reliability_provenance.json", {"sources": sources, "excluded": excluded, "methods": LIMITS})
+    write_json(summary_path, summary)
+    write_json(directory / "reliability_provenance.json", {"sources": sources, "excluded": excluded, "methods": LIMITS,
+                                                          "metric_definitions": summary["metric_definitions"]})
     omit = {"confusion", "per_stage", "risk_coverage"}
     write_csv(directory / "reliability_by_participant.csv",
               [{k: v for k, v in row.items() if k not in omit} for row in people])
@@ -180,8 +215,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--root", type=Path, default=default_root())
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--ece-definition", choices=(ECE_DECIMAL_V2, ECE_STUDIO_V1), default=ECE_DECIMAL_V2)
     args = parser.parse_args()
-    result = run(Registry(args.root), args.output or args.root / "reliability")
+    if args.ece_definition != ECE_DECIMAL_V2 and args.output is None:
+        parser.error("--output is required for a historical ECE calculation")
+    result = run(Registry(args.root), args.output or args.root / RELIABILITY_DIRECTORY,
+                 ece_definition=args.ece_definition)
     print(json.dumps({k: v for k, v in result.items() if k != "methods"} |
         {"variants": {variant: {k: v for k, v in evaluation.items() if k not in ("per_stage","risk_coverage","confusion")}
                       for variant, evaluation in result["variants"].items()}}, ensure_ascii=False))

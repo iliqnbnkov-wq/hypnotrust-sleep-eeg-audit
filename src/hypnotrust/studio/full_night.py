@@ -17,7 +17,7 @@ import zlib
 
 import numpy as np
 
-from .quality import DEFAULT_QUALITY, deviations, measure_block, quality_flags, validate_quality, window_count
+from .quality import DEFAULT_QUALITY, deviations, mains_coverage, measure_block, quality_flags, validate_quality, window_count
 from .registry import Registry, default_root, now
 from .signal_io import open_edf
 from .sleep import uncertainty_events
@@ -259,7 +259,8 @@ class NightJobs:
         provenance = {"origin": "full_night", "job": identifier, "coverage": coverage, **config,
                       "channel_ids": [ch["index"] for ch in config["channels"]]}
         products = {
-            "quality": (coverage | {"features": rows, "window_count": len(rows), "flag_count": len(flags)}, flags),
+            "quality": (coverage | {"features": rows, "window_count": len(rows), "flag_count": len(flags),
+                                    "mains_coverage": mains_coverage(rows, quality)}, flags),
             "deviations": (deviation | {"coverage": coverage}, deviation_events),
             "spectral": (spectral | {"coverage": coverage}, []),
         }

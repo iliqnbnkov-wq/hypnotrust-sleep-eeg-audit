@@ -5,7 +5,8 @@ import json
 import plotly.graph_objects as go
 import streamlit as st
 
-from .reliability import VIEWS, run
+from hypnotrust.uncertainty import ECE_STUDIO_V1
+from .reliability import RELIABILITY_DIRECTORY, VIEWS, run, saved_reliability_directory
 from .ui_common import UI, layout, plot
 
 MODELS = {"v2": "Temporal V2", "v3": "V3 · selective", "v3b": "V3b"}
@@ -13,11 +14,11 @@ MODELS = {"v2": "Temporal V2", "v3": "V3 · selective", "v3b": "V3b"}
 
 def reliability_page(ui: UI):
     st.caption(ui.t("reliability_scope"))
-    directory = ui.registry.root / "reliability"
-    summary = directory / "reliability.json"
     if st.button(ui.t("compute_reliability")):
         with st.spinner(ui.t("processing")):
-            run(ui.registry, directory)
+            run(ui.registry, ui.registry.root / RELIABILITY_DIRECTORY)
+    directory = saved_reliability_directory(ui.registry.root)
+    summary = directory / "reliability.json"
     st.caption(ui.t("stage_aware_unavailable"))
     if not summary.is_file():
         st.info(ui.t("complete_staging_missing"))
@@ -32,6 +33,7 @@ def reliability_page(ui: UI):
               "review_error_capture", "selective_accuracy")
     ui.show([{"model": MODELS[version]} | {key: metrics[version].get(key) for key in fields} for version in VIEWS])
     st.caption(ui.t("reliability_method"))
+    st.caption(ui.t("reliability_ece_definition", definition=results.get("ece_definition", ECE_STUDIO_V1)))
     graph = go.Figure()
     for version in ("v2", "v3b"):
         points = metrics[version]["risk_coverage"]

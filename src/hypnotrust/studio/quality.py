@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections import defaultdict
+from collections import Counter, defaultdict
 from decimal import Decimal
 import math
 
@@ -25,6 +25,7 @@ DEFAULT_QUALITY = {
 METRICS = ("rms", "relative_delta", "band_entropy", "variance")
 MAX_WINDOWS = 24_000
 MIN_BASELINE = 10
+SAMPLE_ROUNDING = "nearest-ties-to-even-half-open-v1"
 
 
 def validate_quality(config: dict) -> dict:
@@ -56,6 +57,7 @@ def measure_window(values, fs: float, limits: tuple[float, float], line_hz: floa
         "range": None, "clipped_fraction": None, "peak": None, "jump": None,
         "variance": None, "rms": None, "hf_fraction": None, "line_fraction": None,
         "relative_delta": None, "band_entropy": None,
+        "mains_unavailable_reason": "mains_invalid_samples" if not finite.all() else "mains_short_window",
     }
     if not available.size:
         return row
@@ -90,10 +92,15 @@ def measure_window(values, fs: float, limits: tuple[float, float], line_hz: floa
         if line_hz + 1 <= fmax:
             total = band_power(f, psd, 0.5, min(line_hz + 5, fmax))
             row["line_fraction"] = _ratio(f, psd, line_hz - 1, line_hz + 1, total)
+            row["mains_unavailable_reason"] = "mains_no_reference_power" if row["line_fraction"] is None else None
+        else:
+            row["mains_unavailable_reason"] = "mains_band_unavailable"
     return row
 
 
 def _event(row: dict, method: str, value: float, threshold: dict, severity: str = "review") -> dict:
+    if "sample_support" in row:
+        threshold = threshold | {"sample_support": row["sample_support"]}
     return {k: row[k] for k in ("channel", "start", "end")} | {
         "method": method, "value": float(value), "threshold": threshold, "severity": severity,
     }
@@ -132,8 +139,15 @@ def measure_block(edf, channels: list[dict], start: float, span: float, first: i
                 spectrum = (spectra[0], spectra[1][j]) if spectra is not None else None
                 features = measure_window(reading.values[left:right], fs, reading.physical_limits,
                                           line_hz, spectrum=spectrum, bands=bands)
+                first_index, stop_index = origin + left, origin + right
+                sample_support = {
+                    "requested_start_s": times[j], "requested_end_s": times[j + 1],
+                    "sample_start_s": first_index / fs, "sample_end_s": stop_index / fs,
+                    "sample_start_index": first_index, "sample_end_index_exclusive": stop_index,
+                    "sampling_frequency_hz": fs, "rounding": SAMPLE_ROUNDING,
+                }
                 rows.append(features | {"channel": channel["index"], "start": times[j],
-                                         "end": times[j + 1], "unit": reading.unit})
+                                         "end": times[j + 1], "unit": reading.unit, "sample_support": sample_support})
     return rows
 
 
@@ -172,6 +186,26 @@ def quality_flags(rows: list[dict], config: dict) -> list[dict]:
     return flags
 
 
+def mains_coverage(rows: list[dict], config: dict) -> list[dict]:
+    """Summarize availability at the frequency assessed in this QC revision."""
+    groups = defaultdict(list)
+    for row in rows:
+        groups[row["channel"]].append(row)
+    coverage = []
+    for channel, group in sorted(groups.items()):
+        measurements = [row["line_fraction"] for row in group if row["line_fraction"] is not None]
+        reasons = Counter(row.get("mains_unavailable_reason") or "mains_coverage_unrecorded"
+                          for row in group if row["line_fraction"] is None)
+        above = sum(value > config["line_fraction"] for value in measurements)
+        coverage.append({
+            "channel": channel, "frequency_hz": config["line_hz"], "threshold_fraction": config["line_fraction"],
+            "windows": len(group), "assessed_windows": len(measurements), "above_threshold_windows": above,
+            "at_or_below_threshold_windows": len(measurements) - above,
+            "unavailable_windows": sum(reasons.values()), "unavailable_reasons": dict(reasons),
+        })
+    return coverage
+
+
 def scan(edf, channels: list[dict], start: float, stop: float, config: dict) -> tuple[dict, list[dict]]:
     config = validate_quality(config)
     span = config["window"]
@@ -185,7 +219,8 @@ def scan(edf, channels: list[dict], start: float, stop: float, config: dict) -> 
     rows = measure_block(edf, channels, start, span, 0, count, config["line_hz"])
     flags = quality_flags(rows, config)
     return {"features": rows, "scan_start": start, "scan_end": start + count * span,
-            "window_count": len(rows), "flag_count": len(flags)}, flags
+            "requested_start": start, "requested_end": stop,
+            "window_count": len(rows), "flag_count": len(flags), "mains_coverage": mains_coverage(rows, config)}, flags
 
 
 def deviations(rows: list[dict], threshold: float, stages: list[dict] | None = None,

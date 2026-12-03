@@ -235,6 +235,31 @@ MESSAGES = {
     "no_quality": ("Run Signal Quality first to build a local window-feature table.", "Първо изпълнете „Качество на сигнала“, за да получите локална таблица с прозорци."),
     "flag_count": ("Flags", "Флагове"),
     "window_count": ("Analyzed windows", "Анализирани прозорци"),
+    "mains_coverage_line": (
+        "{channel} · {frequency:g} Hz mains assessment · {assessed}/{total} windows measured · "
+        "{below} at or below threshold · {above} above threshold · {unavailable} unavailable",
+        "{channel} · Проверка за мрежово смущение при {frequency:g} Hz · {assessed}/{total} измерени прозореца · "
+        "{below} на или под прага · {above} над прага · {unavailable} недостъпни",
+    ),
+    "mains_band_unavailable": ("Full ±1 Hz band is outside the Welch frequency grid",
+                               "Пълната лента ±1 Hz е извън честотната решетка на Welch"),
+    "mains_invalid_samples": ("Missing or non-finite samples", "Липсващи или некрайни проби"),
+    "mains_short_window": ("Fewer than 8 samples", "По-малко от 8 проби"),
+    "mains_no_reference_power": ("No power in the reference band", "Липсва мощност в референтната лента"),
+    "mains_coverage_unrecorded": ("Mains assessment coverage was not recorded",
+                                 "Покритието на мрежовата проверка не е записано"),
+    "qc_sample_support": (
+        "Requested interval [{requested_start_s:.9g}, {requested_end_s:.9g}) s · native samples "
+        "[{sample_start_s:.9g}, {sample_end_s:.9g}) s · indices [{sample_start_index}, {sample_end_index_exclusive}) "
+        "at {sampling_frequency_hz:g} Hz · {convention}",
+        "Заявен интервал [{requested_start_s:.9g}, {requested_end_s:.9g}) s · оригинални проби "
+        "[{sample_start_s:.9g}, {sample_end_s:.9g}) s · индекси [{sample_start_index}, {sample_end_index_exclusive}) "
+        "при {sampling_frequency_hz:g} Hz · {convention}",
+    ),
+    "nearest-ties-to-even-half-open-v1": (
+        "Nearest sample, ties to even, end excluded",
+        "Най-близка проба, при равенство към четен индекс, краят е изключен",
+    ),
     "event_type": ("Event method", "Метод"),
     "value": ("Measured value", "Измерена стойност"),
     "threshold": ("Threshold or baseline", "Праг или база"),
@@ -506,6 +531,13 @@ MESSAGES = {
     "reliability": ("Model reliability", "Надеждност на модела"),
     "reliability_scope": ("Descriptive results from the development cohort. Predictions are scored only on matched, known reference epochs.", "Описателни резултати от кохортата за разработка. Оценяват се само съвпадащите епохи с известен референтен стадий."),
     "reliability_method": ("V3 reports accuracy among retained epochs. V2 and V3b report full-set accuracy. ECE uses 10 equal confidence bins.", "V3 отчита точност сред задържаните епохи. V2 и V3b отчитат точност върху всички съвпадения. ECE използва 10 равни интервала на увереност."),
+    "reliability_ece_definition": ("ECE definition · {definition}", "Дефиниция на ECE · {definition}"),
+    "reliability_output_conflict": ("The output folder contains a different reliability revision.",
+                                    "Папката съдържа друга ревизия на оценката на надеждността."),
+    "invalid_stage_probabilities": ("The saved prediction probabilities or labels are invalid.",
+                                    "Запазените вероятности или предсказани стадии са невалидни."),
+    "invalid_stage_grid": ("The saved predictions contain invalid or duplicate timestamps.",
+                           "Запазените предсказания съдържат невалидни или повторени времена."),
     "compute_reliability": ("Compare matched stage predictions", "Сравни съвпадащите предсказания"),
     "complete_staging_missing": ("Run full-night staging for matching development recordings to populate this comparison.", "Изпълнете пълния анализ на стадиите за съвпадащите записи за разработка."),
     "comparison_variants_missing": ("One of the recorded prediction variants is unavailable.", "Една от запазените версии на предсказанията липсва."),

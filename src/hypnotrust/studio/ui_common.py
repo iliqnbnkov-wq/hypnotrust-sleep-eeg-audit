@@ -70,6 +70,28 @@ def channel_text(channel: dict | None) -> str:
     return f"{channel['label']} [{channel['index'] + 1}]" if channel else "—"
 
 
+def show_mains_coverage(ui: UI, channels: list[dict], result: dict) -> None:
+    coverage = result.get("mains_coverage")
+    if coverage is None:
+        st.caption(ui.t("mains_coverage_unrecorded"))
+        return
+    labels = {ch["index"]: channel_text(ch) for ch in channels}
+    for row in coverage:
+        caption = ui.t("mains_coverage_line", channel=labels.get(row["channel"], "—"),
+                       frequency=row["frequency_hz"], assessed=row["assessed_windows"], total=row["windows"],
+                       below=row["at_or_below_threshold_windows"], above=row["above_threshold_windows"],
+                       unavailable=row["unavailable_windows"])
+        reasons = " · ".join(f"{ui.t(reason)} ({count})" for reason, count in row["unavailable_reasons"].items())
+        st.caption(f"{caption} · {reasons}" if reasons else caption)
+
+
+def show_event_sample_support(ui: UI, event: dict) -> tuple[float, float]:
+    if support := event["threshold"].get("sample_support"):
+        st.caption(ui.t("qc_sample_support", **support, convention=ui.t(support["rounding"])))
+        return support["sample_start_s"], support["sample_end_s"]
+    return event["start"], event["end"]
+
+
 def picked_channels(ui: UI, channels: list[dict], key: str, defaults=(), limit=8) -> list[dict]:
     by_id = {c["index"]: c for c in channels}
     if not by_id:
