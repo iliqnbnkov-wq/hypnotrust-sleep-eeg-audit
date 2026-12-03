@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 from collections import Counter
 import csv
-from hashlib import file_digest
+from hashlib import file_digest, sha256
 from html import escape
 from io import StringIO
 import json
@@ -14,7 +14,7 @@ from statistics import mean
 from .datasets import CHANNEL_KINDS
 from .findings import REVIEW_KINDS, explanation, findings as collect_findings
 from .i18n import translate
-from .report_figures import hypnogram, png, wave
+from .report_figures import hypnogram, pdf_report, png, wave
 from .review_capabilities import assess_capabilities
 from .review_report import evidence_explanation, report_review, review_summary_fields, stage_label, stage_provenance_text
 from .signal_io import open_edf, read_window
@@ -24,7 +24,13 @@ from .spectral import display_indices
 SCHEMA_VERSION = "hypnotrust-studio-report/2"
 EVENT_FIELDS = ("id", "participant", "recording", "analysis", "source", "category", "method", "channel", "start",
                 "end", "value", "unit", "reference", "threshold", "priority", "review_status", "review_notes",
-                "analysis_config", "explanation")
+                "review_revision", "analysis_config", "explanation")
+REPORT_METRIC_DEFINITIONS = {
+    "analysis_coverage": "elapsed-union-spectral-quality-staging/1",
+    "review_coverage": "recording-interval-union-30s-epochs/1",
+    "stage_summary": "known-stage-denominator-contiguous-30s/1",
+    "uncertainty_summary": "mean-confidence-entropy-and-flag-count/1",
+}
 
 
 def _stage_intervals(epochs: list[dict]) -> list[list]:
@@ -162,7 +168,7 @@ def build_report(registry, recording: dict, annotated: dict | None = None, *, re
                                                "channels", "digest", "created")}
     if recording.get("source_key"):
         provenance.update(source_key=recording["source_key"], night=recording["night"])
-    return {
+    return with_report_provenance({
         "schema": SCHEMA_VERSION,
         "recording": provenance,
         "stages": summaries, "uncertainty": uncertainty, "analyses": evidence,
@@ -174,7 +180,38 @@ def build_report(registry, recording: dict, annotated: dict | None = None, *, re
         "unavailable_channels": [kind for kind in CHANNEL_KINDS if kind != "Other" and
                                  kind not in {channel["kind"] for channel in recording["channels"]}],
         "missing": missing,
+    })
+
+
+def with_report_provenance(report: dict, *, captured_at: str | None = None) -> dict:
+    review = report["review"]
+    provenance = {
+        "schema": "ht-report-provenance/1",
+        "mode": "immutable_snapshot" if captured_at is not None else "current_review",
+        "recording": report["recording"]["id"],
+        "recording_sha256": report["recording"]["digest"],
+        "analysis_revisions": {kind: value["id"] for kind, value in report["analyses"].items()},
+        "annotation_revision": report["stages"].get("annotated", {}).get("provenance", {}).get("revision"),
+        "evidence_revisions": dict(review["source_revisions"]),
+        "selected_group_ids": [group["id"] for group in review["groups"]],
+        "decision_revision_cutoff": review["decision_revision_cutoff"],
+        "decision_revisions": {
+            group["id"]: (group["human_review"] or {}).get("revision") for group in review["groups"]
+        },
+        "event_decision_revisions": {
+            event["id"]: event["review_revision"] for event in report["findings"] if event.get("review_revision") is not None
+        },
+        "metric_definitions": REPORT_METRIC_DEFINITIONS | {
+            "grouping": review["grouping"]["revision"],
+            "prioritization": review["prioritization"]["revision"],
+        },
     }
+    if captured_at is not None:
+        provenance["captured_at"] = captured_at
+    prepared = report | {"report_provenance": provenance}
+    encoded = json.dumps(prepared, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":"))
+    provenance["report_id"] = sha256(encoded.encode("utf-8")).hexdigest()
+    return prepared
 
 
 def json_report(report: dict, language: str) -> bytes:
@@ -213,6 +250,8 @@ def findings_csv(report: dict, language: str) -> bytes:
                                 for key, value in report["capabilities"]["checks"].items()},
         "review_method_configuration": {key: report["review"][key]
                                        for key in ("grouping", "prioritization", "source_revisions", "filters")},
+        "report_review_mode": t("report_" + report["report_provenance"]["mode"]),
+        "report_export_provenance": report["report_provenance"],
         "missing_information": ", ".join(t(reason) for reason in report["missing"]),
         "scientific_limits": t("report_limits"),
     }
@@ -299,7 +338,11 @@ def html_report(report: dict, language: str) -> bytes:
     ]
     review = report["review"]
     groups = {g["id"]: g for g in review["groups"]}
+    provenance = report["report_provenance"]
     body.append(f"<h2>{shown(t('review_report_scope'))}</h2>")
+    body.append(f"<p><strong>{shown(t('report_' + provenance['mode']))}</strong></p>")
+    body.append(f"<details><summary>{shown(t('report_export_provenance'))}</summary>"
+                f"<pre>{shown(provenance)}</pre></details>")
     body.append(table(("features", "value"), [(t(k), v) for k, v in review_summary_fields(report, language).items()]))
     if review["scope"] == "review_selected_only":
         body.append(f"<p>{shown(t('review_scope_selected_note'))}</p>")
@@ -391,3 +434,14 @@ figure{margin:16px 0;break-inside:avoid} img{max-width:100%;height:auto}
         f"<title>HypnoTrust Research Studio</title><style>{style}</style></head>"
         f"<body>{''.join(body)}</body></html>"
     ).encode("utf-8")
+
+
+def render_report(report: dict, format: str, language: str, *, reproducible_pdf: bool = False) -> bytes:
+    if language not in {"bg", "en"}:
+        raise ValueError("review_invalid_export")
+    if format == "pdf":
+        return pdf_report(report, language, reproducible=reproducible_pdf)
+    formats = {"html": html_report, "csv": findings_csv, "json": json_report}
+    if format not in formats:
+        raise ValueError("review_invalid_export")
+    return formats[format](report, language)

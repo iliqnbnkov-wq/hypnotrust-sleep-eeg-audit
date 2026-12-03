@@ -467,7 +467,8 @@ class Registry:
             parameters = (analysis, _json(event_ids))
         with self.connect() as db:
             rows = db.execute(
-                "SELECT e.*, COALESCE(r.status, 'unreviewed') review_status, r.notes review_notes "
+                "SELECT e.*, COALESCE(r.status, 'unreviewed') review_status, r.notes review_notes, "
+                "r.id AS review_revision "
                 "FROM events e LEFT JOIN reviews r ON r.id=(SELECT MAX(id) FROM reviews WHERE event=e.id) "
                 "WHERE e.analysis=?" + constraint + " ORDER BY e.start, e.channel, e.method", parameters
             )

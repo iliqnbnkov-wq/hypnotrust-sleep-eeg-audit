@@ -6,8 +6,10 @@ from pathlib import Path
 
 import streamlit as st
 
+from hypnotrust.studio.findings import REVIEW_KINDS
 from hypnotrust.studio.i18n import translate
 from hypnotrust.studio.registry import Registry, default_root
+from hypnotrust.studio.review_store import evidence_revisions
 from hypnotrust.studio.ui_common import OPERATION_ERRORS
 from .page_findings import findings_page
 from .page_lab import lab_page
@@ -25,12 +27,14 @@ from .pages_workspace import datasets_page, overview_page, participants_page, re
 from .shell import (
     EVIDENCE_PAGES,
     UXContext,
+    get_selected_evidence,
     recording_coverage_pct,
     render_bottom_status_bar,
     render_evidence_panel,
     render_mode_bar,
     render_sidebar,
     render_top_workspace_bar,
+    set_selected_evidence,
 )
 from .tokens import get_tokens, inject_workstation_css
 
@@ -38,6 +42,21 @@ from .tokens import get_tokens, inject_workstation_css
 @st.cache_resource
 def ux_registry_at(path: str) -> Registry:
     return Registry(Path(path))
+
+
+def _clear_invalid_evidence(db: Registry, recording: dict | None) -> None:
+    evidence = get_selected_evidence()
+    if evidence is None:
+        return
+    if evidence.get("standalone_fixture") or recording is None or evidence.get("recording") != recording["id"]:
+        set_selected_evidence(None)
+        return
+    if evidence.get("group_review"):
+        if evidence.get("evidence_revisions") != evidence_revisions(db, recording["id"]):
+            set_selected_evidence(None)
+    elif evidence.get("source") in REVIEW_KINDS and evidence.get("analysis"):
+        if evidence["analysis"] != evidence_revisions(db, recording["id"]).get(evidence["source"]):
+            set_selected_evidence(None)
 
 
 def main() -> None:
@@ -89,11 +108,7 @@ def main() -> None:
     st.session_state["studio_page"] = page
 
     ui = render_sidebar(db, lang, records, page)
-    # A fixture page reconstructs its own selection on each render.
-    cur_ev = st.session_state.get("ux_selected_evidence")
-    if isinstance(cur_ev, dict):
-        if cur_ev.get("standalone_fixture") or ui.recording is None or cur_ev.get("recording") != ui.recording["id"]:
-            st.session_state.pop("ux_selected_evidence", None)
+    _clear_invalid_evidence(db, ui.recording)
     progress = db.progress()
     cov_pct = recording_coverage_pct(db, ui.recording) if ui.recording else None
     annot_digests = db.annotation_digests()

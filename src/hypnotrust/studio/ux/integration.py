@@ -13,7 +13,7 @@ import numpy as np
 from hypnotrust.studio.findings import findings as collect_findings
 from hypnotrust.studio.registry import Registry
 from hypnotrust.studio.review_backend import ReviewBackend
-from hypnotrust.studio.review_contracts import RecordingContext, ReportSelection, StageSeries
+from hypnotrust.studio.review_contracts import StageSeries
 
 from .fixtures import synthetic_respiratory_fixture
 from .timeline import TimeWindow
@@ -56,12 +56,6 @@ class NativeTrace:
     fs: float
     unit: str
     native_unit: str
-
-
-@dataclass(frozen=True)
-class ReportSnapshot:
-    context: RecordingContext
-    selection: ReportSelection
 
 
 class WorkstationReview:
@@ -107,6 +101,7 @@ class WorkstationReview:
             "priority_score": group["priority"]["value"],
             "review_status": "review_state_" + group["review_status"],
             "group_review": True, "is_synthetic": self.synthetic,
+            "evidence_revisions": dict(self.context["evidence_revisions"]),
         }
 
 

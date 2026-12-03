@@ -4,12 +4,14 @@ from collections.abc import Callable
 
 import streamlit as st
 
+from hypnotrust.studio.report import render_report
 from hypnotrust.studio.review_budget import ReviewBudget
+from hypnotrust.studio.review_contracts import ReportSelection
 from hypnotrust.studio.review_engine import LANES, REVIEW_STATES
 from hypnotrust.studio.review_explanation import describe_evidence, describe_priority
 from hypnotrust.studio.ui_common import OPERATION_ERRORS
 
-from .integration import ReportSnapshot, WorkstationReview
+from .integration import WorkstationReview
 from .shell import UXContext, get_selected_evidence, jump_to_ux_lab, set_selected_evidence
 
 
@@ -17,12 +19,26 @@ PAGE_SIZE = 25
 BUDGETS = (("count", 25), ("count", 50), ("percent", 20), ("minutes", 1), ("minutes", 5), ("minutes", 15), ("all", 1))
 
 
-def _open_report(snapshot: ReportSnapshot) -> None:
-    st.session_state["ht007_report_" + snapshot.context["recording"]] = snapshot
-    st.session_state["studio_page"] = "report"
+def capture_report(review: WorkstationReview, selection: ReportSelection | None = None) -> None:
+    recording = review.context["recording"]
+    try:
+        snapshot = review.backend.capture_report(review.context, selection=selection)
+    except OPERATION_ERRORS as error:
+        st.session_state["ht007_report_capture_error_" + recording] = error
+    else:
+        prefix = "ht007_report_" if selection is not None else "ht007_report_full_"
+        scope = "review_selected_only" if selection is not None else "review_full_evidence"
+        st.session_state[prefix + recording] = snapshot
+        st.session_state[f"ht007_report_version_{recording}_{scope}"] = "immutable_snapshot"
+        st.session_state["studio_page"] = "report"
 
 
 def _save_decision(review: WorkstationReview, group_id: str, prefix: str, expected: int | None) -> None:
+    evidence = get_selected_evidence()
+    if not evidence or not evidence.get("group_review") or (
+        evidence["id"], evidence["recording"]
+    ) != (group_id, review.context["recording"]):
+        return
     try:
         review.backend.decide(
             review.context, group_id, st.session_state[prefix + "_status"], expected_revision=expected,
@@ -77,6 +93,8 @@ def review_workspace(ctx: UXContext, recording: dict) -> None:
     prefix = "ht007_" + recording["id"]
     if st.session_state.pop("ht007_stale_decision_" + recording["id"], False):
         st.error(ui.t("review_context_stale"))
+    if error := st.session_state.pop("ht007_report_capture_error_" + recording["id"], None):
+        ui.error(error)
     st.caption(ui.t("review_scope_note"))
     filters, budgets = st.columns(2)
     lanes = list(dict.fromkeys(LANES.values()))
@@ -86,6 +104,7 @@ def review_workspace(ctx: UXContext, recording: dict) -> None:
         lanes.remove("respiratory")
     suffix = "_bg" if ui.language == "bg" else ""
     lane_key, budget_key = prefix + "_lane" + suffix, prefix + "_budget" + suffix
+    group_key, page_key = prefix + "_group" + suffix, prefix + "_page"
     saved_lane, saved_budget = prefix + "_lane_saved", prefix + "_budget_saved"
     st.session_state.setdefault(lane_key, st.session_state.get(saved_lane, lanes[0]))
     st.session_state.setdefault(budget_key, st.session_state.get(saved_budget, BUDGETS[0]))
@@ -112,26 +131,36 @@ def review_workspace(ctx: UXContext, recording: dict) -> None:
     if summary["unused_seconds"] is not None:
         st.caption(ui.t("review_unused", seconds=summary["unused_seconds"]))
     if not queue["groups"]:
+        set_selected_evidence(None)
+        st.session_state.pop(group_key, None)
+        st.session_state.pop(page_key, None)
         st.info(ui.t("no_events"))
         return
 
     # List pages without changing the saved, budget-wide selection.
     indices = queue["selection"]["selected_ids"]
     page_count = (len(indices) + PAGE_SIZE - 1) // PAGE_SIZE
+    previous = (get_selected_evidence() or {}).get("id")
     if page_count > 1:
-        previous = (get_selected_evidence() or {}).get("id")
         preferred_page = indices.index(previous) // PAGE_SIZE + 1 if previous in indices else 1
+        if not 1 <= st.session_state.get(page_key, preferred_page) <= page_count:
+            st.session_state.pop(page_key, None)
         page = st.number_input(ui.t("review_page"), 1, page_count, preferred_page, step=1,
-                               key=prefix + "_page")
+                               key=page_key)
         if page > 1:
             queue = review.backend.queue(review.context, budget, lane=queue_lane, offset=(page - 1) * PAGE_SIZE,
                                          limit=PAGE_SIZE)
     by_id = {group["id"]: group for group in queue["groups"]}
+    if not by_id:
+        set_selected_evidence(None)
+        st.info(ui.t("no_events"))
+        return
     ids = list(by_id)
-    previous = (get_selected_evidence() or {}).get("id")
+    if group_key in st.session_state and st.session_state[group_key] not in by_id:
+        st.session_state.pop(group_key)
     selected = st.selectbox(
         ui.t("finding_group"), ids, index=ids.index(previous) if previous in by_id else 0,
-        key=prefix + "_group" + suffix,
+        key=group_key,
         format_func=lambda key: (
             f"{by_id[key]['start']:.3f}–{by_id[key]['end']:.3f} s · "
             f"{ui.t('review_lane_' + by_id[key]['lane'])} · {by_id[key]['priority']['value']:.1f}/100"
@@ -148,8 +177,8 @@ def review_workspace(ctx: UXContext, recording: dict) -> None:
         key="ht007_open_lab",
     )
     right.button(
-        ui.t("review_open_report"), on_click=_open_report,
-        args=(ReportSnapshot(review.context, queue["selection"]),), width="stretch", key="ht007_open_report",
+        ui.t("review_open_snapshot"), on_click=capture_report,
+        args=(review, queue["selection"]), width="stretch", key="ht007_open_report",
     )
 
     st.write(describe_priority(group, ui.language))
@@ -175,21 +204,16 @@ def review_workspace(ctx: UXContext, recording: dict) -> None:
             st.json({key: row.get(key) for key in ("id", "analysis", "source", "threshold", "reference", "analysis_config")})
 
 
-def render_report_downloads(ctx: UXContext, review: WorkstationReview, language: str,
-                            snapshot: ReportSnapshot | None, key_prefix: str,
-                            formats: list[tuple[str, str, str]]) -> None:
-    context = snapshot.context if snapshot else review.context
-    selection = snapshot.selection if snapshot else None
-    if context != review.context:
-        st.warning(ctx.t("ht007_report_stale"))
-        return
-
+def render_report_downloads(ctx: UXContext, prepared: dict, language: str,
+                            formats: list[tuple[str, str, str]], *, reproducible_pdf: bool) -> None:
     def export(extension: str) -> Callable[[], bytes]:
-        return lambda: review.backend.report(context, extension, language, selection=selection)
+        return lambda: render_report(prepared, extension, language, reproducible_pdf=reproducible_pdf)
 
-    prefix = f"hypnotrust-{context['recording'][:8]}-{language}"
+    provenance = prepared["report_provenance"]
+    mode = provenance["mode"].replace("_", "-")
+    prefix = f"hypnotrust-{prepared['recording']['id'][:8]}-{language}-{mode}-{provenance['report_id'][:8]}"
     for col, (label, ext, mime) in zip(st.columns(len(formats)), formats):
         col.download_button(
             ctx.t(label), data=export(ext), file_name=f"{prefix}.{ext}",
-            mime=mime, on_click="ignore", width="stretch", key=f"{key_prefix}_{ext}",
+            mime=mime, on_click="ignore", width="stretch", key=f"ux_rep_dl_{ext}",
         )

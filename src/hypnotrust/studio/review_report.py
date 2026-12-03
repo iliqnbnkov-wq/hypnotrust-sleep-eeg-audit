@@ -75,6 +75,7 @@ def report_review(registry, recording, revisions: dict[str, str], selection: dic
             "unused_seconds": max(0.0, 60 * budget.amount - seconds) if budget.kind == "minutes" else None,
             "filters": filters, "source_revisions": revisions, "grouping": asdict(grouping),
             "prioritization": asdict(priority),
+            "decision_revision_cutoff": max((row["revision"] for row in history.values()), default=None),
             "groups": [{k: v for k, v in g.items() if k != "evidence"} for g in groups]}
 
 

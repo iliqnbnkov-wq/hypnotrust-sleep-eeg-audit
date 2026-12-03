@@ -2,7 +2,9 @@
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from io import BytesIO
+import json
 
 HYP_STAGES = ("Unknown", "N3", "N2", "N1", "REM", "Wake")
 TEAL = "#17644f"
@@ -56,7 +58,7 @@ def _wrap(value: str, width: int):
     return [line for text in str(value).splitlines() for line in (wrap(text, width) or [""])]
 
 
-def pdf_report(report: dict, language: str) -> bytes:
+def pdf_report(report: dict, language: str, *, reproducible: bool = False) -> bytes:
     from matplotlib.backends.backend_pdf import PdfPages
     from matplotlib.figure import Figure
     from matplotlib import rc_context
@@ -72,9 +74,20 @@ def pdf_report(report: dict, language: str) -> bytes:
         return f"{value:.5g}" if isinstance(value, float) else str(value) if value is not None else "—"
 
     recording = report["recording"]
+    manifest = report["report_provenance"]
+    mode = t("report_" + manifest["mode"])
+    metadata = {
+        "Title": "HypnoTrust Research Studio",
+        "Subject": mode,
+        "Creator": "HypnoTrust Research Studio",
+        "Keywords": json.dumps(manifest | {
+            "pdf_metadata": "reproducible/1" if reproducible else "generation-time-utc/1"
+        }, ensure_ascii=False, sort_keys=True, separators=(",", ":")),
+        "CreationDate": None if reproducible else datetime.now(timezone.utc),
+        "ModDate": None,
+    }
     stream = BytesIO()
-    with rc_context({"font.family": "DejaVu Sans", "pdf.fonttype": 42}), PdfPages(stream, metadata={
-            "Title": "HypnoTrust Research Studio", "Subject": t("report_intro")}) as document:
+    with rc_context({"font.family": "DejaVu Sans", "pdf.fonttype": 42}), PdfPages(stream, metadata=metadata) as document:
         page_count = 0
 
         def page(title):
@@ -97,7 +110,7 @@ def pdf_report(report: dict, language: str) -> bytes:
             return y - 0.014
 
         details = page("record_details")
-        y = 0.87
+        y = flow(details, t("report_review_mode"), mode, 0.87)
         lines = [
             (t("participant"), recording["participant"]), (t("recording"), recording["id"]),
             (t("dataset"), t("dataset_" + recording["dataset"])),
@@ -206,6 +219,9 @@ def pdf_report(report: dict, language: str) -> bytes:
 
         provenance = page("provenance")
         y = flow(provenance, t("digest"), recording["digest"], 0.87)
+        y = flow(provenance, t("report_identity"), manifest["report_id"], y)
+        if captured_at := manifest.get("captured_at"):
+            y = flow(provenance, t("report_captured_at"), captured_at, y)
         y = flow(provenance, t("created"), recording["created"], y)
         if "source_key" in recording:
             y = flow(provenance, t("source"), recording["source_key"], y)

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
+import json
 from typing import Literal, NotRequired, TypedDict
 
 
@@ -205,6 +207,36 @@ class ReportSelection(TypedDict):
     filters: dict
     budget: dict
     selected_ids: list[str]
+
+
+@dataclass(frozen=True, slots=True)
+class ReportSnapshot:
+    """A captured report whose renderers need no further registry reads."""
+
+    _context: str
+    _selection: str
+    _prepared: str
+
+    @classmethod
+    def capture(cls, context: RecordingContext, selection: ReportSelection | None, prepared: dict) -> ReportSnapshot:
+        return cls(
+            json.dumps(context, ensure_ascii=False, allow_nan=False),
+            json.dumps(selection, ensure_ascii=False, allow_nan=False),
+            json.dumps(prepared, ensure_ascii=False, allow_nan=False),
+        )
+
+    @property
+    def context(self) -> RecordingContext:
+        return json.loads(self._context)
+
+    @property
+    def selection(self) -> ReportSelection | None:
+        return json.loads(self._selection)
+
+    def prepare(self, context: RecordingContext) -> dict:
+        if context != self.context:
+            raise ValueError("report_snapshot_context_mismatch")
+        return json.loads(self._prepared)
 
 
 class ReviewQueue(TypedDict):

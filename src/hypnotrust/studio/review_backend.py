@@ -6,11 +6,11 @@ from dataclasses import asdict
 import json
 
 from .findings import REVIEW_KINDS
-from .registry import Registry
-from .report import build_report, findings_csv, html_report, json_report
+from .registry import Registry, now
+from .report import build_report, render_report, with_report_provenance
 from .review_budget import ReviewBudget, select_budget
 from .review_contracts import (
-    CONTRACT, Hypnograms, RecordingContext, ReportFormat, ReportSelection, ReviewQueue, ReviewState,
+    CONTRACT, Hypnograms, RecordingContext, ReportFormat, ReportSelection, ReportSnapshot, ReviewQueue, ReviewState,
     SpectralSummary, StageSeries, WindowRequest, WindowResponse, recording_context,
 )
 from .review_engine import LANES, GroupPolicy
@@ -187,8 +187,13 @@ class ReviewBackend:
         return save_group_review(self.registry, group, status, notes, correction, expected_revision=expected_revision,
                                  expected_evidence=expected_evidence)
 
-    def prepare_report(self, context: RecordingContext, *, selection: ReportSelection | None = None) -> dict:
-        """Build the evidence shared by the report preview and all export formats."""
+    def prepare_report(self, context: RecordingContext, *, selection: ReportSelection | None = None,
+                       snapshot: ReportSnapshot | None = None) -> dict:
+        """Read the current review, or restore a captured report at its pinned context."""
+        if snapshot is not None:
+            if selection is not None:
+                raise ValueError("report_snapshot_context_mismatch")
+            return snapshot.prepare(context)
         record = self._bound_recording(context)
         if self.context(record["id"]) != context:
             raise ValueError("review_context_stale")
@@ -207,11 +212,14 @@ class ReviewBackend:
             raise ValueError("review_context_stale")
         return result
 
-    def report(self, context: RecordingContext, format: ReportFormat, language: str, *,
-               selection: ReportSelection | None = None) -> bytes:
-        from .report_figures import pdf_report
+    def capture_report(self, context: RecordingContext, *, selection: ReportSelection | None = None) -> ReportSnapshot:
+        """Freeze the resolved evidence, decisions and derived metrics at capture."""
+        prepared = self.prepare_report(context, selection=selection)
+        frozen = with_report_provenance(prepared, captured_at=now())
+        return ReportSnapshot.capture(context, selection, frozen)
 
-        formats = {"html": html_report, "pdf": pdf_report, "csv": findings_csv, "json": json_report}
-        if format not in formats or language not in {"bg", "en"}:
-            raise ValueError("review_invalid_export")
-        return formats[format](self.prepare_report(context, selection=selection), language)
+    def report(self, context: RecordingContext, format: ReportFormat, language: str, *,
+               selection: ReportSelection | None = None, snapshot: ReportSnapshot | None = None,
+               reproducible_pdf: bool = False) -> bytes:
+        prepared = self.prepare_report(context, selection=selection, snapshot=snapshot)
+        return render_report(prepared, format, language, reproducible_pdf=reproducible_pdf)
