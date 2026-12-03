@@ -492,7 +492,6 @@ def report_page(ctx: UXContext) -> None:
         return
 
     review = WorkstationReview(ui.registry, rec)
-    st.caption(ui.t("report_intro"))
     if error := st.session_state.pop("ht007_report_capture_error_" + rec["id"], None):
         ui.error(error)
     controls, c_sec = st.columns((1.1, 2.5))

@@ -78,7 +78,7 @@ def pdf_report(report: dict, language: str, *, reproducible: bool = False) -> by
     mode = t("report_" + manifest["mode"])
     metadata = {
         "Title": "HypnoTrust Research Studio",
-        "Subject": f"{mode} · {t('report_intro')}",
+        "Subject": mode,
         "Creator": "HypnoTrust Research Studio",
         "Keywords": json.dumps(manifest | {
             "pdf_metadata": "reproducible/1" if reproducible else "generation-time-utc/1"
