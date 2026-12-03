@@ -19,10 +19,7 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.model_selection import StratifiedGroupKFold
 from sklearn.ensemble import RandomForestClassifier
 
-from hypnotrust.constants import (
-    STAGE_ORDER,
-    EXCLUDED_TEST_SUBJECTS,
-)
+from hypnotrust.constants import STAGE_ORDER
 from hypnotrust.uncertainty import (
     ECE_DECIMAL_V2,
     LOG_LOSS_DEFINITION,
@@ -36,6 +33,7 @@ from hypnotrust.uncertainty import (
     expected_calibration_error,
     selective_performance_curve,
 )
+from hypnotrust.validation import validate_development_subjects
 
 
 _STAGE_TO_INT: dict[str, int] = {stage: i for i, stage in enumerate(STAGE_ORDER)}
@@ -58,17 +56,6 @@ CALIBRATED_PROB_COLUMNS: tuple[str, ...] = (
 )
 
 _EXPECTED_CALIBRATOR_CLASSES: np.ndarray = np.arange(len(STAGE_ORDER))
-
-
-def _require_no_subject_9(df: pd.DataFrame, context: str) -> None:
-    """Raise ValueError if Subject 9 is present in df."""
-    forbidden = set(EXCLUDED_TEST_SUBJECTS)
-    present = set(df["Subject"].unique()) & forbidden
-    if present:
-        raise ValueError(
-            f"{context}: Subject 9 must never be used for fitting. "
-            f"Found subjects: {sorted(present)}"
-        )
 
 
 def _reorder_proba_to_stage_order(
@@ -121,6 +108,51 @@ def _require_valid_calibrator(calibrator: LogisticRegression) -> None:
         )
 
 
+def _participant_groups(df: pd.DataFrame, group_column: str, subjects: np.ndarray) -> np.ndarray:
+    if group_column == "Subject":
+        return subjects
+    if not isinstance(group_column, str) or list(df.columns).count(group_column) != 1:
+        raise ValueError("generate_oof_probabilities: exactly one grouping column is required.")
+    try:
+        groups, _ = pd.factorize(df[group_column], sort=True)
+    except (TypeError, ValueError) as error:
+        raise ValueError("generate_oof_probabilities: group identifiers must be sortable scalar values.") from error
+    if (groups < 0).any():
+        raise ValueError("generate_oof_probabilities: group identifiers are missing.")
+    group_by_subject = {}
+    for subject, group in zip(subjects, groups):
+        if group != group_by_subject.setdefault(subject, group):
+            raise ValueError("generate_oof_probabilities: grouping splits a participant across groups.")
+    return groups
+
+
+def _checked_fold_indices(indices, row_count: int) -> np.ndarray:
+    indices = np.asarray(indices)
+    if (indices.ndim != 1 or indices.dtype.kind not in "iu" or not len(indices)
+            or (indices < 0).any() or (indices >= row_count).any()
+            or len(np.unique(indices)) != len(indices)):
+        raise ValueError("generate_oof_probabilities: fold indices must be unique, nonempty and in range.")
+    return indices.astype(np.intp, copy=True)
+
+
+def _participant_folds(splits, subjects: np.ndarray, n_splits: int) -> list[tuple[np.ndarray, np.ndarray]]:
+    """Validate the complete plan before any classifier is constructed."""
+    validated = np.zeros(len(subjects), dtype=bool)
+    folds = []
+    for training, validation in splits:
+        train_index = _checked_fold_indices(training, len(subjects))
+        validation_index = _checked_fold_indices(validation, len(subjects))
+        if np.intersect1d(subjects[train_index], subjects[validation_index]).size:
+            raise ValueError("generate_oof_probabilities: training and validation share a participant.")
+        if validated[validation_index].any():
+            raise ValueError("generate_oof_probabilities: each epoch must be validated exactly once.")
+        validated[validation_index] = True
+        folds.append((train_index, validation_index))
+    if len(folds) != n_splits or not validated.all():
+        raise ValueError("generate_oof_probabilities: each epoch must be validated exactly once across the configured folds.")
+    return folds
+
+
 def generate_oof_probabilities(
     df: pd.DataFrame,
     feature_columns: list[str],
@@ -129,17 +161,17 @@ def generate_oof_probabilities(
     model_config: dict,
     cv_config: dict,
 ) -> pd.DataFrame:
-    """Generate out-of-fold probabilities on development subjects.
+    """Generate one OOF prediction per epoch on approved development subjects.
 
-    Each OOF probability comes from a model that has never seen the
-    corresponding subject during training.
+    Every participant stays in one group. Alternative grouping columns may
+    combine participants, but each validation set is held out by participant.
     """
-    _require_no_subject_9(df, "generate_oof_probabilities")
+    subjects = validate_development_subjects(df, context="generate_oof_probabilities")
+    groups = _participant_groups(df, group_column, subjects)
 
     df = df.reset_index(drop=True)
     X = df[feature_columns].to_numpy()
     y = df[label_column].to_numpy()
-    groups = df[group_column].to_numpy()
 
     number_of_stages = len(STAGE_ORDER)
     oof_probs = np.full((len(df), number_of_stages), np.nan)
@@ -151,7 +183,8 @@ def generate_oof_probabilities(
         random_state=cv_config["random_state"],
     )
 
-    for train_index, validation_index in splitter.split(X, y, groups):
+    folds = _participant_folds(splitter.split(X, y, groups), subjects, cv_config["n_splits"])
+    for train_index, validation_index in folds:
         model = RandomForestClassifier(
             n_estimators=model_config["n_estimators"],
             max_depth=model_config["max_depth"],
@@ -163,13 +196,16 @@ def generate_oof_probabilities(
 
         model.fit(X[train_index], y[train_index])
 
-        raw_probabilities = model.predict_proba(X[validation_index])
+        raw_probabilities = validate_probability_matrix(
+            model.predict_proba(X[validation_index]), expected_rows=len(validation_index),
+            expected_classes=number_of_stages,
+        )
+        if len(model.classes_) != number_of_stages:
+            raise ValueError("generate_oof_probabilities: classifier labels do not match the probability columns.")
         ordered_probabilities = _reorder_proba_to_stage_order(
             raw_probabilities,
             model.classes_,
         )
-        validate_probability_matrix(ordered_probabilities)
-
         oof_probs[validation_index] = ordered_probabilities
 
         predicted_indices = predicted_class_indices(ordered_probabilities)
@@ -177,13 +213,8 @@ def generate_oof_probabilities(
             [_INT_TO_STAGE[index] for index in predicted_indices]
         )
 
-    if np.any(np.isnan(oof_probs)):
-        raise ValueError(
-            "OOF probabilities contain NaN. Some epochs were not covered by any fold. "
-            "Check that n_splits <= number of unique subjects."
-        )
-
     result = df[["Subject", "Recording", "Epoch", label_column]].copy()
+    result["Subject"] = subjects
     result = result.rename(columns={label_column: "True_Stage"})
     result["Predicted_Stage_Uncalibrated"] = oof_predictions
 
@@ -201,7 +232,7 @@ def fit_calibrator(
     epsilon: float = 1e-7,
 ) -> LogisticRegression:
     """Fit a multiclass Platt-style calibrator on OOF probabilities."""
-    _require_no_subject_9(oof_df, "fit_calibrator")
+    validate_development_subjects(oof_df, context="fit_calibrator")
 
     if len(prob_columns) != len(STAGE_ORDER):
         raise ValueError(

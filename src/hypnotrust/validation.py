@@ -14,6 +14,8 @@ import pandas as pd
 
 from hypnotrust.constants import (
     BASELINE_FEATURE_COLUMNS,
+    DEVELOPMENT_SUBJECTS,
+    EXCLUDED_TEST_SUBJECTS,
     METADATA_COLUMNS,
     STAGE_ORDER,
 )
@@ -22,6 +24,40 @@ from hypnotrust.constants import (
 EXPECTED_BASELINE_COLUMNS = (
     METADATA_COLUMNS + BASELINE_FEATURE_COLUMNS
 )
+
+
+def _canonical_subject_id(value: object) -> int:
+    if isinstance(value, str):
+        digits = value.strip()
+        if digits.isascii() and digits.isdecimal():
+            return int(digits)
+    if not isinstance(value, (bool, np.bool_, np.timedelta64)):
+        if isinstance(value, (int, np.integer)):
+            return int(value)
+        if isinstance(value, (float, np.floating)) and np.isfinite(value) and value == np.trunc(value):
+            return int(value)
+    raise ValueError("Invalid subject identifier.")
+
+
+def validate_development_subjects(dataframe: pd.DataFrame, *, context: str) -> np.ndarray:
+    """Return canonical IDs for the approved development cohort, in row order."""
+    if not isinstance(dataframe, pd.DataFrame) or list(dataframe.columns).count("Subject") != 1:
+        raise ValueError(f"{context}: exactly one Subject column is required.")
+    if len(dataframe) == 0:
+        raise ValueError(f"{context}: at least one development epoch is required.")
+
+    subjects = []
+    for row, value in enumerate(dataframe["Subject"]):
+        try:
+            subject = _canonical_subject_id(value)
+        except ValueError as error:
+            raise ValueError(f"{context}: invalid Subject identifier at row {row}.") from error
+        if subject in EXCLUDED_TEST_SUBJECTS:
+            raise ValueError(f"{context}: Subject {subject} is protected from fitting.")
+        if subject not in DEVELOPMENT_SUBJECTS:
+            raise ValueError(f"{context}: Subject identifier at row {row} is outside the approved development cohort.")
+        subjects.append(subject)
+    return np.asarray(subjects, dtype=int)
 
 
 def _require_integer_like(

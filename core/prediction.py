@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -115,6 +116,18 @@ def _reorder_probabilities_to_stage_order(
     return probabilities[:, reorder_indices]
 
 
+def _validated_stage_order(stage_order: Sequence[str] | np.ndarray) -> tuple[str, ...]:
+    if (not isinstance(stage_order, (Sequence, np.ndarray)) or isinstance(stage_order, (str, bytes))
+            or isinstance(stage_order, np.ndarray) and stage_order.ndim != 1):
+        raise ValueError("stage_order must be a one-dimensional sequence of class labels.")
+    labels = tuple(stage_order)
+    if len(labels) < 2 or any(not isinstance(label, str) or not label.strip() for label in labels):
+        raise ValueError("stage_order must contain at least two nonempty class labels.")
+    if len(set(labels)) != len(labels):
+        raise ValueError("stage_order class labels must be unique.")
+    return labels
+
+
 def predict_probabilities(
     model: Any,
     feature_df: pd.DataFrame,
@@ -128,6 +141,7 @@ def predict_probabilities(
 
     if not hasattr(model, "predict_proba"):
         raise ValueError("Loaded model does not support predict_proba().")
+    stage_order = _validated_stage_order(config.stage_order)
 
     model_input = prepare_feature_frame(
         feature_df=feature_df,
@@ -142,17 +156,18 @@ def predict_probabilities(
     return _reorder_probabilities_to_stage_order(
         probabilities=probabilities,
         model_classes=model_classes,
-        stage_order=config.stage_order,
+        stage_order=stage_order,
     )
 
 def predict_stages_from_probabilities(
     probabilities: np.ndarray,
-    stage_order: tuple[str, ...],
+    stage_order: Sequence[str] | np.ndarray,
 ) -> list[str]:
     """
     Convert probability matrix to predicted sleep stage labels.
     """
 
+    stage_order = _validated_stage_order(stage_order)
     probabilities = validate_probability_matrix(probabilities, expected_classes=len(stage_order))
 
     predicted_indices = np.argmax(probabilities, axis=1)
