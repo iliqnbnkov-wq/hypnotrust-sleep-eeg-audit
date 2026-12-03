@@ -1,0 +1,1216 @@
+{
+  "base": "7c7bfbb7a8b8a276c70e724e31e5191cc0596af4",
+  "stage": "spectral",
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.0",
+    "scipy": "1.18.0",
+    "streamlit": "1.58.0",
+    "edfio": "0.4.13"
+  },
+  "count": {
+    "PASS": 94,
+    "DEFECT": 0,
+    "UNEXPECTED": 0
+  },
+  "checks": [
+    {
+      "check": "FFT 100: Hz grid",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          51
+        ],
+        "first": 0.0,
+        "last": 50.0,
+        "peak_index": [
+          50
+        ],
+        "at_peak": 50.0
+      },
+      "actual": {
+        "shape": [
+          51
+        ],
+        "first": 0.0,
+        "last": 50.0,
+        "max_abs_error": 0.0,
+        "at_expected_peak": 50.0
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "FFT 100: all amplitudes",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          51
+        ],
+        "first": 0.0125,
+        "last": 1.9999999999999993,
+        "peak_index": [
+          13
+        ],
+        "at_peak": 3.0000000220410623
+      },
+      "actual": {
+        "shape": [
+          51
+        ],
+        "first": 0.012499999999999716,
+        "last": 1.9999999999999991,
+        "max_abs_error": 1.687538997430238e-14,
+        "at_expected_peak": 3.0000000220410614
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "FFT 100: DC after detrend and Hann",
+      "status": "PASS",
+      "expected": 0.012499999999999852,
+      "actual": 0.012499999999999716,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "FFT 100: final-bin scaling",
+      "status": "PASS",
+      "expected": 1.9999999999999993,
+      "actual": 1.9999999999999991,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "FFT 100: Parseval windowed mean square",
+      "status": "PASS",
+      "expected": 3.234451391153752,
+      "actual": 3.234451391153753,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "FFT 101: Hz grid",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          51
+        ],
+        "first": 0.0,
+        "last": 50.0,
+        "peak_index": [
+          50
+        ],
+        "at_peak": 50.0
+      },
+      "actual": {
+        "shape": [
+          51
+        ],
+        "first": 0.0,
+        "last": 50.0,
+        "max_abs_error": 0.0,
+        "at_expected_peak": 50.0
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "FFT 101: all amplitudes",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          51
+        ],
+        "first": 0.012499999999999808,
+        "last": 1.0000000000000713,
+        "peak_index": [
+          13
+        ],
+        "at_peak": 3.000000022487595
+      },
+      "actual": {
+        "shape": [
+          51
+        ],
+        "first": 0.012499999999999692,
+        "last": 1.0000000000000708,
+        "max_abs_error": 6.940648956173939e-15,
+        "at_expected_peak": 3.0000000224875945
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "FFT 101: DC after detrend and Hann",
+      "status": "PASS",
+      "expected": 0.012499999999999576,
+      "actual": 0.012499999999999692,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "FFT 101: final-bin scaling",
+      "status": "PASS",
+      "expected": 1.0000000000000715,
+      "actual": 1.0000000000000708,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "FFT 101: Parseval windowed mean square",
+      "status": "PASS",
+      "expected": 1.9853939363812814,
+      "actual": 1.9853939363812814,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Welch 100/1053: Hz grid",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          201
+        ],
+        "first": 0.0,
+        "last": 50.0,
+        "peak_index": [
+          200
+        ],
+        "at_peak": 50.0
+      },
+      "actual": {
+        "shape": [
+          201
+        ],
+        "first": 0.0,
+        "last": 50.0,
+        "max_abs_error": 0.0,
+        "at_expected_peak": 50.0
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Welch 100/1053: all densities",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          201
+        ],
+        "first": 0.0009188342680239811,
+        "last": 0.026666675208985545,
+        "peak_index": [
+          41
+        ],
+        "at_peak": 8.76313703423009
+      },
+      "actual": {
+        "shape": [
+          201
+        ],
+        "first": 0.0009188342680239638,
+        "last": 0.02666667520898555,
+        "max_abs_error": 4.263256414560601e-14,
+        "at_expected_peak": 8.763137034230132
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Welch 100/1053: Parseval vs weighted segment powers",
+      "status": "PASS",
+      "expected": 4.997580097346403,
+      "actual": 4.997580097346401,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Welch 100/1053: weighted power differs from global variance",
+      "status": "PASS",
+      "expected": true,
+      "actual": true,
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "Welch 100/1053: global variance",
+      "status": "PASS",
+      "expected": 20.347155167016812,
+      "actual": 20.347155167016812,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Welch 100/1053: batched independent channels",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          2,
+          201
+        ],
+        "first": 0.0009188342680239811,
+        "last": 0.10666670083594218,
+        "peak_index": [
+          1,
+          41
+        ],
+        "at_peak": 35.05254813692036
+      },
+      "actual": {
+        "shape": [
+          2,
+          201
+        ],
+        "first": 0.0009188342680239638,
+        "last": 0.1066667008359422,
+        "max_abs_error": 1.7053025658242404e-13,
+        "at_expected_peak": 35.05254813692053
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Welch 100/1053: trapezoid endpoint convention",
+      "status": "PASS",
+      "expected": 4.994131908661777,
+      "actual": 4.9941319086617755,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Welch 64/101: Hz grid",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          51
+        ],
+        "first": 0.0,
+        "last": 31.683168316831683,
+        "peak_index": [
+          50
+        ],
+        "at_peak": 31.683168316831683
+      },
+      "actual": {
+        "shape": [
+          51
+        ],
+        "first": 0.0,
+        "last": 31.683168316831683,
+        "max_abs_error": 3.552713678800501e-15,
+        "at_expected_peak": 31.683168316831683
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Welch 64/101: all densities",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          51
+        ],
+        "first": 0.0018448354897316994,
+        "last": 0.015160374037080218,
+        "peak_index": [
+          16
+        ],
+        "at_peak": 3.9904046959266672
+      },
+      "actual": {
+        "shape": [
+          51
+        ],
+        "first": 0.0018448354897317072,
+        "last": 0.015160374037079745,
+        "max_abs_error": 6.661338147750939e-15,
+        "at_expected_peak": 3.9904046959266646
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Welch 64/101: Parseval vs weighted segment powers",
+      "status": "PASS",
+      "expected": 4.5862539561197995,
+      "actual": 4.586253956119796,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Welch 64/101: weighted power differs from global variance",
+      "status": "PASS",
+      "expected": true,
+      "actual": true,
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "Welch 64/101: global variance",
+      "status": "PASS",
+      "expected": 4.816275513817638,
+      "actual": 4.816275513817638,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Welch 64/101: batched independent channels",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          2,
+          51
+        ],
+        "first": 0.0018448354897316994,
+        "last": 0.06064149614832087,
+        "peak_index": [
+          1,
+          16
+        ],
+        "at_peak": 15.961618783706669
+      },
+      "actual": {
+        "shape": [
+          2,
+          51
+        ],
+        "first": 0.0018448354897317072,
+        "last": 0.06064149614831898,
+        "max_abs_error": 2.6645352591003757e-14,
+        "at_expected_peak": 15.961618783706658
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Welch 64/101: trapezoid endpoint convention",
+      "status": "PASS",
+      "expected": 4.58086616696279,
+      "actual": 4.58086616696279,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "centered bin tones: PSD integral equals population variance",
+      "status": "PASS",
+      "expected": 10.0,
+      "actual": 10.000000000000007,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "centered bin tones: native variance",
+      "status": "PASS",
+      "expected": 10.0,
+      "actual": 9.999999999999996,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "centered bin tones: RMS includes mean",
+      "status": "PASS",
+      "expected": 8.602325267042627,
+      "actual": 8.602325267042625,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "fractional frequency limits: linear interpolant area",
+      "status": "PASS",
+      "expected": 7.293599999999989,
+      "actual": 7.2936,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "band delta: absolute",
+      "status": "PASS",
+      "expected": 1.9999999999999973,
+      "actual": 2.0000000000000018,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "band delta: relative",
+      "status": "PASS",
+      "expected": 0.19999999999999957,
+      "actual": 0.20000000000000004,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "band theta: absolute",
+      "status": "PASS",
+      "expected": 3.538090530454724e-29,
+      "actual": 3.053725002140051e-29,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "band theta: relative",
+      "status": "PASS",
+      "expected": 3.538090530454721e-30,
+      "actual": 3.053725002140049e-30,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "band alpha: absolute",
+      "status": "PASS",
+      "expected": 8.000000000000012,
+      "actual": 8.000000000000005,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "band alpha: relative",
+      "status": "PASS",
+      "expected": 0.8000000000000005,
+      "actual": 0.7999999999999999,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "band beta: absolute",
+      "status": "PASS",
+      "expected": 1.5761371426968654e-27,
+      "actual": 9.283124573376413e-28,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "band beta: relative",
+      "status": "PASS",
+      "expected": 1.576137142696864e-28,
+      "actual": 9.283124573376406e-29,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "band gamma: absolute",
+      "status": "PASS",
+      "expected": 1.3659644468451741e-27,
+      "actual": 3.877614082145765e-28,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "band gamma: relative",
+      "status": "PASS",
+      "expected": 1.365964446845173e-28,
+      "actual": 3.8776140821457623e-29,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "contiguous bands: relative shares",
+      "status": "PASS",
+      "expected": 1.0,
+      "actual": 1.0,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "V versus µV: PSD factor 1e12",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          401
+        ],
+        "first": 1.0652483703974847e-29,
+        "last": 1.620600376809845e-29,
+        "peak_index": [
+          40
+        ],
+        "at_peak": 21.333333333333336
+      },
+      "actual": {
+        "shape": [
+          401
+        ],
+        "first": 1.0096377920158981e-29,
+        "last": 1.6572796834470132e-29,
+        "max_abs_error": 7.105427357601002e-15,
+        "at_expected_peak": 21.333333333333343
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "V versus µV: band factor 1e12",
+      "status": "PASS",
+      "expected": 8.0,
+      "actual": 8.000000000000005,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "V versus µV: relative invariant",
+      "status": "PASS",
+      "expected": 0.8,
+      "actual": 0.7999999999999998,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "V versus µV: FFT factor 1e6",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          801
+        ],
+        "first": 8.420036891299779e-16,
+        "last": 5.132490264769026e-16,
+        "peak_index": [
+          80
+        ],
+        "at_peak": 3.999999999999999
+      },
+      "actual": {
+        "shape": [
+          801
+        ],
+        "first": 1.4127587988355117e-15,
+        "last": 5.256906021600117e-16,
+        "max_abs_error": 5.707551097055337e-16,
+        "at_expected_peak": 3.9999999999999987
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "constant 0: no AC power",
+      "status": "PASS",
+      "expected": 0.0,
+      "actual": 0.0,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "constant 0: absolute alpha, relative alpha, peak, entropy",
+      "status": "PASS",
+      "expected": [
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "actual": [
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "constant 7: no AC power",
+      "status": "PASS",
+      "expected": 0.0,
+      "actual": 0.0,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "constant 7: absolute alpha, relative alpha, peak, entropy",
+      "status": "PASS",
+      "expected": [
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "actual": [
+        0.0,
+        null,
+        null,
+        null
+      ],
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "fft: 0 samples",
+      "status": "PASS",
+      "expected": "short_window",
+      "actual": "short_window",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "fft: 7 samples",
+      "status": "PASS",
+      "expected": "short_window",
+      "actual": "short_window",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "fft: nan",
+      "status": "PASS",
+      "expected": "invalid_signal",
+      "actual": "invalid_signal",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "fft: inf",
+      "status": "PASS",
+      "expected": "invalid_signal",
+      "actual": "invalid_signal",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "fft: invalid fs",
+      "status": "PASS",
+      "expected": "invalid_sampling",
+      "actual": "invalid_sampling",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "welch: 0 samples",
+      "status": "PASS",
+      "expected": "short_window",
+      "actual": "short_window",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "welch: 7 samples",
+      "status": "PASS",
+      "expected": "short_window",
+      "actual": "short_window",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "welch: nan",
+      "status": "PASS",
+      "expected": "invalid_signal",
+      "actual": "invalid_signal",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "welch: inf",
+      "status": "PASS",
+      "expected": "invalid_signal",
+      "actual": "invalid_signal",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "welch: invalid fs",
+      "status": "PASS",
+      "expected": "invalid_sampling",
+      "actual": "invalid_sampling",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "describe: 0 samples",
+      "status": "PASS",
+      "expected": "short_window",
+      "actual": "short_window",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "describe: 7 samples",
+      "status": "PASS",
+      "expected": "short_window",
+      "actual": "short_window",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "describe: nan",
+      "status": "PASS",
+      "expected": "invalid_signal",
+      "actual": "invalid_signal",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "describe: inf",
+      "status": "PASS",
+      "expected": "invalid_signal",
+      "actual": "invalid_signal",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "describe: invalid fs",
+      "status": "PASS",
+      "expected": "invalid_sampling",
+      "actual": "invalid_sampling",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "8 samples: first accepted length",
+      "status": "PASS",
+      "expected": 8,
+      "actual": 8,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "QC edge 0: invalid fraction",
+      "status": "PASS",
+      "expected": 1.0,
+      "actual": 1.0,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "QC edge 0: no spectral metrics",
+      "status": "PASS",
+      "expected": [
+        null,
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null,
+        null
+      ],
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "QC edge 7: invalid fraction",
+      "status": "PASS",
+      "expected": 0.0,
+      "actual": 0.0,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "QC edge 7: no spectral metrics",
+      "status": "PASS",
+      "expected": [
+        null,
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null,
+        null
+      ],
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "QC edge 10: invalid fraction",
+      "status": "PASS",
+      "expected": 0.2,
+      "actual": 0.19999999999999996,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "QC edge 10: no spectral metrics",
+      "status": "PASS",
+      "expected": [
+        null,
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null,
+        null
+      ],
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "50/100 cos: Nyquist frequency",
+      "status": "PASS",
+      "expected": 50.0,
+      "actual": 50.0,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "50/100 cos: undoubled FFT amplitude",
+      "status": "PASS",
+      "expected": 1,
+      "actual": 1.0,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "50/100 cos: discrete PSD power",
+      "status": "PASS",
+      "expected": 1,
+      "actual": 0.9999999999999996,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "50/100 cos: line fraction unavailable",
+      "status": "PASS",
+      "expected": null,
+      "actual": null,
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "50/100 cos shifted π/3: Nyquist frequency",
+      "status": "PASS",
+      "expected": 50.0,
+      "actual": 50.0,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "50/100 cos shifted π/3: undoubled FFT amplitude",
+      "status": "PASS",
+      "expected": 0.5,
+      "actual": 0.5,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "50/100 cos shifted π/3: discrete PSD power",
+      "status": "PASS",
+      "expected": 0.25,
+      "actual": 0.2499999999999999,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "50/100 cos shifted π/3: line fraction unavailable",
+      "status": "PASS",
+      "expected": null,
+      "actual": null,
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "50/100 quadrature: Nyquist frequency",
+      "status": "PASS",
+      "expected": 50.0,
+      "actual": 50.0,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "50/100 quadrature: undoubled FFT amplitude",
+      "status": "PASS",
+      "expected": 0,
+      "actual": 0.0,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "50/100 quadrature: discrete PSD power",
+      "status": "PASS",
+      "expected": 0,
+      "actual": 0.0,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "50/100 quadrature: line fraction unavailable",
+      "status": "PASS",
+      "expected": null,
+      "actual": null,
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "Nyquist Welch: trapezoid integral loses half of Nyquist bin",
+      "status": "PASS",
+      "expected": 0.6666666666666666,
+      "actual": 0.6666666666666664,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "band upper endpoint above Nyquist",
+      "status": "PASS",
+      "expected": null,
+      "actual": null,
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "odd transform: band up to theoretical Nyquist unavailable",
+      "status": "PASS",
+      "expected": null,
+      "actual": null,
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "band partly above Nyquist unavailable",
+      "status": "PASS",
+      "expected": null,
+      "actual": null,
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "notch at Nyquist 50",
+      "status": "PASS",
+      "expected": "filter_nyquist",
+      "actual": "filter_nyquist",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "notch at Nyquist 60",
+      "status": "PASS",
+      "expected": "filter_nyquist",
+      "actual": "filter_nyquist",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "bandpass at Nyquist",
+      "status": "PASS",
+      "expected": "filter_nyquist",
+      "actual": "filter_nyquist",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "QC 50/102: line/total power",
+      "status": "PASS",
+      "expected": 0.6399999999999988,
+      "actual": 0.6399999999999992,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "QC 50/128: line/total power",
+      "status": "PASS",
+      "expected": 0.6400000000000023,
+      "actual": 0.6400000000000015,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "QC 60/160: line/total power",
+      "status": "PASS",
+      "expected": 0.6399999999999971,
+      "actual": 0.6400000000000006,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "QC 60/100: full ±1-Hz band unavailable",
+      "status": "PASS",
+      "expected": null,
+      "actual": null,
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "QC 60/120: full ±1-Hz band unavailable",
+      "status": "PASS",
+      "expected": null,
+      "actual": null,
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "QC 50/101: full ±1-Hz band unavailable",
+      "status": "PASS",
+      "expected": null,
+      "actual": null,
+      "tolerance": "exact",
+      "finding": null
+    }
+  ]
+}

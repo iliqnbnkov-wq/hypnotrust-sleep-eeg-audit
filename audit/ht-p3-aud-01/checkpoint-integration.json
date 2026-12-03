@@ -1,0 +1,828 @@
+{
+  "base": "7c7bfbb7a8b8a276c70e724e31e5191cc0596af4",
+  "stage": "integration",
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.0",
+    "scipy": "1.18.0",
+    "streamlit": "1.58.0",
+    "edfio": "0.4.13"
+  },
+  "count": {
+    "PASS": 53,
+    "DEFECT": 3,
+    "UNEXPECTED": 0
+  },
+  "checks": [
+    {
+      "check": "Workstation native rate",
+      "status": "PASS",
+      "expected": 200,
+      "actual": 200.0,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Workstation fractional [start,end): sample time grid",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          5197
+        ],
+        "first": 0.015,
+        "last": 25.995,
+        "peak_index": [
+          5196
+        ],
+        "at_peak": 25.995
+      },
+      "actual": {
+        "shape": [
+          5197
+        ],
+        "first": 0.015,
+        "last": 25.995,
+        "max_abs_error": 0.0,
+        "at_expected_peak": 25.995
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Workstation fractional [start,end): samples",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          5197
+        ],
+        "first": 22.06,
+        "last": 3.33,
+        "peak_index": [
+          17
+        ],
+        "at_peak": 30.0
+      },
+      "actual": {
+        "shape": [
+          5197
+        ],
+        "first": 22.06,
+        "last": 3.33,
+        "max_abs_error": 0.0,
+        "at_expected_peak": 30.0
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "EDF native/display unit labels",
+      "status": "PASS",
+      "expected": [
+        "uV",
+        "V",
+        "µV",
+        "µV"
+      ],
+      "actual": [
+        "uV",
+        "V",
+        "µV",
+        "µV"
+      ],
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "EDF V and µV: calibrated samples",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          5197
+        ],
+        "first": 22.06,
+        "last": 3.33,
+        "peak_index": [
+          17
+        ],
+        "at_peak": 30.0
+      },
+      "actual": {
+        "shape": [
+          5197
+        ],
+        "first": 22.059999999999995,
+        "last": 3.3299999999999996,
+        "max_abs_error": 7.105427357601002e-15,
+        "at_expected_peak": 29.999999999999993
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Workstation: sub-sample interval with no native samples",
+      "status": "PASS",
+      "expected": 0,
+      "actual": 0,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Workstation: one ULP beyond an exact time",
+      "status": "PASS",
+      "expected": 0.02,
+      "actual": 0.02,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "cursor reversed: signed Δt",
+      "status": "PASS",
+      "expected": -0.02,
+      "actual": -0.02,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "cursor reversed: signed ΔV",
+      "status": "PASS",
+      "expected": 33.54,
+      "actual": 33.54,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "cursor reversed: inclusive RMS",
+      "status": "PASS",
+      "expected": 15.431162626322102,
+      "actual": 15.431162626322102,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "equal cursors: sample RMS",
+      "status": "PASS",
+      "expected": 22.06,
+      "actual": 22.06,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "cursor: nonfinite interior sample",
+      "status": "PASS",
+      "expected": "Missing signal samples",
+      "actual": "Missing signal samples",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "cursor: index beyond window",
+      "status": "PASS",
+      "expected": "Invalid sample interval",
+      "actual": "Invalid sample interval",
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "Lab cursor widget: absolute sample range / step",
+      "status": "PASS",
+      "expected": [
+        3,
+        5199,
+        1
+      ],
+      "actual": [
+        3,
+        5199,
+        1
+      ],
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "Lab displayed cursor A/B",
+      "status": "PASS",
+      "expected": [
+        "A · 8",
+        "B · 4"
+      ],
+      "actual": [
+        "A · 8",
+        "B · 4"
+      ],
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "Lab displayed cursor A/B times",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          2
+        ],
+        "first": 0.04,
+        "last": 0.02,
+        "peak_index": [
+          0
+        ],
+        "at_peak": 0.04
+      },
+      "actual": {
+        "shape": [
+          2
+        ],
+        "first": 0.04,
+        "last": 0.02,
+        "max_abs_error": 0.0,
+        "at_expected_peak": 0.04
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab displayed signed Δt",
+      "status": "PASS",
+      "expected": -0.02,
+      "actual": -0.02,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab displayed inclusive RMS",
+      "status": "PASS",
+      "expected": 15.431162626322102,
+      "actual": 15.4311626263221,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab chart label µV² / Hz",
+      "status": "PASS",
+      "expected": true,
+      "actual": true,
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "Lab chart label µV",
+      "status": "PASS",
+      "expected": true,
+      "actual": true,
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "Lab chart label µV²",
+      "status": "PASS",
+      "expected": true,
+      "actual": true,
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "Lab PSD chart 0: native Hz coordinates",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          401
+        ],
+        "first": 0.0,
+        "last": 100.0,
+        "peak_index": [
+          400
+        ],
+        "at_peak": 100.0
+      },
+      "actual": {
+        "shape": [
+          401
+        ],
+        "first": 0.0,
+        "last": 100.0,
+        "max_abs_error": 0.0,
+        "at_expected_peak": 100.0
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab PSD chart 0: native density",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          401
+        ],
+        "first": 4.228533254955037e-33,
+        "last": 1.7110333521080575e-27,
+        "peak_index": [
+          240
+        ],
+        "at_peak": 533.3171198767768
+      },
+      "actual": {
+        "shape": [
+          401
+        ],
+        "first": 6.240013019814644e-32,
+        "last": 3.397340421899084e-31,
+        "max_abs_error": 6.224354365258478e-12,
+        "at_expected_peak": 533.3171198767751
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab PSD chart 1: native Hz coordinates",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          401
+        ],
+        "first": 0.0,
+        "last": 100.0,
+        "peak_index": [
+          400
+        ],
+        "at_peak": 100.0
+      },
+      "actual": {
+        "shape": [
+          401
+        ],
+        "first": 0.0,
+        "last": 100.0,
+        "max_abs_error": 0.0,
+        "at_expected_peak": 100.0
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab PSD chart 1: native density",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          401
+        ],
+        "first": 4.228533254955037e-33,
+        "last": 1.7110333521080575e-27,
+        "peak_index": [
+          240
+        ],
+        "at_peak": 533.3171198767768
+      },
+      "actual": {
+        "shape": [
+          401
+        ],
+        "first": 1.9721522630525295e-31,
+        "last": 3.7286003723336886e-31,
+        "max_abs_error": 6.195932655828074e-12,
+        "at_expected_peak": 533.317119876775
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab FFT chart: native frequency resolution",
+      "status": "PASS",
+      "expected": 0.03848374061958822,
+      "actual": 0.03848374061958822,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab FFT chart: native 10-Hz amplitude",
+      "status": "PASS",
+      "expected": 9.855942400078602,
+      "actual": 9.855942400078535,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab FFT chart: native 60-Hz amplitude",
+      "status": "PASS",
+      "expected": 19.87104427574271,
+      "actual": 19.871044275742715,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab save 0: native vs plot-thinned sample count",
+      "status": "PASS",
+      "expected": 5197,
+      "actual": 5197,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab save 0: calibrated alpha power",
+      "status": "PASS",
+      "expected": 50.00213902511099,
+      "actual": 50.00213902511094,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab save 0: calibrated alpha relative",
+      "status": "PASS",
+      "expected": 0.999999991440469,
+      "actual": 0.999999991440469,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab save 0: native fs and unit",
+      "status": "PASS",
+      "expected": [
+        200,
+        "µV"
+      ],
+      "actual": [
+        200.0,
+        "µV"
+      ],
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "Lab save 0: effective bounds",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          2
+        ],
+        "first": 0.015,
+        "last": 26.0,
+        "peak_index": [
+          1
+        ],
+        "at_peak": 26.0
+      },
+      "actual": {
+        "shape": [
+          2
+        ],
+        "first": 0.015,
+        "last": 26.0,
+        "max_abs_error": 0.0,
+        "at_expected_peak": 26.0
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab save 1: native vs plot-thinned sample count",
+      "status": "PASS",
+      "expected": 5197,
+      "actual": 5197,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab save 1: calibrated alpha power",
+      "status": "PASS",
+      "expected": 50.00213902511099,
+      "actual": 50.00213902511094,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab save 1: calibrated alpha relative",
+      "status": "PASS",
+      "expected": 0.999999991440469,
+      "actual": 0.999999991440469,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "Lab save 1: native fs and unit",
+      "status": "PASS",
+      "expected": [
+        200,
+        "µV"
+      ],
+      "actual": [
+        200.0,
+        "µV"
+      ],
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "Lab save 1: effective bounds",
+      "status": "PASS",
+      "expected": {
+        "shape": [
+          2
+        ],
+        "first": 0.015,
+        "last": 26.0,
+        "peak_index": [
+          1
+        ],
+        "at_peak": 26.0
+      },
+      "actual": {
+        "shape": [
+          2
+        ],
+        "first": 0.015,
+        "last": 26.0,
+        "max_abs_error": 0.0,
+        "at_expected_peak": 26.0
+      },
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "QC scan 50/128 window 0: native line fraction",
+      "status": "PASS",
+      "expected": 0.7999607381942571,
+      "actual": 0.7999607381942561,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "QC scan 50/128 window 1: native line fraction",
+      "status": "PASS",
+      "expected": 0.7999607381942571,
+      "actual": 0.7999607381942561,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "QC scan 50/128: flags",
+      "status": "PASS",
+      "expected": [
+        "mains",
+        "mains"
+      ],
+      "actual": [
+        "mains",
+        "mains"
+      ],
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "QC scan 60/160 window 0: native line fraction",
+      "status": "PASS",
+      "expected": 0.8000096227789255,
+      "actual": 0.800009622778928,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "QC scan 60/160 window 1: native line fraction",
+      "status": "PASS",
+      "expected": 0.8000096227789255,
+      "actual": 0.800009622778928,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "QC scan 60/160: flags",
+      "status": "PASS",
+      "expected": [
+        "mains",
+        "mains"
+      ],
+      "actual": [
+        "mains",
+        "mains"
+      ],
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "QC 50/100: no mains flags, by design",
+      "status": "PASS",
+      "expected": [],
+      "actual": [],
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "QC 50/100: both line fractions absent",
+      "status": "PASS",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "QC fractional request: rounded sample selection RMS",
+      "status": "PASS",
+      "expected": 21.212480524445983,
+      "actual": 21.212480524445983,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "QC fractional request: RMS differs from Lab sample selection",
+      "status": "PASS",
+      "expected": true,
+      "actual": true,
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "QC fractional request: reported start/end versus rounded support",
+      "status": "DEFECT",
+      "expected": [
+        0.01,
+        4.01
+      ],
+      "actual": [
+        0.011,
+        4.011
+      ],
+      "tolerance": "exact",
+      "finding": "F02"
+    },
+    {
+      "check": "Lab versus QC: fractional selection uses different native indices",
+      "status": "PASS",
+      "expected": 2,
+      "actual": 2,
+      "tolerance": {
+        "atol": 1e-10,
+        "rtol": 1e-10
+      },
+      "finding": null
+    },
+    {
+      "check": "QC page bg: persisted feature/flag counts",
+      "status": "PASS",
+      "expected": [
+        2,
+        0
+      ],
+      "actual": [
+        2,
+        0
+      ],
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "QC page bg: explicit 50-Hz coverage status",
+      "status": "DEFECT",
+      "expected": true,
+      "actual": false,
+      "tolerance": "exact",
+      "finding": "F01"
+    },
+    {
+      "check": "QC page bg: empty-events message visible",
+      "status": "PASS",
+      "expected": true,
+      "actual": true,
+      "tolerance": "exact",
+      "finding": null,
+      "visible": [
+        "Конфигурируеми технически евристики за електрически канали. Проверете флаговете спрямо оригиналния сигнал.",
+        "Няма събития за текущия анализ."
+      ]
+    },
+    {
+      "check": "QC page en: persisted feature/flag counts",
+      "status": "PASS",
+      "expected": [
+        2,
+        0
+      ],
+      "actual": [
+        2,
+        0
+      ],
+      "tolerance": "exact",
+      "finding": null
+    },
+    {
+      "check": "QC page en: explicit 50-Hz coverage status",
+      "status": "DEFECT",
+      "expected": true,
+      "actual": false,
+      "tolerance": "exact",
+      "finding": "F01"
+    },
+    {
+      "check": "QC page en: empty-events message visible",
+      "status": "PASS",
+      "expected": true,
+      "actual": true,
+      "tolerance": "exact",
+      "finding": null,
+      "visible": [
+        "Configurable technical heuristics for electrical channels. Review flags against the raw signal.",
+        "No events matched the current analysis."
+      ]
+    }
+  ]
+}
