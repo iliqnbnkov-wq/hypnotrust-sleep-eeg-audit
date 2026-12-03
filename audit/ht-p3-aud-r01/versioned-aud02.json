@@ -1,0 +1,3906 @@
+{
+  "base": "7c7bfbb7a8b8a276c70e724e31e5191cc0596af4",
+  "stage": "all",
+  "count": {
+    "PASS": 163,
+    "DEFECT": 0,
+    "UNEXPECTED": 0
+  },
+  "environment": {
+    "python": "3.12.10",
+    "numpy": "2.5.0",
+    "pandas": "3.0.3",
+    "sklearn": "1.8.0"
+  },
+  "checks": [
+    {
+      "check": "Frozen class order",
+      "status": "PASS",
+      "expected": [
+        "Wake",
+        "N1",
+        "N2",
+        "N3",
+        "REM"
+      ],
+      "actual": [
+        "Wake",
+        "N1",
+        "N2",
+        "N3",
+        "REM"
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Application scoring: accuracy",
+      "status": "PASS",
+      "expected": 0.5714285714285714,
+      "actual": 0.5714285714285714,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Application scoring: balanced_accuracy",
+      "status": "PASS",
+      "expected": 0.6,
+      "actual": 0.6,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Application scoring: macro_f1",
+      "status": "PASS",
+      "expected": 0.5666666666666667,
+      "actual": 0.5666666666666667,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Application scoring: weighted_f1",
+      "status": "PASS",
+      "expected": 0.5714285714285714,
+      "actual": 0.5714285714285714,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Application scoring: cohen_kappa",
+      "status": "PASS",
+      "expected": 0.46153846153846156,
+      "actual": 0.46153846153846156,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Application scoring: Brier",
+      "status": "PASS",
+      "expected": 0.48500000000000004,
+      "actual": 0.48500000000000004,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Application scoring: log loss on frozen unsorted probability columns",
+      "status": "PASS",
+      "expected": 0.9622120082916691,
+      "actual": 0.9622120082916691,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Application log loss matches when labels and columns happen to be alphabetical",
+      "status": "PASS",
+      "expected": 0.9622120082916691,
+      "actual": 0.9622120082916691,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Perfect classification: core log loss",
+      "status": "PASS",
+      "expected": 0.0,
+      "actual": -0.0,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Maximum-confidence ECE in core: right-closed bins",
+      "status": "PASS",
+      "expected": 0.19285714285714287,
+      "actual": 0.1928571428571428,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Confusion matrix: counts are rows truth and columns predictions",
+      "status": "PASS",
+      "expected": [
+        [
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "actual": [
+        [
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Confusion matrix: labels",
+      "status": "PASS",
+      "expected": [
+        [
+          "true_Wake",
+          "true_N1",
+          "true_N2",
+          "true_N3",
+          "true_REM"
+        ],
+        [
+          "pred_Wake",
+          "pred_N1",
+          "pred_N2",
+          "pred_N3",
+          "pred_REM"
+        ]
+      ],
+      "actual": [
+        [
+          "true_Wake",
+          "true_N1",
+          "true_N2",
+          "true_N3",
+          "true_REM"
+        ],
+        [
+          "pred_Wake",
+          "pred_N1",
+          "pred_N2",
+          "pred_N3",
+          "pred_REM"
+        ]
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core per-stage F1",
+      "status": "PASS",
+      "expected": [
+        0.5,
+        0.6666666666666666,
+        0.0,
+        1.0,
+        0.6666666666666666
+      ],
+      "actual": [
+        0.5,
+        0.6666666666666666,
+        0.0,
+        1.0,
+        0.6666666666666666
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core per-stage support",
+      "status": "PASS",
+      "expected": [
+        2,
+        1,
+        1,
+        1,
+        2
+      ],
+      "actual": [
+        2,
+        1,
+        1,
+        1,
+        2
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core per-stage undefined precision represented as zero",
+      "status": "PASS",
+      "expected": [
+        0.5,
+        0.5,
+        0,
+        1.0,
+        1.0
+      ],
+      "actual": [
+        0.5,
+        0.5,
+        0.0,
+        1.0,
+        1.0
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core per-stage recall",
+      "status": "PASS",
+      "expected": [
+        0.5,
+        1.0,
+        0,
+        1.0,
+        0.5
+      ],
+      "actual": [
+        0.5,
+        1.0,
+        0.0,
+        1.0,
+        0.5
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core top error pairs",
+      "status": "PASS",
+      "expected": [
+        [
+          "N2",
+          "N1",
+          1
+        ],
+        [
+          "REM",
+          "Wake",
+          1
+        ],
+        [
+          "Wake",
+          "N2",
+          1
+        ]
+      ],
+      "actual": [
+        [
+          "N2",
+          "N1",
+          1
+        ],
+        [
+          "REM",
+          "Wake",
+          1
+        ],
+        [
+          "Wake",
+          "N2",
+          1
+        ]
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "No reference: core accuracy/proper scores prohibited",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "No reference: core selective metric prohibited",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Unknown true label: core scoring rejected",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core ECE invalid bin count 0",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core ECE invalid bin count -1",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core Brier invalid finite probabilities",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core Brier invalid-input result (evidence only)",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core ECE invalid nonfinite probability",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core ECE nonfinite-input result (evidence only)",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Prediction entry: feature order",
+      "status": "PASS",
+      "expected": [
+        "A",
+        "B"
+      ],
+      "actual": [
+        "A",
+        "B"
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Prediction entry: restore frozen class order",
+      "status": "PASS",
+      "expected": [
+        [
+          0.8,
+          0.05,
+          0.05,
+          0.05,
+          0.05
+        ],
+        [
+          0.1,
+          0.55,
+          0.2,
+          0.1,
+          0.05
+        ],
+        [
+          0.1,
+          0.6,
+          0.2,
+          0.05,
+          0.05
+        ],
+        [
+          0.05,
+          0.05,
+          0.1,
+          0.75,
+          0.05
+        ],
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.6
+        ],
+        [
+          0.15,
+          0.1,
+          0.45,
+          0.2,
+          0.1
+        ],
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ],
+      "actual": [
+        [
+          0.8,
+          0.05,
+          0.05,
+          0.05,
+          0.05
+        ],
+        [
+          0.1,
+          0.55,
+          0.2,
+          0.1,
+          0.05
+        ],
+        [
+          0.1,
+          0.6,
+          0.2,
+          0.05,
+          0.05
+        ],
+        [
+          0.05,
+          0.05,
+          0.1,
+          0.75,
+          0.05
+        ],
+        [
+          0.1,
+          0.1,
+          0.1,
+          0.1,
+          0.6
+        ],
+        [
+          0.15,
+          0.1,
+          0.45,
+          0.2,
+          0.1
+        ],
+        [
+          0.2,
+          0.2,
+          0.2,
+          0.2,
+          0.2
+        ]
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Prediction entry: deterministic first-class argmax tie",
+      "status": "PASS",
+      "expected": [
+        "Wake",
+        "N1",
+        "N1",
+        "N3",
+        "REM",
+        "N2",
+        "Wake"
+      ],
+      "actual": [
+        "Wake",
+        "N1",
+        "N1",
+        "N3",
+        "REM",
+        "N2",
+        "Wake"
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Prediction entry: missing classifier classes",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Prediction entry: sums alone do not validate distribution",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Uncertainty adapter: maximum probability",
+      "status": "PASS",
+      "expected": [
+        0.8,
+        0.55,
+        0.6,
+        0.75,
+        0.6,
+        0.45,
+        0.2
+      ],
+      "actual": [
+        0.8,
+        0.55,
+        0.6,
+        0.75,
+        0.6,
+        0.45,
+        0.2
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Uncertainty adapter: normalized predictive entropy",
+      "status": "PASS",
+      "expected": [
+        0.48318813031192837,
+        0.7835043249800123,
+        0.7196392507304269,
+        0.5563308144749578,
+        0.7627069065377661,
+        0.8862106770924658,
+        1.0000000000000002
+      ],
+      "actual": [
+        0.4831881303119283,
+        0.7835043249800123,
+        0.7196392507304268,
+        0.5563308144749578,
+        0.7627069065377661,
+        0.8862106770924658,
+        1.0000000000000002
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Uncertainty adapter: margin",
+      "status": "PASS",
+      "expected": [
+        0.75,
+        0.35000000000000003,
+        0.39999999999999997,
+        0.65,
+        0.5,
+        0.25,
+        0.0
+      ],
+      "actual": [
+        0.75,
+        0.35000000000000003,
+        0.39999999999999997,
+        0.65,
+        0.5,
+        0.25,
+        0.0
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Review queue: ceil and no reference needed",
+      "status": "PASS",
+      "expected": 3,
+      "actual": 3,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Review queue: lower confidence chosen first",
+      "status": "PASS",
+      "expected": [
+        6,
+        5,
+        1
+      ],
+      "actual": [
+        6,
+        5,
+        1
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Review queue: threshold is max reviewed",
+      "status": "PASS",
+      "expected": 0.55,
+      "actual": 0.55,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Review queue: no reference column",
+      "status": "PASS",
+      "expected": false,
+      "actual": false,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Review queue: zero and all boundaries",
+      "status": "PASS",
+      "expected": [
+        0,
+        7
+      ],
+      "actual": [
+        0,
+        7
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core selective rounding retains nearest two",
+      "status": "PASS",
+      "expected": [
+        0.3,
+        2,
+        5
+      ],
+      "actual": [
+        0.3,
+        2.0,
+        5.0
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Core actual retained coverage derived from counts",
+      "status": "PASS",
+      "expected": 0.2857142857142857,
+      "actual": 0.2857142857142857,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research canonical: Brier",
+      "status": "PASS",
+      "expected": 0.48500000000000004,
+      "actual": 0.48500000000000004,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research canonical: log loss",
+      "status": "PASS",
+      "expected": 0.9622120082916691,
+      "actual": 0.9622120082916691,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research permuted: Brier",
+      "status": "PASS",
+      "expected": 0.48500000000000004,
+      "actual": 0.48500000000000004,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research permuted: log loss",
+      "status": "PASS",
+      "expected": 0.9622120082916691,
+      "actual": 0.9622120082916691,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Brier: certain but wholly wrong",
+      "status": "PASS",
+      "expected": 2.0,
+      "actual": 2.0,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Brier: uniform five-way distribution",
+      "status": "PASS",
+      "expected": 0.8,
+      "actual": 0.8000000000000002,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Log loss: true probability zero reaches floor",
+      "status": "PASS",
+      "expected": 34.538776394910684,
+      "actual": 34.538776394910684,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research entropy: endpoints and raw log base",
+      "status": "PASS",
+      "expected": [
+        0,
+        1.6094379124341003
+      ],
+      "actual": [
+        -0.0,
+        1.6094379124341005
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research entropy: normalized",
+      "status": "PASS",
+      "expected": [
+        0.48318813031192837,
+        0.7835043249800123,
+        0.7196392507304269,
+        0.5563308144749578,
+        0.7627069065377661,
+        0.8862106770924658,
+        1.0000000000000002
+      ],
+      "actual": [
+        0.4831881303119283,
+        0.7835043249800123,
+        0.7196392507304268,
+        0.5563308144749578,
+        0.7627069065377661,
+        0.8862106770924658,
+        1.0000000000000002
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research uncertainty: label order and uniform tie",
+      "status": "PASS",
+      "expected": [
+        "Wake",
+        "N1",
+        "N1",
+        "N3",
+        "REM",
+        "N2",
+        "Wake"
+      ],
+      "actual": [
+        "Wake",
+        "N1",
+        "N1",
+        "N3",
+        "REM",
+        "N2",
+        "Wake"
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research matrix: reject bad shape",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research matrix: reject NaN",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research matrix: reject infinite",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research matrix: reject bad sum",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research matrix: reject out of range",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research matrix: reject empty",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research proper score: duplicate class",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research proper score: unknown label",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research bin counts including empty bins",
+      "status": "PASS",
+      "expected": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        3,
+        0,
+        1,
+        1,
+        0
+      ],
+      "actual": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        3,
+        0,
+        1,
+        1,
+        0
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research ECE",
+      "status": "PASS",
+      "expected": 0.19285714285714287,
+      "actual": 0.1928571428571428,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research empty bin gap explicitly unavailable",
+      "status": "PASS",
+      "expected": true,
+      "actual": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "ECE boundary: left-closed bin counts",
+      "status": "PASS",
+      "expected": [
+        0,
+        0,
+        1,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "actual": [
+        0,
+        0,
+        1,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "ECE boundary: left-closed ECE",
+      "status": "PASS",
+      "expected": 0.2475,
+      "actual": 0.2475,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "ECE boundary: right-closed ECE",
+      "status": "PASS",
+      "expected": 0.4525,
+      "actual": 0.45249999999999996,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research ECE invalid bin count",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research ECE: decimal boundary convention shared with Studio",
+      "status": "PASS",
+      "expected": 0.25,
+      "actual": 0.24999999999999997,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research ECE: .60 goes into declared [0.6, 0.7) bin",
+      "status": "PASS",
+      "expected": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        1,
+        2,
+        1,
+        1,
+        0
+      ],
+      "actual": [
+        0,
+        0,
+        1,
+        0,
+        1,
+        1,
+        2,
+        1,
+        1,
+        0
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research selective invalid confidence",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research selective at 0.3: realized coverage and scores",
+      "status": "PASS",
+      "expected": [
+        0.42857142857142855,
+        3,
+        4,
+        0.6,
+        0.6666666666666666,
+        0.33333333333333337,
+        0.7166666666666667
+      ],
+      "actual": [
+        0.42857142857142855,
+        3,
+        4,
+        0.6,
+        0.6666666666666666,
+        0.33333333333333337,
+        0.7166666666666667
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research selective at 1.0: realized coverage and scores",
+      "status": "PASS",
+      "expected": [
+        1.0,
+        7,
+        0,
+        0.2,
+        0.5714285714285714,
+        0.4285714285714286,
+        0.5642857142857143
+      ],
+      "actual": [
+        1.0,
+        7,
+        0,
+        0.2,
+        0.5714285714285714,
+        0.4285714285714286,
+        0.5642857142857143
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research ties: preserve input order inside fixed quota",
+      "status": "PASS",
+      "expected": [
+        1,
+        0.5
+      ],
+      "actual": [
+        1.0,
+        0.5
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Research tie cutoff is not a standalone inclusion rule",
+      "status": "PASS",
+      "expected": [
+        0.5,
+        0.5
+      ],
+      "actual": [
+        0.5,
+        0.5
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration inference: clipped log, linear logits and stable softmax",
+      "status": "PASS",
+      "expected": [
+        [
+          0.7489206121766239,
+          0.08706682067308057,
+          0.04329149500465476,
+          0.10629828003456061,
+          0.014422792111080128
+        ],
+        [
+          0.33543930043330744,
+          0.4024973187456951,
+          0.13504071590489694,
+          0.11723124894693533,
+          0.009791415969165182
+        ],
+        [
+          0.34091137545550293,
+          0.43855229654693995,
+          0.1372436567276569,
+          0.07334152636412096,
+          0.009951144905779296
+        ],
+        [
+          0.3229214695762638,
+          0.06536387927890842,
+          0.0696659738027852,
+          0.5312210206626606,
+          0.010827656679381984
+        ],
+        [
+          0.3872537491929351,
+          0.11881041899207824,
+          0.07272997257874492,
+          0.13533965942162218,
+          0.2858661998146196
+        ],
+        [
+          0.3599062737601202,
+          0.10181928940013502,
+          0.3260038457330689,
+          0.18841766201237597,
+          0.023852929094299875
+        ],
+        [
+          0.40587659836834217,
+          0.1887430225899685,
+          0.14224558666241494,
+          0.20060347778233134,
+          0.06253131459694314
+        ],
+        [
+          0.999982988502295,
+          3.067972823930388e-06,
+          2.9765309636324202e-08,
+          1.3913040845724434e-05,
+          7.187256821726916e-10
+        ]
+      ],
+      "actual": [
+        [
+          0.7489206121766238,
+          0.08706682067308055,
+          0.043291495004654755,
+          0.1062982800345606,
+          0.014422792111080125
+        ],
+        [
+          0.33543930043330744,
+          0.4024973187456951,
+          0.13504071590489694,
+          0.11723124894693533,
+          0.009791415969165182
+        ],
+        [
+          0.34091137545550293,
+          0.43855229654693995,
+          0.1372436567276569,
+          0.07334152636412096,
+          0.009951144905779296
+        ],
+        [
+          0.3229214695762637,
+          0.06536387927890841,
+          0.06966597380278519,
+          0.5312210206626605,
+          0.010827656679381983
+        ],
+        [
+          0.3872537491929351,
+          0.11881041899207824,
+          0.07272997257874492,
+          0.13533965942162218,
+          0.2858661998146196
+        ],
+        [
+          0.35990627376012013,
+          0.10181928940013499,
+          0.3260038457330689,
+          0.18841766201237595,
+          0.023852929094299872
+        ],
+        [
+          0.40587659836834217,
+          0.1887430225899685,
+          0.14224558666241494,
+          0.20060347778233134,
+          0.06253131459694314
+        ],
+        [
+          0.999982988502295,
+          3.067972823930388e-06,
+          2.9765309636324202e-08,
+          1.3913040845724434e-05,
+          7.187256821726916e-10
+        ]
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration inference: permuted integer classes rejected",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration inference: out-of-range calibrator output rejected",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison: label switches",
+      "status": "PASS",
+      "expected": 2,
+      "actual": 2,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison uncalibrated: ECE",
+      "status": "PASS",
+      "expected": 0.25,
+      "actual": 0.24999999999999997,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison uncalibrated: Brier",
+      "status": "PASS",
+      "expected": 0.48500000000000004,
+      "actual": 0.48500000000000004,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison uncalibrated: log loss",
+      "status": "PASS",
+      "expected": 0.9622120082916691,
+      "actual": 0.9622120082916691,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison uncalibrated: macro_f1",
+      "status": "PASS",
+      "expected": 0.5666666666666667,
+      "actual": 0.5666666666666667,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison uncalibrated: accuracy",
+      "status": "PASS",
+      "expected": 0.5714285714285714,
+      "actual": 0.5714285714285714,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison uncalibrated: kappa",
+      "status": "PASS",
+      "expected": 0.46153846153846156,
+      "actual": 0.46153846153846156,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison uncalibrated: conditional confidence (correct)",
+      "status": "PASS",
+      "expected": 0.675,
+      "actual": 0.675,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison uncalibrated: conditional entropy (correct)",
+      "status": "PASS",
+      "expected": 0.6464325440761661,
+      "actual": 0.646432544076166,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison uncalibrated: conditional confidence (incorrect)",
+      "status": "PASS",
+      "expected": 0.4166666666666667,
+      "actual": 0.4166666666666667,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison uncalibrated: conditional entropy (incorrect)",
+      "status": "PASS",
+      "expected": 0.8686166426076309,
+      "actual": 0.8686166426076309,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison calibrated: ECE",
+      "status": "PASS",
+      "expected": 0.17423207969551963,
+      "actual": 0.17423207969551965,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison calibrated: Brier",
+      "status": "PASS",
+      "expected": 0.6252929758526802,
+      "actual": 0.6252929758526803,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison calibrated: log loss",
+      "status": "PASS",
+      "expected": 1.266284931334584,
+      "actual": 1.266284931334584,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison calibrated: macro_f1",
+      "status": "PASS",
+      "expected": 0.4666666666666667,
+      "actual": 0.4666666666666666,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison calibrated: accuracy",
+      "status": "PASS",
+      "expected": 0.5714285714285714,
+      "actual": 0.5714285714285714,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison calibrated: kappa",
+      "status": "PASS",
+      "expected": 0.4473684210526316,
+      "actual": 0.44736842105263164,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison calibrated: conditional confidence (correct)",
+      "status": "PASS",
+      "expected": 0.510636306336275,
+      "actual": 0.5106363063362749,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison calibrated: conditional entropy (correct)",
+      "status": "PASS",
+      "expected": 0.7219013925457094,
+      "actual": 0.7219013925457094,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison calibrated: conditional confidence (incorrect)",
+      "status": "PASS",
+      "expected": 0.4105608813694057,
+      "actual": 0.4105608813694057,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison calibrated: conditional entropy (incorrect)",
+      "status": "PASS",
+      "expected": 0.8557523971936185,
+      "actual": 0.8557523971936184,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration comparison restricted sample: macro-F1 uses same five labels in both variants",
+      "status": "PASS",
+      "expected": [
+        0.2,
+        0.13333333333333333
+      ],
+      "actual": [
+        0.2,
+        0.13333333333333333
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration all-correct subset: error-only mean unavailable",
+      "status": "PASS",
+      "expected": "nan",
+      "actual": "nan",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Calibration single-class exact agreement: kappa undefined",
+      "status": "PASS",
+      "expected": "nan",
+      "actual": "nan",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio matching: known reference on intersection and attrition counts",
+      "status": "PASS",
+      "expected": {
+        "reference_epochs": 5,
+        "matched": 2,
+        "unknown_reference": 1,
+        "known_without_both_predictions": 2,
+        "v2_without_reference": 1,
+        "v3b_without_reference": 1
+      },
+      "actual": {
+        "reference_epochs": 5,
+        "matched": 2,
+        "unknown_reference": 1,
+        "known_without_both_predictions": 2,
+        "v2_without_reference": 1,
+        "v3b_without_reference": 1
+      },
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio matching: reorder probabilities to frozen layout",
+      "status": "PASS",
+      "expected": [
+        [
+          0.8,
+          0.05,
+          0.05,
+          0.05,
+          0.05
+        ],
+        [
+          0.1,
+          0.6,
+          0.2,
+          0.05,
+          0.05
+        ]
+      ],
+      "actual": [
+        [
+          0.8,
+          0.05,
+          0.05,
+          0.05,
+          0.05
+        ],
+        [
+          0.1,
+          0.6,
+          0.2,
+          0.05,
+          0.05
+        ]
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio matching: preserve pre-match review allocation",
+      "status": "PASS",
+      "expected": [
+        false,
+        true
+      ],
+      "actual": [
+        false,
+        true
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio matching: duplicate reference time",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio matching: repeated class name",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio matching: undeclared probability column",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio matching: short probability row has semantic rejection",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio matching: frozen argmax label mismatch",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio mismatch contamination (evidence only): top point risk and ECE",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio matching: invalid declared probability value",
+      "status": "PASS",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v2: accuracy",
+      "status": "PASS",
+      "expected": 0.5714285714285714,
+      "actual": 0.5714285714285714,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v2: macro_f1",
+      "status": "PASS",
+      "expected": 0.5666666666666667,
+      "actual": 0.5666666666666667,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v2: kappa",
+      "status": "PASS",
+      "expected": 0.46153846153846156,
+      "actual": 0.4615384615384615,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v2: per_stage",
+      "status": "PASS",
+      "expected": [
+        {
+          "stage": "Wake",
+          "support": 2,
+          "predicted": 2,
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5
+        },
+        {
+          "stage": "N1",
+          "support": 1,
+          "predicted": 2,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666
+        },
+        {
+          "stage": "N2",
+          "support": 1,
+          "predicted": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        {
+          "stage": "N3",
+          "support": 1,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        {
+          "stage": "REM",
+          "support": 2,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        }
+      ],
+      "actual": [
+        {
+          "stage": "Wake",
+          "support": 2,
+          "predicted": 2,
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5
+        },
+        {
+          "stage": "N1",
+          "support": 1,
+          "predicted": 2,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666
+        },
+        {
+          "stage": "N2",
+          "support": 1,
+          "predicted": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        {
+          "stage": "N3",
+          "support": 1,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        {
+          "stage": "REM",
+          "support": 2,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        }
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v2: confusion",
+      "status": "PASS",
+      "expected": [
+        [
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "actual": [
+        [
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v2: brier",
+      "status": "PASS",
+      "expected": 0.48500000000000004,
+      "actual": 0.48500000000000004,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v2: log_loss",
+      "status": "PASS",
+      "expected": 0.9622120082916691,
+      "actual": 0.9622120082916691,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v2: ECE on declared decimal intervals",
+      "status": "PASS",
+      "expected": 0.25,
+      "actual": 0.24999999999999997,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v2: score subset and policy coverage",
+      "status": "PASS",
+      "expected": [
+        7,
+        7,
+        0,
+        1.0,
+        0.5714285714285714
+      ],
+      "actual": [
+        7,
+        7,
+        0,
+        1.0,
+        0.5714285714285714
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v2: review captures, count and rate",
+      "status": "PASS",
+      "expected": [
+        3,
+        0,
+        0.0
+      ],
+      "actual": [
+        3,
+        0,
+        0.0
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v2: risk–coverage all matched, stable ties",
+      "status": "PASS",
+      "expected": [
+        {
+          "retained": 1,
+          "coverage": 0.14285714285714285,
+          "risk": 0.0
+        },
+        {
+          "retained": 2,
+          "coverage": 0.2857142857142857,
+          "risk": 0.0
+        },
+        {
+          "retained": 3,
+          "coverage": 0.42857142857142855,
+          "risk": 0.3333333333333333
+        },
+        {
+          "retained": 4,
+          "coverage": 0.5714285714285714,
+          "risk": 0.25
+        },
+        {
+          "retained": 5,
+          "coverage": 0.7142857142857143,
+          "risk": 0.2
+        },
+        {
+          "retained": 6,
+          "coverage": 0.8571428571428571,
+          "risk": 0.3333333333333333
+        },
+        {
+          "retained": 7,
+          "coverage": 1.0,
+          "risk": 0.42857142857142855
+        }
+      ],
+      "actual": [
+        {
+          "retained": 1,
+          "coverage": 0.14285714285714285,
+          "risk": 0.0
+        },
+        {
+          "retained": 2,
+          "coverage": 0.2857142857142857,
+          "risk": 0.0
+        },
+        {
+          "retained": 3,
+          "coverage": 0.42857142857142855,
+          "risk": 0.3333333333333333
+        },
+        {
+          "retained": 4,
+          "coverage": 0.5714285714285714,
+          "risk": 0.25
+        },
+        {
+          "retained": 5,
+          "coverage": 0.7142857142857143,
+          "risk": 0.2
+        },
+        {
+          "retained": 6,
+          "coverage": 0.8571428571428571,
+          "risk": 0.3333333333333333
+        },
+        {
+          "retained": 7,
+          "coverage": 1.0,
+          "risk": 0.42857142857142855
+        }
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3: accuracy",
+      "status": "PASS",
+      "expected": 1.0,
+      "actual": 1.0,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3: macro_f1",
+      "status": "PASS",
+      "expected": 0.8,
+      "actual": 0.8,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3: kappa",
+      "status": "PASS",
+      "expected": 1.0,
+      "actual": 1.0,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3: per_stage",
+      "status": "PASS",
+      "expected": [
+        {
+          "stage": "Wake",
+          "support": 1,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        {
+          "stage": "N1",
+          "support": 1,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        {
+          "stage": "N2",
+          "support": 0,
+          "predicted": 0,
+          "precision": null,
+          "recall": null,
+          "f1": 0
+        },
+        {
+          "stage": "N3",
+          "support": 1,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        {
+          "stage": "REM",
+          "support": 1,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      ],
+      "actual": [
+        {
+          "stage": "Wake",
+          "support": 1,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        {
+          "stage": "N1",
+          "support": 1,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        {
+          "stage": "N2",
+          "support": 0,
+          "predicted": 0,
+          "precision": null,
+          "recall": null,
+          "f1": 0.0
+        },
+        {
+          "stage": "N3",
+          "support": 1,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        {
+          "stage": "REM",
+          "support": 1,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        }
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3: confusion",
+      "status": "PASS",
+      "expected": [
+        [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "actual": [
+        [
+          1,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3: brier",
+      "status": "PASS",
+      "expected": 0.14875,
+      "actual": 0.14875,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3: log_loss",
+      "status": "PASS",
+      "expected": 0.4048720620719004,
+      "actual": 0.40487206207190046,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3: ECE on declared decimal intervals",
+      "status": "PASS",
+      "expected": 0.32499999999999996,
+      "actual": 0.325,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3: score subset and policy coverage",
+      "status": "PASS",
+      "expected": [
+        7,
+        4,
+        3,
+        0.5714285714285714,
+        1
+      ],
+      "actual": [
+        7,
+        4,
+        3,
+        0.5714285714285714,
+        1.0
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3: review captures, count and rate",
+      "status": "PASS",
+      "expected": [
+        3,
+        3,
+        1.0
+      ],
+      "actual": [
+        3,
+        3,
+        1.0
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3: risk–coverage all matched, stable ties",
+      "status": "PASS",
+      "expected": [
+        {
+          "retained": 1,
+          "coverage": 0.14285714285714285,
+          "risk": 0.0
+        },
+        {
+          "retained": 2,
+          "coverage": 0.2857142857142857,
+          "risk": 0.0
+        },
+        {
+          "retained": 3,
+          "coverage": 0.42857142857142855,
+          "risk": 0.3333333333333333
+        },
+        {
+          "retained": 4,
+          "coverage": 0.5714285714285714,
+          "risk": 0.25
+        },
+        {
+          "retained": 5,
+          "coverage": 0.7142857142857143,
+          "risk": 0.2
+        },
+        {
+          "retained": 6,
+          "coverage": 0.8571428571428571,
+          "risk": 0.3333333333333333
+        },
+        {
+          "retained": 7,
+          "coverage": 1.0,
+          "risk": 0.42857142857142855
+        }
+      ],
+      "actual": [
+        {
+          "retained": 1,
+          "coverage": 0.14285714285714285,
+          "risk": 0.0
+        },
+        {
+          "retained": 2,
+          "coverage": 0.2857142857142857,
+          "risk": 0.0
+        },
+        {
+          "retained": 3,
+          "coverage": 0.42857142857142855,
+          "risk": 0.3333333333333333
+        },
+        {
+          "retained": 4,
+          "coverage": 0.5714285714285714,
+          "risk": 0.25
+        },
+        {
+          "retained": 5,
+          "coverage": 0.7142857142857143,
+          "risk": 0.2
+        },
+        {
+          "retained": 6,
+          "coverage": 0.8571428571428571,
+          "risk": 0.3333333333333333
+        },
+        {
+          "retained": 7,
+          "coverage": 1.0,
+          "risk": 0.42857142857142855
+        }
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3b: accuracy",
+      "status": "PASS",
+      "expected": 0.5714285714285714,
+      "actual": 0.5714285714285714,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3b: macro_f1",
+      "status": "PASS",
+      "expected": 0.5666666666666667,
+      "actual": 0.5666666666666667,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3b: kappa",
+      "status": "PASS",
+      "expected": 0.46153846153846156,
+      "actual": 0.4615384615384615,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3b: per_stage",
+      "status": "PASS",
+      "expected": [
+        {
+          "stage": "Wake",
+          "support": 2,
+          "predicted": 2,
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5
+        },
+        {
+          "stage": "N1",
+          "support": 1,
+          "predicted": 2,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666
+        },
+        {
+          "stage": "N2",
+          "support": 1,
+          "predicted": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        {
+          "stage": "N3",
+          "support": 1,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        {
+          "stage": "REM",
+          "support": 2,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        }
+      ],
+      "actual": [
+        {
+          "stage": "Wake",
+          "support": 2,
+          "predicted": 2,
+          "precision": 0.5,
+          "recall": 0.5,
+          "f1": 0.5
+        },
+        {
+          "stage": "N1",
+          "support": 1,
+          "predicted": 2,
+          "precision": 0.5,
+          "recall": 1.0,
+          "f1": 0.6666666666666666
+        },
+        {
+          "stage": "N2",
+          "support": 1,
+          "predicted": 1,
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0
+        },
+        {
+          "stage": "N3",
+          "support": 1,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1": 1.0
+        },
+        {
+          "stage": "REM",
+          "support": 2,
+          "predicted": 1,
+          "precision": 1.0,
+          "recall": 0.5,
+          "f1": 0.6666666666666666
+        }
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3b: confusion",
+      "status": "PASS",
+      "expected": [
+        [
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "actual": [
+        [
+          1,
+          0,
+          1,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          1,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          1,
+          0
+        ],
+        [
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3b: brier",
+      "status": "PASS",
+      "expected": 0.48500000000000004,
+      "actual": 0.48500000000000004,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3b: log_loss",
+      "status": "PASS",
+      "expected": 0.9622120082916691,
+      "actual": 0.9622120082916691,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3b: ECE on declared decimal intervals",
+      "status": "PASS",
+      "expected": 0.25,
+      "actual": 0.24999999999999997,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3b: score subset and policy coverage",
+      "status": "PASS",
+      "expected": [
+        7,
+        7,
+        3,
+        0.5714285714285714,
+        1
+      ],
+      "actual": [
+        7,
+        7,
+        3,
+        0.5714285714285714,
+        1.0
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3b: review captures, count and rate",
+      "status": "PASS",
+      "expected": [
+        3,
+        3,
+        1.0
+      ],
+      "actual": [
+        3,
+        3,
+        1.0
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio v3b: risk–coverage all matched, stable ties",
+      "status": "PASS",
+      "expected": [
+        {
+          "retained": 1,
+          "coverage": 0.14285714285714285,
+          "risk": 0.0
+        },
+        {
+          "retained": 2,
+          "coverage": 0.2857142857142857,
+          "risk": 0.0
+        },
+        {
+          "retained": 3,
+          "coverage": 0.42857142857142855,
+          "risk": 0.3333333333333333
+        },
+        {
+          "retained": 4,
+          "coverage": 0.5714285714285714,
+          "risk": 0.25
+        },
+        {
+          "retained": 5,
+          "coverage": 0.7142857142857143,
+          "risk": 0.2
+        },
+        {
+          "retained": 6,
+          "coverage": 0.8571428571428571,
+          "risk": 0.3333333333333333
+        },
+        {
+          "retained": 7,
+          "coverage": 1.0,
+          "risk": 0.42857142857142855
+        }
+      ],
+      "actual": [
+        {
+          "retained": 1,
+          "coverage": 0.14285714285714285,
+          "risk": 0.0
+        },
+        {
+          "retained": 2,
+          "coverage": 0.2857142857142857,
+          "risk": 0.0
+        },
+        {
+          "retained": 3,
+          "coverage": 0.42857142857142855,
+          "risk": 0.3333333333333333
+        },
+        {
+          "retained": 4,
+          "coverage": 0.5714285714285714,
+          "risk": 0.25
+        },
+        {
+          "retained": 5,
+          "coverage": 0.7142857142857143,
+          "risk": 0.2
+        },
+        {
+          "retained": 6,
+          "coverage": 0.8571428571428571,
+          "risk": 0.3333333333333333
+        },
+        {
+          "retained": 7,
+          "coverage": 1.0,
+          "risk": 0.42857142857142855
+        }
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio empty sample: absent coverage, scores and captured-error rate",
+      "status": "PASS",
+      "expected": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null,
+        null,
+        null,
+        null,
+        null
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio all reviewed and no errors: undefined metrics",
+      "status": "PASS",
+      "expected": [
+        null,
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null,
+        null
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio all reviewed: v3 uses empty scoring subset",
+      "status": "PASS",
+      "expected": 0,
+      "actual": 0,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio actual export: summary and JSON agree",
+      "status": "PASS",
+      "expected": {
+        "v2": {
+          "accuracy": 0.25,
+          "macro_f1": 0.08,
+          "kappa": 0.0,
+          "ece": 0.5,
+          "brier": 1.109375,
+          "log_loss": 2.151362059792781,
+          "per_stage": [
+            {
+              "stage": "Wake",
+              "support": 8,
+              "predicted": 2,
+              "precision": 1.0,
+              "recall": 0.25,
+              "f1": 0.4
+            },
+            {
+              "stage": "N1",
+              "support": 0,
+              "predicted": 6,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "N2",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "N3",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "REM",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            }
+          ],
+          "confusion": [
+            [
+              2,
+              6,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "matched": 8,
+          "scored": 8,
+          "reviewed": 0,
+          "coverage": 1.0,
+          "selective_accuracy": 0.25,
+          "captured_errors": 0,
+          "total_errors": 6,
+          "review_error_capture": 0.0,
+          "risk_coverage": [
+            {
+              "retained": 1,
+              "coverage": 0.125,
+              "risk": 0.0
+            },
+            {
+              "retained": 2,
+              "coverage": 0.25,
+              "risk": 0.0
+            },
+            {
+              "retained": 3,
+              "coverage": 0.375,
+              "risk": 0.3333333333333333
+            },
+            {
+              "retained": 4,
+              "coverage": 0.5,
+              "risk": 0.5
+            },
+            {
+              "retained": 5,
+              "coverage": 0.625,
+              "risk": 0.6
+            },
+            {
+              "retained": 6,
+              "coverage": 0.75,
+              "risk": 0.6666666666666666
+            },
+            {
+              "retained": 7,
+              "coverage": 0.875,
+              "risk": 0.7142857142857143
+            },
+            {
+              "retained": 8,
+              "coverage": 1.0,
+              "risk": 0.75
+            }
+          ]
+        },
+        "v3": {
+          "accuracy": 0.2,
+          "macro_f1": 0.06666666666666667,
+          "kappa": 0.0,
+          "ece": 0.55,
+          "brier": 1.178125,
+          "log_loss": 2.2756073922821813,
+          "per_stage": [
+            {
+              "stage": "Wake",
+              "support": 5,
+              "predicted": 1,
+              "precision": 1.0,
+              "recall": 0.2,
+              "f1": 0.3333333333333333
+            },
+            {
+              "stage": "N1",
+              "support": 0,
+              "predicted": 4,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "N2",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "N3",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "REM",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            }
+          ],
+          "confusion": [
+            [
+              1,
+              4,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "matched": 8,
+          "scored": 5,
+          "reviewed": 3,
+          "coverage": 0.625,
+          "selective_accuracy": 0.2,
+          "captured_errors": 2,
+          "total_errors": 6,
+          "review_error_capture": 0.3333333333333333,
+          "risk_coverage": [
+            {
+              "retained": 1,
+              "coverage": 0.125,
+              "risk": 0.0
+            },
+            {
+              "retained": 2,
+              "coverage": 0.25,
+              "risk": 0.0
+            },
+            {
+              "retained": 3,
+              "coverage": 0.375,
+              "risk": 0.3333333333333333
+            },
+            {
+              "retained": 4,
+              "coverage": 0.5,
+              "risk": 0.5
+            },
+            {
+              "retained": 5,
+              "coverage": 0.625,
+              "risk": 0.6
+            },
+            {
+              "retained": 6,
+              "coverage": 0.75,
+              "risk": 0.6666666666666666
+            },
+            {
+              "retained": 7,
+              "coverage": 0.875,
+              "risk": 0.7142857142857143
+            },
+            {
+              "retained": 8,
+              "coverage": 1.0,
+              "risk": 0.75
+            }
+          ]
+        },
+        "v3b": {
+          "accuracy": 0.375,
+          "macro_f1": 0.10909090909090909,
+          "kappa": 0.0,
+          "ece": 0.375,
+          "brier": 0.9375,
+          "log_loss": 1.840748728569281,
+          "per_stage": [
+            {
+              "stage": "Wake",
+              "support": 8,
+              "predicted": 3,
+              "precision": 1.0,
+              "recall": 0.375,
+              "f1": 0.5454545454545454
+            },
+            {
+              "stage": "N1",
+              "support": 0,
+              "predicted": 5,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "N2",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "N3",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "REM",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            }
+          ],
+          "confusion": [
+            [
+              3,
+              5,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "matched": 8,
+          "scored": 8,
+          "reviewed": 3,
+          "coverage": 0.625,
+          "selective_accuracy": 0.2,
+          "captured_errors": 1,
+          "total_errors": 5,
+          "review_error_capture": 0.2,
+          "risk_coverage": [
+            {
+              "retained": 1,
+              "coverage": 0.125,
+              "risk": 0.0
+            },
+            {
+              "retained": 2,
+              "coverage": 0.25,
+              "risk": 0.0
+            },
+            {
+              "retained": 3,
+              "coverage": 0.375,
+              "risk": 0.0
+            },
+            {
+              "retained": 4,
+              "coverage": 0.5,
+              "risk": 0.25
+            },
+            {
+              "retained": 5,
+              "coverage": 0.625,
+              "risk": 0.4
+            },
+            {
+              "retained": 6,
+              "coverage": 0.75,
+              "risk": 0.5
+            },
+            {
+              "retained": 7,
+              "coverage": 0.875,
+              "risk": 0.5714285714285714
+            },
+            {
+              "retained": 8,
+              "coverage": 1.0,
+              "risk": 0.625
+            }
+          ]
+        }
+      },
+      "actual": {
+        "v2": {
+          "accuracy": 0.25,
+          "macro_f1": 0.08,
+          "kappa": 0.0,
+          "ece": 0.5,
+          "brier": 1.109375,
+          "log_loss": 2.151362059792781,
+          "per_stage": [
+            {
+              "stage": "Wake",
+              "support": 8,
+              "predicted": 2,
+              "precision": 1.0,
+              "recall": 0.25,
+              "f1": 0.4
+            },
+            {
+              "stage": "N1",
+              "support": 0,
+              "predicted": 6,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "N2",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "N3",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "REM",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            }
+          ],
+          "confusion": [
+            [
+              2,
+              6,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "matched": 8,
+          "scored": 8,
+          "reviewed": 0,
+          "coverage": 1.0,
+          "selective_accuracy": 0.25,
+          "captured_errors": 0,
+          "total_errors": 6,
+          "review_error_capture": 0.0,
+          "risk_coverage": [
+            {
+              "retained": 1,
+              "coverage": 0.125,
+              "risk": 0.0
+            },
+            {
+              "retained": 2,
+              "coverage": 0.25,
+              "risk": 0.0
+            },
+            {
+              "retained": 3,
+              "coverage": 0.375,
+              "risk": 0.3333333333333333
+            },
+            {
+              "retained": 4,
+              "coverage": 0.5,
+              "risk": 0.5
+            },
+            {
+              "retained": 5,
+              "coverage": 0.625,
+              "risk": 0.6
+            },
+            {
+              "retained": 6,
+              "coverage": 0.75,
+              "risk": 0.6666666666666666
+            },
+            {
+              "retained": 7,
+              "coverage": 0.875,
+              "risk": 0.7142857142857143
+            },
+            {
+              "retained": 8,
+              "coverage": 1.0,
+              "risk": 0.75
+            }
+          ]
+        },
+        "v3": {
+          "accuracy": 0.2,
+          "macro_f1": 0.06666666666666667,
+          "kappa": 0.0,
+          "ece": 0.55,
+          "brier": 1.178125,
+          "log_loss": 2.2756073922821813,
+          "per_stage": [
+            {
+              "stage": "Wake",
+              "support": 5,
+              "predicted": 1,
+              "precision": 1.0,
+              "recall": 0.2,
+              "f1": 0.3333333333333333
+            },
+            {
+              "stage": "N1",
+              "support": 0,
+              "predicted": 4,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "N2",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "N3",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "REM",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            }
+          ],
+          "confusion": [
+            [
+              1,
+              4,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "matched": 8,
+          "scored": 5,
+          "reviewed": 3,
+          "coverage": 0.625,
+          "selective_accuracy": 0.2,
+          "captured_errors": 2,
+          "total_errors": 6,
+          "review_error_capture": 0.3333333333333333,
+          "risk_coverage": [
+            {
+              "retained": 1,
+              "coverage": 0.125,
+              "risk": 0.0
+            },
+            {
+              "retained": 2,
+              "coverage": 0.25,
+              "risk": 0.0
+            },
+            {
+              "retained": 3,
+              "coverage": 0.375,
+              "risk": 0.3333333333333333
+            },
+            {
+              "retained": 4,
+              "coverage": 0.5,
+              "risk": 0.5
+            },
+            {
+              "retained": 5,
+              "coverage": 0.625,
+              "risk": 0.6
+            },
+            {
+              "retained": 6,
+              "coverage": 0.75,
+              "risk": 0.6666666666666666
+            },
+            {
+              "retained": 7,
+              "coverage": 0.875,
+              "risk": 0.7142857142857143
+            },
+            {
+              "retained": 8,
+              "coverage": 1.0,
+              "risk": 0.75
+            }
+          ]
+        },
+        "v3b": {
+          "accuracy": 0.375,
+          "macro_f1": 0.10909090909090909,
+          "kappa": 0.0,
+          "ece": 0.375,
+          "brier": 0.9375,
+          "log_loss": 1.840748728569281,
+          "per_stage": [
+            {
+              "stage": "Wake",
+              "support": 8,
+              "predicted": 3,
+              "precision": 1.0,
+              "recall": 0.375,
+              "f1": 0.5454545454545454
+            },
+            {
+              "stage": "N1",
+              "support": 0,
+              "predicted": 5,
+              "precision": 0.0,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "N2",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "N3",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            },
+            {
+              "stage": "REM",
+              "support": 0,
+              "predicted": 0,
+              "precision": null,
+              "recall": null,
+              "f1": 0.0
+            }
+          ],
+          "confusion": [
+            [
+              3,
+              5,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ],
+            [
+              0,
+              0,
+              0,
+              0,
+              0
+            ]
+          ],
+          "matched": 8,
+          "scored": 8,
+          "reviewed": 3,
+          "coverage": 0.625,
+          "selective_accuracy": 0.2,
+          "captured_errors": 1,
+          "total_errors": 5,
+          "review_error_capture": 0.2,
+          "risk_coverage": [
+            {
+              "retained": 1,
+              "coverage": 0.125,
+              "risk": 0.0
+            },
+            {
+              "retained": 2,
+              "coverage": 0.25,
+              "risk": 0.0
+            },
+            {
+              "retained": 3,
+              "coverage": 0.375,
+              "risk": 0.0
+            },
+            {
+              "retained": 4,
+              "coverage": 0.5,
+              "risk": 0.25
+            },
+            {
+              "retained": 5,
+              "coverage": 0.625,
+              "risk": 0.4
+            },
+            {
+              "retained": 6,
+              "coverage": 0.75,
+              "risk": 0.5
+            },
+            {
+              "retained": 7,
+              "coverage": 0.875,
+              "risk": 0.5714285714285714
+            },
+            {
+              "retained": 8,
+              "coverage": 1.0,
+              "risk": 0.625
+            }
+          ]
+        }
+      },
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio actual export: attrition and denominators",
+      "status": "PASS",
+      "expected": [
+        3,
+        2,
+        8,
+        1
+      ],
+      "actual": [
+        3,
+        2,
+        8,
+        1
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio actual export: missing synthetic fixture preserved with reason",
+      "status": "PASS",
+      "expected": [
+        "recording_missing"
+      ],
+      "actual": [
+        "recording_missing"
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Studio actual export: participant A combines two recordings",
+      "status": "PASS",
+      "expected": [
+        2,
+        1.0
+      ],
+      "actual": [
+        2,
+        1.0
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Aggregation: epoch-pooled vs participant-unweighted accuracy",
+      "status": "PASS",
+      "expected": [
+        0.25,
+        0.5
+      ],
+      "actual": [
+        0.25,
+        0.5
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Aggregation: pooled ECE can differ from epoch-weighted participant ECE",
+      "status": "PASS",
+      "expected": [
+        0.5,
+        0.625
+      ],
+      "actual": [
+        0.5,
+        0.625
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Aggregation: v3 score/coverage vs v3b score/coverage",
+      "status": "PASS",
+      "expected": [
+        [
+          5,
+          0.625,
+          0.2
+        ],
+        [
+          8,
+          0.625,
+          0.375
+        ]
+      ],
+      "actual": [
+        [
+          5,
+          0.625,
+          0.2
+        ],
+        [
+          8,
+          0.625,
+          0.375
+        ]
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Aggregation: v3 review catches only original v2 errors",
+      "status": "PASS",
+      "expected": [
+        2,
+        6,
+        0.3333333333333333
+      ],
+      "actual": [
+        2,
+        6,
+        0.3333333333333333
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Aggregation: exported risk curve row count",
+      "status": "PASS",
+      "expected": 24,
+      "actual": 24,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Aggregation: all-tie v2 at first and last coverage",
+      "status": "PASS",
+      "expected": [
+        [
+          0.125,
+          0.0
+        ],
+        [
+          1.0,
+          0.75
+        ]
+      ],
+      "actual": [
+        [
+          0.125,
+          0.0
+        ],
+        [
+          1.0,
+          0.75
+        ]
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Review experiment: error capture and retained risk",
+      "status": "PASS",
+      "expected": [
+        2,
+        2,
+        0.5,
+        90,
+        0.3,
+        0.7,
+        0.7142857142857143,
+        0.2857142857142857
+      ],
+      "actual": [
+        2,
+        2,
+        0.5,
+        90,
+        0.3,
+        0.7,
+        0.7142857142857143,
+        0.2857142857142857
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Review experiment: no retained denominator/no initial errors",
+      "status": "PASS",
+      "expected": [
+        null,
+        null
+      ],
+      "actual": [
+        null,
+        null
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Review experiment: globally matched count budget rounds up",
+      "status": "PASS",
+      "expected": [
+        2,
+        2,
+        0.6666666666666666,
+        0.2
+      ],
+      "actual": [
+        2,
+        2,
+        0.6666666666666666,
+        0.2
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Review experiment: participant counts sum to pooled counts",
+      "status": "PASS",
+      "expected": [
+        2,
+        2,
+        7
+      ],
+      "actual": [
+        2,
+        2,
+        7
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Review experiment: five fixed seeds descriptive mean/SD/range",
+      "status": "PASS",
+      "expected": [
+        5,
+        0.3333333333333333,
+        0.21081851067789195,
+        0.0,
+        0.6666666666666666
+      ],
+      "actual": [
+        5,
+        0.3333333333333333,
+        0.21081851067789195,
+        0.0,
+        0.6666666666666666
+      ],
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    },
+    {
+      "check": "Review experiment: random seed and tie chronology invariant to source permutation",
+      "status": "PASS",
+      "expected": true,
+      "actual": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12,
+      "finding": null
+    }
+  ]
+}
