@@ -23,6 +23,11 @@ def _open_report(snapshot: ReportSnapshot) -> None:
 
 
 def _save_decision(review: WorkstationReview, group_id: str, prefix: str, expected: int | None) -> None:
+    evidence = get_selected_evidence()
+    if not evidence or not evidence.get("group_review") or (
+        evidence["id"], evidence["recording"]
+    ) != (group_id, review.context["recording"]):
+        return
     try:
         review.backend.decide(
             review.context, group_id, st.session_state[prefix + "_status"], expected_revision=expected,
@@ -86,6 +91,7 @@ def review_workspace(ctx: UXContext, recording: dict) -> None:
         lanes.remove("respiratory")
     suffix = "_bg" if ui.language == "bg" else ""
     lane_key, budget_key = prefix + "_lane" + suffix, prefix + "_budget" + suffix
+    group_key, page_key = prefix + "_group" + suffix, prefix + "_page"
     saved_lane, saved_budget = prefix + "_lane_saved", prefix + "_budget_saved"
     st.session_state.setdefault(lane_key, st.session_state.get(saved_lane, lanes[0]))
     st.session_state.setdefault(budget_key, st.session_state.get(saved_budget, BUDGETS[0]))
@@ -112,26 +118,36 @@ def review_workspace(ctx: UXContext, recording: dict) -> None:
     if summary["unused_seconds"] is not None:
         st.caption(ui.t("review_unused", seconds=summary["unused_seconds"]))
     if not queue["groups"]:
+        set_selected_evidence(None)
+        st.session_state.pop(group_key, None)
+        st.session_state.pop(page_key, None)
         st.info(ui.t("no_events"))
         return
 
     # List pages without changing the saved, budget-wide selection.
     indices = queue["selection"]["selected_ids"]
     page_count = (len(indices) + PAGE_SIZE - 1) // PAGE_SIZE
+    previous = (get_selected_evidence() or {}).get("id")
     if page_count > 1:
-        previous = (get_selected_evidence() or {}).get("id")
         preferred_page = indices.index(previous) // PAGE_SIZE + 1 if previous in indices else 1
+        if not 1 <= st.session_state.get(page_key, preferred_page) <= page_count:
+            st.session_state.pop(page_key, None)
         page = st.number_input(ui.t("review_page"), 1, page_count, preferred_page, step=1,
-                               key=prefix + "_page")
+                               key=page_key)
         if page > 1:
             queue = review.backend.queue(review.context, budget, lane=queue_lane, offset=(page - 1) * PAGE_SIZE,
                                          limit=PAGE_SIZE)
     by_id = {group["id"]: group for group in queue["groups"]}
+    if not by_id:
+        set_selected_evidence(None)
+        st.info(ui.t("no_events"))
+        return
     ids = list(by_id)
-    previous = (get_selected_evidence() or {}).get("id")
+    if group_key in st.session_state and st.session_state[group_key] not in by_id:
+        st.session_state.pop(group_key)
     selected = st.selectbox(
         ui.t("finding_group"), ids, index=ids.index(previous) if previous in by_id else 0,
-        key=prefix + "_group" + suffix,
+        key=group_key,
         format_func=lambda key: (
             f"{by_id[key]['start']:.3f}–{by_id[key]['end']:.3f} s · "
             f"{ui.t('review_lane_' + by_id[key]['lane'])} · {by_id[key]['priority']['value']:.1f}/100"

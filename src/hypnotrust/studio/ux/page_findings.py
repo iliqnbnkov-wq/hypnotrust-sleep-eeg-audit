@@ -88,7 +88,10 @@ def findings_page(ctx: UXContext) -> None:
     m2.metric(ui.t("priority_high"), sum(r["priority"] == "priority_high" for r in visible))
     m3.metric(ui.t("unreviewed"), sum(r["review_status"] == "unreviewed" for r in visible))
 
+    sel_key = f"ux_active_finding_{rec['id']}_{src_mode}"
     if not visible:
+        set_selected_evidence(None)
+        st.session_state.pop(sel_key, None)
         st.info(ui.t("no_events"))
         return
 
@@ -127,7 +130,6 @@ def findings_page(ctx: UXContext) -> None:
     # Finding selector + Previous/Next navigation + Supporting Signal Preview + Review
     by_id = {r["id"]: r for r in visible}
     ordered_ids = list(by_id)
-    sel_key = f"ux_active_finding_{rec['id']}_{src_mode}"
     if st.session_state.get(sel_key) not in by_id:
         st.session_state[sel_key] = ordered_ids[0]
 

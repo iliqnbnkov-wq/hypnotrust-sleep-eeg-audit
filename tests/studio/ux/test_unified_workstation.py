@@ -5,6 +5,7 @@ from io import StringIO
 import json
 from pathlib import Path
 
+import pytest
 from streamlit.testing.v1 import AppTest
 
 from hypnotrust.studio.i18n import translate
@@ -178,6 +179,43 @@ def test_stale_review_form_does_not_save_a_superseded_group(tmp_path, monkeypatc
     assert old_context != backend.context(primary)
 
 
+@pytest.mark.parametrize("language", ("en", "bg"))
+def test_review_controls_follow_valid_selection(tmp_path, monkeypatch, language):
+    registry = Registry(tmp_path / "workstation")
+    primary, _ = seed_unified_registry(registry)
+    registry.set_setting("language", language)
+    monkeypatch.setenv("HYPNOTRUST_STUDIO_DATA", str(registry.root))
+    app = AppTest.from_file(APP, default_timeout=90).run()
+    app.sidebar.selectbox(key="active_recording").set_value(primary).run()
+    app.sidebar.button(key="nav_findings").click().run()
+    suffix = "_bg" if language == "bg" else ""
+    lane_key = f"ht007_{primary}_lane{suffix}"
+    app.selectbox(key=lane_key).set_value("technical").run()
+    selected = app.session_state["ux_selected_evidence"]
+    group_id = selected["id"]
+    assert selected["method"] == "review_lane_technical"
+    assert any(button.label == translate(language, "review_save_group") for button in app.button)
+    app.selectbox(key=lane_key).set_value("respiratory").run()
+    assert not app.exception and not app.error
+    assert "ux_selected_evidence" not in app.session_state
+    assert not any(button.key in {"ht007_open_lab", "ht007_open_report", f"ev_panel_jump_{group_id}"}
+                   or button.label == translate(language, "review_save_group") for button in app.button)
+    assert any(item.value == translate(language, "no_events") for item in app.info)
+
+    app.selectbox(key=lane_key).set_value("technical").run()
+    app.button(key="ht007_open_lab").click().run()
+    assert app.session_state["ux_selected_evidence"]["id"] == group_id
+    app.button(key="ht007_return_group").click().run()
+    assert app.session_state["ux_selected_evidence"]["id"] == group_id
+    app.button(key="ht007_open_lab").click().run()
+    registry.save_analysis(primary, "quality", {"channel_ids": [0]},
+                           {"scan_start": 0, "scan_end": 360}, [])
+    app.run()
+    assert not app.exception and not app.error
+    assert "ux_selected_evidence" not in app.session_state
+    assert all(button.key not in {"ht007_return_group", f"ev_panel_jump_{group_id}"} for button in app.button)
+
+
 def test_standalone_finding_cannot_highlight_real_signal_timeline(tmp_path, monkeypatch):
     registry = Registry(tmp_path / "workstation")
     person = registry.register("SIM-LOCAL-EDF")
@@ -194,6 +232,11 @@ def test_standalone_finding_cannot_highlight_real_signal_timeline(tmp_path, monk
     chart = next(c for c in app.get("plotly_chart") if c.proto.id.endswith("-ux_lab_waveform"))
     spec = json.loads(chart.proto.spec)
     assert not any(shape.get("line", {}).get("dash") == "dot" for shape in spec["layout"].get("shapes", []))
+    app.sidebar.button(key="nav_findings").click().run()
+    app.text_input(key="ux_find_search").set_value("no matching synthetic evidence").run()
+    assert not app.exception and not app.error
+    assert "ux_selected_evidence" not in app.session_state
+    assert all(button.key not in {"ux_find_prev_btn", "ux_find_next_btn"} for button in app.button)
 
 
 def test_full_report_preview_keeps_saved_results_without_raw_edf(tmp_path, monkeypatch):
