@@ -1,0 +1,188 @@
+{
+  "revision": "57815e9bccb35285ddc56d014b8327c0c5aa10ed",
+  "audit": "05",
+  "count": {
+    "PASS": 20,
+    "FINDING": 2,
+    "UNEXPECTED": 0,
+    "SKIPPED": 0
+  },
+  "checks": [
+    {
+      "check": "Actual Workstation routes to Findings with explicit synthetic registry",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Technical review lane renders",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Selected technical group binds to active recording",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Empty respiratory lane renders",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Empty lane has no previous selected group in evidence panel",
+      "expected": false,
+      "actual": true,
+      "status": "FINDING",
+      "finding": "AUD05-F01",
+      "tolerance": null
+    },
+    {
+      "check": "Empty lane suppresses previous group Lab action",
+      "expected": false,
+      "actual": true,
+      "status": "FINDING",
+      "finding": "AUD05-F01",
+      "tolerance": null
+    },
+    {
+      "check": "Open Lab action routes to real Lab",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Findings to Lab preserves recording, channel, group and fractional time",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Lab chart has interval geometry for selected event",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Return to Findings action runs",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Return restores same group",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Selected review opens scoped report",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Report snapshot keeps current evidence revision and selected group",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Report initially uses selected-only scope",
+      "expected": "review_selected_only",
+      "actual": "review_selected_only",
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Report rerenders after a changed evidence revision",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Stale report snapshot stays pinned but download controls are suppressed",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Second recording report renders independently",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Recording switch invalidates old evidence and restores full report scope",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Second recording Lab route has no first-recording interval",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "New recording starts its own Lab timeline",
+      "expected": 0.0,
+      "actual": 0.0,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Switching back to first recording Lab renders",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Returning recording retains its window",
+      "expected": 17.23,
+      "actual": 17.23,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    }
+  ]
+}

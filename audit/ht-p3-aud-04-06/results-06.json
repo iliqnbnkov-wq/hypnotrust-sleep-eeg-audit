@@ -1,0 +1,224 @@
+{
+  "revision": "57815e9bccb35285ddc56d014b8327c0c5aa10ed",
+  "audit": "06",
+  "count": {
+    "PASS": 23,
+    "FINDING": 2,
+    "UNEXPECTED": 0,
+    "SKIPPED": 0
+  },
+  "checks": [
+    {
+      "check": "Stable snapshot json/bg byte-identical on repeated export",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Stable snapshot csv/bg byte-identical on repeated export",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Stable snapshot html/bg byte-identical on repeated export",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "JSON bg same digest, provenance and evidence selection",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "JSON bg excludes raw QC window payload",
+      "expected": false,
+      "actual": false,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "CSV bg contains the selected original evidence identifier",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "HTML bg uses valid framing and recording participant",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Stable snapshot json/en byte-identical on repeated export",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Stable snapshot csv/en byte-identical on repeated export",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Stable snapshot html/en byte-identical on repeated export",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "JSON en same digest, provenance and evidence selection",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "JSON en excludes raw QC window payload",
+      "expected": false,
+      "actual": false,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "CSV en contains the selected original evidence identifier",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "HTML en uses valid framing and recording participant",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Full evidence report versus scoped original IDs",
+      "expected": [
+        2,
+        1
+      ],
+      "actual": [
+        2,
+        1
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Report rejects different evidence revision",
+      "expected": "review_selection_stale",
+      "actual": "review_selection_stale",
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "PDF signature and end marker",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "PDF bytes stable under same snapshot and wall-clock change",
+      "expected": true,
+      "actual": false,
+      "status": "FINDING",
+      "finding": "AUD06-F02",
+      "tolerance": null
+    },
+    {
+      "check": "PDF time-dependent metadata differs",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "PDF bytes converge after masking time-dependent creation date",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Poppler parse and representative render",
+      "expected": [
+        0,
+        0
+      ],
+      "actual": [
+        0,
+        0
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Representative PDF page has visible content within boundaries",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Selected evidence preserved after new adjudication",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Report snapshot documents review state independently of later adjudication",
+      "expected": "unreviewed",
+      "actual": "interesting",
+      "status": "FINDING",
+      "finding": "AUD06-F01",
+      "tolerance": null
+    },
+    {
+      "check": "Preview and export use the same live adjudication status",
+      "expected": "interesting",
+      "actual": "interesting",
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    }
+  ]
+}

@@ -1,0 +1,69 @@
+{
+  "synthetic_analysis": {
+    "analyze_and_save_seconds": 7.2658,
+    "measured_seconds": 28800.0,
+    "windows_per_channel": 5760,
+    "channel_windows": 11520,
+    "quality_entries": 66,
+    "deviation_entries": 128
+  },
+  "recordings": [
+    {
+      "participant": "SIM-RELEASE",
+      "night": null,
+      "duration_s": 28800.0,
+      "context_s": 0.0088,
+      "native_window_s": [
+        0.0476,
+        0.022,
+        0.0225
+      ],
+      "queue_s": [
+        0.0764,
+        0.0803,
+        0.0726
+      ],
+      "native_window_median_s": 0.0225,
+      "queue_median_s": 0.0764,
+      "budget": {
+        "budget": {
+          "kind": "count",
+          "amount": 25,
+          "scope": "recording"
+        },
+        "eligible_groups": 65,
+        "selected_groups": 25,
+        "original_entries": 194,
+        "selected_entries": 50,
+        "unique_seconds": 125.0,
+        "unique_full_epochs": 0,
+        "unique_intersecting_epochs": 25,
+        "target_seconds": null,
+        "unused_seconds": null
+      },
+      "reports": {
+        "json": {
+          "seconds": 0.9769,
+          "bytes": 235123
+        },
+        "csv": {
+          "seconds": 0.7948,
+          "bytes": 84578
+        },
+        "html": {
+          "seconds": 4.8678,
+          "bytes": 116100
+        },
+        "pdf": {
+          "seconds": 3.9028,
+          "bytes": 150140
+        }
+      }
+    }
+  ],
+  "peak_process_rss_mib": 235.26,
+  "preparation_seconds": 0.3386,
+  "unavailable_nights": [],
+  "python": "3.12.10",
+  "scope": "synthetic"
+}
