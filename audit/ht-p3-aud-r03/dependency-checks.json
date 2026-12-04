@@ -1,0 +1,102 @@
+{
+  "python": "3.12.10",
+  "platform": "Windows",
+  "direct_dependencies": [
+    {
+      "package": "streamlit",
+      "pinned": "1.58.0",
+      "installed": "1.58.0",
+      "checked_sha256": 696,
+      "missing_or_changed": 0,
+      "no_sha256": 362
+    },
+    {
+      "package": "numpy",
+      "pinned": "2.5.0",
+      "installed": "2.5.0",
+      "checked_sha256": 950,
+      "missing_or_changed": 0,
+      "no_sha256": 408
+    },
+    {
+      "package": "scipy",
+      "pinned": "1.18.0",
+      "installed": "1.18.0",
+      "checked_sha256": 1536,
+      "missing_or_changed": 0,
+      "no_sha256": 989
+    },
+    {
+      "package": "pandas",
+      "pinned": "3.0.3",
+      "installed": "3.0.3",
+      "checked_sha256": 1569,
+      "missing_or_changed": 0,
+      "no_sha256": 1422
+    },
+    {
+      "package": "plotly",
+      "pinned": "6.8.0",
+      "installed": "6.8.0",
+      "checked_sha256": 1663,
+      "missing_or_changed": 0,
+      "no_sha256": 1619
+    },
+    {
+      "package": "mne",
+      "pinned": "1.12.1",
+      "installed": "1.12.1",
+      "checked_sha256": 650,
+      "missing_or_changed": 0,
+      "no_sha256": 409
+    },
+    {
+      "package": "edfio",
+      "pinned": "0.4.13",
+      "installed": "0.4.13",
+      "checked_sha256": 13,
+      "missing_or_changed": 0,
+      "no_sha256": 8
+    },
+    {
+      "package": "scikit-learn",
+      "pinned": "1.8.0",
+      "installed": "1.8.0",
+      "checked_sha256": 1031,
+      "missing_or_changed": 0,
+      "no_sha256": 627
+    },
+    {
+      "package": "joblib",
+      "pinned": "1.5.3",
+      "installed": "1.5.3",
+      "checked_sha256": 144,
+      "missing_or_changed": 0,
+      "no_sha256": 74
+    },
+    {
+      "package": "PyYAML",
+      "pinned": "6.0.3",
+      "installed": "6.0.3",
+      "checked_sha256": 25,
+      "missing_or_changed": 0,
+      "no_sha256": 19
+    },
+    {
+      "package": "matplotlib",
+      "pinned": "3.11.0",
+      "installed": "3.11.0",
+      "checked_sha256": 602,
+      "missing_or_changed": 0,
+      "no_sha256": 290
+    }
+  ],
+  "pip_check_returncode": 0,
+  "python_files_syntax_checked": 71,
+  "rendering_runtime": {
+    "fonttools": "4.63.0",
+    "pillow": "12.3.0",
+    "freetype": "2.14.3",
+    "dejavu_sans_sha256": "3fdf69cabf06049ea70a00b5919340e2ce1e6d02b0cc3c4b44fb6801bd1e0d22"
+  }
+}

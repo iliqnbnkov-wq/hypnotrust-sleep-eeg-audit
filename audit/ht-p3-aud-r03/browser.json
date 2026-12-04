@@ -1,0 +1,135 @@
+{
+  "revision": "1a488903c5221df657d09857e137d98fb7ce2c4a",
+  "browser_version": "158.0.8127.89",
+  "engine": "headless Chromium",
+  "cases": [
+    {
+      "language": "en",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "checks": [
+        "exact browser viewport",
+        "browser uploaded synthetic EDF into active isolated registry",
+        "browser saves native spectral analysis",
+        "browser quality scan flags generated artifacts",
+        "empty lane clears specialist and evidence-panel Lab actions",
+        "validated Findings Lab Findings round trip",
+        "browser specialist decision persisted",
+        "browser export is a frozen report with decision revision",
+        "browser frozen PDF default is reproducible",
+        "browser current-review export has distinct mode and identifier",
+        "external synthetic analysis advances evidence revision",
+        "Lab rerender clears a group from an older evidence revision",
+        "recording switch leaves no controls for previous group",
+        "final viewport has no horizontal document overflow",
+        "no Workstation rendering exception"
+      ],
+      "screenshots": [
+        "en-1920x1080-lab.png",
+        "en-1920x1080-findings.png",
+        "en-1920x1080-report.png"
+      ],
+      "blocked_external_resource_types": [
+        "other"
+      ]
+    },
+    {
+      "language": "bg",
+      "viewport": [
+        1920,
+        1080
+      ],
+      "checks": [
+        "exact browser viewport",
+        "browser uploaded synthetic EDF into active isolated registry",
+        "browser saves native spectral analysis",
+        "browser quality scan flags generated artifacts",
+        "empty lane clears specialist and evidence-panel Lab actions",
+        "validated Findings Lab Findings round trip",
+        "browser specialist decision persisted",
+        "browser export is a frozen report with decision revision",
+        "browser frozen PDF default is reproducible",
+        "browser current-review export has distinct mode and identifier",
+        "external synthetic analysis advances evidence revision",
+        "Lab rerender clears a group from an older evidence revision",
+        "recording switch leaves no controls for previous group",
+        "final viewport has no horizontal document overflow",
+        "no Workstation rendering exception"
+      ],
+      "screenshots": [
+        "bg-1920x1080-lab.png",
+        "bg-1920x1080-findings.png",
+        "bg-1920x1080-report.png"
+      ],
+      "blocked_external_resource_types": [
+        "other"
+      ]
+    },
+    {
+      "language": "en",
+      "viewport": [
+        1366,
+        768
+      ],
+      "checks": [
+        "exact browser viewport",
+        "browser uploaded synthetic EDF into active isolated registry",
+        "browser saves native spectral analysis",
+        "browser quality scan flags generated artifacts",
+        "empty lane clears specialist and evidence-panel Lab actions",
+        "validated Findings Lab Findings round trip",
+        "browser specialist decision persisted",
+        "browser export is a frozen report with decision revision",
+        "browser frozen PDF default is reproducible",
+        "browser current-review export has distinct mode and identifier",
+        "external synthetic analysis advances evidence revision",
+        "Lab rerender clears a group from an older evidence revision",
+        "recording switch leaves no controls for previous group",
+        "final viewport has no horizontal document overflow",
+        "no Workstation rendering exception"
+      ],
+      "screenshots": [
+        "en-1366x768-lab.png",
+        "en-1366x768-findings.png",
+        "en-1366x768-report.png"
+      ],
+      "blocked_external_resource_types": [
+        "other"
+      ]
+    },
+    {
+      "language": "bg",
+      "viewport": [
+        1366,
+        768
+      ],
+      "checks": [
+        "exact browser viewport",
+        "browser uploaded synthetic EDF into active isolated registry",
+        "browser saves native spectral analysis",
+        "browser quality scan flags generated artifacts",
+        "empty lane clears specialist and evidence-panel Lab actions",
+        "validated Findings Lab Findings round trip",
+        "browser specialist decision persisted",
+        "browser export is a frozen report with decision revision",
+        "browser frozen PDF default is reproducible",
+        "browser current-review export has distinct mode and identifier",
+        "external synthetic analysis advances evidence revision",
+        "Lab rerender clears a group from an older evidence revision",
+        "recording switch leaves no controls for previous group",
+        "final viewport has no horizontal document overflow",
+        "no Workstation rendering exception"
+      ],
+      "screenshots": [
+        "bg-1366x768-lab.png",
+        "bg-1366x768-findings.png",
+        "bg-1366x768-report.png"
+      ],
+      "blocked_external_resource_types": [
+        "other"
+      ]
+    }
+  ]
+}

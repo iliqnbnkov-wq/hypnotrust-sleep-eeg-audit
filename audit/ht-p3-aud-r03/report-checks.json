@@ -1,0 +1,359 @@
+{
+  "revision": "1a488903c5221df657d09857e137d98fb7ce2c4a",
+  "count": {
+    "PASS": 48,
+    "FINDING": 1,
+    "UNEXPECTED": 0
+  },
+  "checks": [
+    {
+      "check": "Frozen provenance records current decision cutoff and selected group revision",
+      "expected": [
+        1,
+        1
+      ],
+      "actual": [
+        1,
+        1
+      ],
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Frozen provenance records original event decision revision",
+      "expected": 1,
+      "actual": 1,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Frozen provenance tracks evidence, analysis, recording hash and metric version",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Canonical independent SHA-256 matches frozen content",
+      "expected": "6bab99d463ee2d4dbae82d3cf9a79342adc15a3376529164eaba3b75c0be7b33",
+      "actual": "6bab99d463ee2d4dbae82d3cf9a79342adc15a3376529164eaba3b75c0be7b33",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Copies cannot mutate snapshot, its context or selection",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Foreign recording context rejected for frozen report",
+      "expected": "report_snapshot_context_mismatch",
+      "actual": "report_snapshot_context_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Frozen report rejects combining independent selection",
+      "expected": "report_snapshot_context_mismatch",
+      "actual": "report_snapshot_context_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Current report visibly differs in mode, group decision and original event revision",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Current content identity independently recomputes",
+      "expected": "be42fdb22bf3c40e430a1d2cf59fa8897869c697aa660e90ef7d105e7b13ad1c",
+      "actual": "be42fdb22bf3c40e430a1d2cf59fa8897869c697aa660e90ef7d105e7b13ad1c",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Current adjudication stays current within the same evidence context",
+      "expected": "artifact",
+      "actual": "artifact",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Current json/bg omits old frozen identity",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Current csv/bg omits old frozen identity",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Current html/bg omits old frozen identity",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Current pdf/bg omits old frozen identity",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Current json/en omits old frozen identity",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Current csv/en omits old frozen identity",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Current html/en omits old frozen identity",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Current pdf/en omits old frozen identity",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Revision actually advanced",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Old live evidence context refuses new revision",
+      "expected": "review_context_stale",
+      "actual": "review_context_stale",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Old selection refused with a new live context",
+      "expected": "review_selection_stale",
+      "actual": "review_selection_stale",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Old snapshot refused under new context",
+      "expected": "report_snapshot_context_mismatch",
+      "actual": "report_snapshot_context_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Frozen json/bg byte-identical after decisions and new evidence; no registry access",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Frozen csv/bg byte-identical after decisions and new evidence; no registry access",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Frozen html/bg byte-identical after decisions and new evidence; no registry access",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Frozen pdf/bg byte-identical after decisions and new evidence; no registry access",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Frozen json/en byte-identical after decisions and new evidence; no registry access",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Frozen csv/en byte-identical after decisions and new evidence; no registry access",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Frozen html/en byte-identical after decisions and new evidence; no registry access",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Frozen pdf/en byte-identical after decisions and new evidence; no registry access",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "JSON archive projection restores exact prepared document",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "JSON archive content identifier validates independently",
+      "expected": "6bab99d463ee2d4dbae82d3cf9a79342adc15a3376529164eaba3b75c0be7b33",
+      "actual": "6bab99d463ee2d4dbae82d3cf9a79342adc15a3376529164eaba3b75c0be7b33",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Archive json/en restores exact bytes with no registry",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Archive csv/en restores exact bytes with no registry",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Archive html/en restores exact bytes with no registry",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Archive json/bg restores exact bytes with no registry",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Archive csv/bg restores exact bytes with no registry",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Archive html/bg restores exact bytes with no registry",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Separate process seed 19, PDF/en same digest",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "PDF/en, seed 19 no volatile dates",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Separate process seed 19, PDF/bg same digest",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "PDF/bg, seed 19 no volatile dates",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Separate process seed 311, PDF/en same digest",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "PDF/en, seed 311 no volatile dates",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Separate process seed 311, PDF/bg same digest",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "PDF/bg, seed 311 no volatile dates",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Ordinary PDF retains changing UTC generation time",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Modified archived content cannot render under previous content identifier",
+      "expected": true,
+      "actual": false,
+      "status": "FINDING",
+      "finding": "R03-F01"
+    },
+    {
+      "check": "Independent check detects changed body despite preserved manifest",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    }
+  ]
+}

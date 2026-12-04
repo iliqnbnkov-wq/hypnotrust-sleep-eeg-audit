@@ -1,0 +1,33 @@
+{
+  "schema": "ht-p3-aud-r03-findings/1",
+  "target": "1a488903c5221df657d09857e137d98fb7ce2c4a",
+  "baseline": "57815e9bccb35285ddc56d014b8327c0c5aa10ed",
+  "verdict": "CONDITIONAL PASS",
+  "resolved": [
+    {"id":"AUD05-F01","severity":"P2","status":"RESOLVED","evidence":"selection-checks.json"},
+    {"id":"AUD06-F01","severity":"P2","status":"RESOLVED","evidence":"report-checks.json"},
+    {"id":"AUD06-F02","severity":"P3","status":"RESOLVED","evidence":"report-checks.json"},
+    {"id":"AUD-01-F01","status":"RESOLVED","evidence":"r02-regressions.json"},
+    {"id":"AUD-01-F02","status":"RESOLVED","evidence":"r02-regressions.json"},
+    {"id":"AUD-02-F01","status":"RESOLVED","evidence":"r02-regressions.json"},
+    {"id":"AUD-02-F02","status":"RESOLVED","evidence":"r02-regressions.json"},
+    {"id":"AUD-02-F03","status":"RESOLVED","evidence":"r02-regressions.json"},
+    {"id":"AUD-02-F04","status":"RESOLVED","evidence":"r02-regressions.json"},
+    {"id":"AUD-02-F05","status":"RESOLVED","evidence":"r02-regressions.json"},
+    {"id":"AUD-03-F01","status":"RESOLVED","evidence":"r02-isolation.json"},
+    {"id":"AUD-03-F02","status":"RESOLVED","evidence":"r02-isolation.json"}
+  ],
+  "open": [
+    {
+      "id": "R03-F01",
+      "severity": "P2",
+      "status": "UNRESOLVED",
+      "title_bg": "Външно възстановен архив може да се изнесе със стар идентификатор след промяна на съдържанието",
+      "expected_bg": "Каноничният хеш се потвърждава преди повторно удостоверяване на архивния документ",
+      "observed_bg": "Променена синтетична продължителност се изнася със стария report_id. Независимата сверка улавя разликата.",
+      "scope": "Externally reconstructed report dictionary; in-session captured ReportSnapshot passed the immutability tests.",
+      "source": "src/hypnotrust/studio/report.py:439",
+      "evidence": "report-checks.json"
+    }
+  ]
+}
