@@ -6,6 +6,8 @@ from datetime import datetime, timezone
 from io import BytesIO
 import json
 
+from .report_integrity import verify_report_integrity
+
 HYP_STAGES = ("Unknown", "N3", "N2", "N1", "REM", "Wake")
 TEAL = "#17644f"
 BLUE = "#234e73"
@@ -58,7 +60,10 @@ def _wrap(value: str, width: int):
     return [line for text in str(value).splitlines() for line in (wrap(text, width) or [""])]
 
 
-def pdf_report(report: dict, language: str, *, reproducible: bool = False) -> bytes:
+def pdf_report(report: dict, language: str, *, reproducible: bool = False,
+               expected_report_id: str | None = None) -> bytes:
+    verify_report_integrity(report, expected_report_id=expected_report_id)
+
     from matplotlib.backends.backend_pdf import PdfPages
     from matplotlib.figure import Figure
     from matplotlib import rc_context

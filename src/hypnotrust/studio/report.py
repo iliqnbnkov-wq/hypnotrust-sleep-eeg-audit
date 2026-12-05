@@ -5,7 +5,7 @@ from __future__ import annotations
 import base64
 from collections import Counter
 import csv
-from hashlib import file_digest, sha256
+from hashlib import file_digest
 from html import escape
 from io import StringIO
 import json
@@ -15,13 +15,14 @@ from .datasets import CHANNEL_KINDS
 from .findings import REVIEW_KINDS, explanation, findings as collect_findings
 from .i18n import translate
 from .report_figures import hypnogram, pdf_report, png, wave
+from .report_integrity import PROVENANCE_SCHEMA, REPORT_SCHEMA, canonical_report_id, verify_report_integrity
 from .review_capabilities import assess_capabilities
 from .review_report import evidence_explanation, report_review, review_summary_fields, stage_label, stage_provenance_text
 from .signal_io import open_edf, read_window
 from .sleep import stage_summary
 from .spectral import display_indices
 
-SCHEMA_VERSION = "hypnotrust-studio-report/2"
+SCHEMA_VERSION = REPORT_SCHEMA
 EVENT_FIELDS = ("id", "participant", "recording", "analysis", "source", "category", "method", "channel", "start",
                 "end", "value", "unit", "reference", "threshold", "priority", "review_status", "review_notes",
                 "review_revision", "analysis_config", "explanation")
@@ -168,7 +169,7 @@ def build_report(registry, recording: dict, annotated: dict | None = None, *, re
                                                "channels", "digest", "created")}
     if recording.get("source_key"):
         provenance.update(source_key=recording["source_key"], night=recording["night"])
-    return with_report_provenance({
+    return _stamp_report_provenance({
         "schema": SCHEMA_VERSION,
         "recording": provenance,
         "stages": summaries, "uncertainty": uncertainty, "analyses": evidence,
@@ -183,10 +184,10 @@ def build_report(registry, recording: dict, annotated: dict | None = None, *, re
     })
 
 
-def with_report_provenance(report: dict, *, captured_at: str | None = None) -> dict:
+def _stamp_report_provenance(report: dict, *, captured_at: str | None = None) -> dict:
     review = report["review"]
     provenance = {
-        "schema": "ht-report-provenance/1",
+        "schema": PROVENANCE_SCHEMA,
         "mode": "immutable_snapshot" if captured_at is not None else "current_review",
         "recording": report["recording"]["id"],
         "recording_sha256": report["recording"]["digest"],
@@ -209,12 +210,18 @@ def with_report_provenance(report: dict, *, captured_at: str | None = None) -> d
     if captured_at is not None:
         provenance["captured_at"] = captured_at
     prepared = report | {"report_provenance": provenance}
-    encoded = json.dumps(prepared, ensure_ascii=False, allow_nan=False, sort_keys=True, separators=(",", ":"))
-    provenance["report_id"] = sha256(encoded.encode("utf-8")).hexdigest()
+    provenance["report_id"] = canonical_report_id(prepared)
     return prepared
 
 
-def json_report(report: dict, language: str) -> bytes:
+def with_report_provenance(report: dict, *, captured_at: str) -> dict:
+    """Freeze a verified prepared report in the capture workflow."""
+    verify_report_integrity(report)
+    return _stamp_report_provenance(report, captured_at=captured_at)
+
+
+def json_report(report: dict, language: str, *, expected_report_id: str | None = None) -> bytes:
+    verify_report_integrity(report, expected_report_id=expected_report_id)
     groups = {g["id"]: g for g in report["review"]["groups"]}
     return json.dumps(report | {
         "language": language,
@@ -233,7 +240,8 @@ def _safe_csv_cell(value):
     return value
 
 
-def findings_csv(report: dict, language: str) -> bytes:
+def findings_csv(report: dict, language: str, *, expected_report_id: str | None = None) -> bytes:
+    verify_report_integrity(report, expected_report_id=expected_report_id)
     def t(key):
         return translate(language, key)
 
@@ -288,7 +296,8 @@ def results_csv(rows: list[dict]) -> bytes:
     return stream.getvalue().encode("utf-8-sig")
 
 
-def html_report(report: dict, language: str) -> bytes:
+def html_report(report: dict, language: str, *, expected_report_id: str | None = None) -> bytes:
+    verify_report_integrity(report, expected_report_id=expected_report_id)
     def t(key, **data):
         return translate(language, key, **data)
 
@@ -436,12 +445,13 @@ figure{margin:16px 0;break-inside:avoid} img{max-width:100%;height:auto}
     ).encode("utf-8")
 
 
-def render_report(report: dict, format: str, language: str, *, reproducible_pdf: bool = False) -> bytes:
+def render_report(report: dict, format: str, language: str, *, reproducible_pdf: bool = False,
+                  expected_report_id: str | None = None) -> bytes:
     if language not in {"bg", "en"}:
         raise ValueError("review_invalid_export")
     if format == "pdf":
-        return pdf_report(report, language, reproducible=reproducible_pdf)
+        return pdf_report(report, language, reproducible=reproducible_pdf, expected_report_id=expected_report_id)
     formats = {"html": html_report, "csv": findings_csv, "json": json_report}
     if format not in formats:
         raise ValueError("review_invalid_export")
-    return formats[format](report, language)
+    return formats[format](report, language, expected_report_id=expected_report_id)

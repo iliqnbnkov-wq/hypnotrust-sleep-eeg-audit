@@ -220,6 +220,7 @@ class ReviewBackend:
 
     def report(self, context: RecordingContext, format: ReportFormat, language: str, *,
                selection: ReportSelection | None = None, snapshot: ReportSnapshot | None = None,
-               reproducible_pdf: bool = False) -> bytes:
+               reproducible_pdf: bool = False, expected_report_id: str | None = None) -> bytes:
         prepared = self.prepare_report(context, selection=selection, snapshot=snapshot)
-        return render_report(prepared, format, language, reproducible_pdf=reproducible_pdf)
+        return render_report(prepared, format, language, reproducible_pdf=reproducible_pdf,
+                             expected_report_id=expected_report_id)
