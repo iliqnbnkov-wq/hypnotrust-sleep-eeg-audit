@@ -8,8 +8,12 @@ from sklearn.metrics import (
     cohen_kappa_score,
     confusion_matrix,
     f1_score,
-    log_loss,
     precision_recall_fscore_support,
+)
+from hypnotrust.uncertainty import (
+    ECE_DECIMAL_V2, LOG_LOSS_DEFINITION, MACRO_F1_DEFINITION,
+    expected_calibration_error, multiclass_brier_score, multiclass_log_loss,
+    validate_probability_matrix,
 )
 
 
@@ -41,16 +45,11 @@ def _validate_metric_inputs(
 
     y_true_array = np.asarray(y_true)
     y_pred_array = np.asarray(y_pred)
-    probabilities_array = np.asarray(probabilities, dtype=float)
-
     if y_true_array.ndim != 1:
         raise ValueError("y_true must be a 1D list or array.")
 
     if y_pred_array.ndim != 1:
         raise ValueError("y_pred must be a 1D list or array.")
-
-    if probabilities_array.ndim != 2:
-        raise ValueError("probabilities must be a 2D array.")
 
     if len(y_true_array) != len(y_pred_array):
         raise ValueError(
@@ -58,18 +57,11 @@ def _validate_metric_inputs(
             f"y_pred length ({len(y_pred_array)})."
         )
 
-    if probabilities_array.shape[0] != len(y_true_array):
-        raise ValueError(
-            f"probabilities rows ({probabilities_array.shape[0]}) must match "
-            f"y_true length ({len(y_true_array)})."
-        )
-
-    if probabilities_array.shape[1] != len(stage_names):
-        raise ValueError(
-            f"probabilities columns ({probabilities_array.shape[1]}) must match "
-            f"stage_names length ({len(stage_names)})."
-        )
-
+    if any(not isinstance(stage, str) or not stage for stage in stage_names) or len(set(stage_names)) != len(stage_names):
+        raise ValueError("stage_names must contain unique class labels.")
+    probabilities_array = validate_probability_matrix(
+        probabilities, expected_rows=len(y_true_array), expected_classes=len(stage_names),
+    )
     known_stages = set(stage_names)
     unknown_true = sorted(set(y_true_array) - known_stages)
     unknown_pred = sorted(set(y_pred_array) - known_stages)
@@ -89,6 +81,8 @@ def compute_expected_calibration_error(
     probabilities: np.ndarray,
     stage_names: list[str],
     n_bins: int = 10,
+    *,
+    definition: str = ECE_DECIMAL_V2,
 ) -> float:
     """
     Compute Expected Calibration Error.
@@ -104,31 +98,10 @@ def compute_expected_calibration_error(
         stage_names=stage_names,
     )
 
-    confidences = np.max(probabilities_array, axis=1)
-    correct = y_true_array == y_pred_array
-
-    bin_edges = np.linspace(0.0, 1.0, n_bins + 1)
-    ece = 0.0
-
-    for bin_index in range(n_bins):
-        lower = bin_edges[bin_index]
-        upper = bin_edges[bin_index + 1]
-
-        if bin_index == 0:
-            in_bin = (confidences >= lower) & (confidences <= upper)
-        else:
-            in_bin = (confidences > lower) & (confidences <= upper)
-
-        if not np.any(in_bin):
-            continue
-
-        bin_accuracy = float(np.mean(correct[in_bin]))
-        bin_confidence = float(np.mean(confidences[in_bin]))
-        bin_weight = float(np.mean(in_bin))
-
-        ece += bin_weight * abs(bin_accuracy - bin_confidence)
-
-    return float(ece)
+    return expected_calibration_error(
+        y_true_array, y_pred_array, probabilities_array.max(axis=1),
+        number_of_bins=n_bins, definition=definition,
+    )
 
 
 def compute_brier_score_multiclass(
@@ -143,20 +116,14 @@ def compute_brier_score_multiclass(
     This compares predicted probabilities against one-hot encoded true labels.
     """
 
-    y_true_array, y_pred_array, probabilities_array = _validate_metric_inputs(
+    y_true_array, _, probabilities_array = _validate_metric_inputs(
         y_true=y_true,
         y_pred=y_pred,
         probabilities=probabilities,
         stage_names=stage_names,
     )
 
-    stage_to_index = {stage: index for index, stage in enumerate(stage_names)}
-    y_one_hot = np.zeros_like(probabilities_array, dtype=float)
-
-    for row_index, label in enumerate(y_true_array):
-        y_one_hot[row_index, stage_to_index[str(label)]] = 1.0
-
-    return float(np.mean(np.sum((probabilities_array - y_one_hot) ** 2, axis=1)))
+    return multiclass_brier_score(y_true_array, probabilities_array, stage_names)
 
 
 def compute_metrics_if_available(
@@ -164,6 +131,8 @@ def compute_metrics_if_available(
     y_pred: list[str] | np.ndarray,
     probabilities: np.ndarray,
     stage_names: list[str],
+    *,
+    ece_definition: str = ECE_DECIMAL_V2,
 ) -> dict:
     """
     Compute metrics only when verified ground-truth labels are available.
@@ -203,25 +172,12 @@ def compute_metrics_if_available(
             )
         ),
         "cohen_kappa": float(cohen_kappa_score(y_true_array, y_pred_array)),
-        "ece": compute_expected_calibration_error(
-            y_true_array,
-            y_pred_array,
-            probabilities_array,
-            stage_names,
-        ),
-        "brier_score": compute_brier_score_multiclass(
-            y_true_array,
-            y_pred_array,
-            probabilities_array,
-            stage_names,
-        ),
-        "log_loss": float(
-            log_loss(
-                y_true_array,
-                probabilities_array,
-                labels=stage_names,
-            )
-        ),
+        "ece": expected_calibration_error(y_true_array, y_pred_array, probabilities_array.max(axis=1),
+                                          definition=ece_definition),
+        "brier_score": multiclass_brier_score(y_true_array, probabilities_array, stage_names),
+        "log_loss": multiclass_log_loss(y_true_array, probabilities_array, stage_names),
+        "metric_definitions": {"ece": ece_definition, "ece_bins": 10, "log_loss": LOG_LOSS_DEFINITION,
+                               "macro_f1": MACRO_F1_DEFINITION, "classes": list(stage_names)},
     }
 
 

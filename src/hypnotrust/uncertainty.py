@@ -14,13 +14,29 @@ import pandas as pd
 from numpy.typing import ArrayLike
 
 
+ECE_DECIMAL_V2 = "ece-top-label-decimal-v2"
+ECE_RESEARCH_V1 = "ece-top-label-left-linspace-v1"
+ECE_APPLICATION_V1 = "ece-top-label-right-linspace-v1"
+ECE_STUDIO_V1 = "ece-top-label-left-scaled-v1"
+LOG_LOSS_DEFINITION = "log-loss-true-class-floor-1e-15-v2"
+MACRO_F1_DEFINITION = "macro-f1-fixed-classes-zero-undefined-v2"
+
+
 def validate_probability_matrix(
     probabilities: ArrayLike,
     *,
     tolerance: float = 1e-8,
+    expected_rows: int | None = None,
+    expected_classes: int | None = None,
 ) -> np.ndarray:
     """Validate and return a multiclass probability matrix."""
-    matrix = np.asarray(probabilities, dtype=float)
+    try:
+        values = np.asarray(probabilities)
+        if values.dtype.kind not in "iuf":
+            raise ValueError("Probability matrix must contain real numbers.")
+        matrix = values.astype(float, copy=False)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise ValueError("Probability matrix must be a rectangular numeric array.") from error
 
     if matrix.ndim != 2:
         raise ValueError("Probability matrix must be two-dimensional.")
@@ -33,10 +49,15 @@ def validate_probability_matrix(
     if number_of_classes < 2:
         raise ValueError("Probability matrix must contain at least two classes.")
 
+    if expected_rows is not None and number_of_samples != expected_rows:
+        raise ValueError(f"Probability matrix must have {expected_rows} rows.")
+    if expected_classes is not None and number_of_classes != expected_classes:
+        raise ValueError(f"Probability matrix must have {expected_classes} columns.")
+
     if not np.isfinite(matrix).all():
         raise ValueError("Probability matrix contains NaN or infinite values.")
 
-    if (matrix < -tolerance).any() or (matrix > 1.0 + tolerance).any():
+    if (matrix < 0.0).any() or (matrix > 1.0).any():
         raise ValueError("Probabilities must be between 0 and 1.")
 
     row_sums = matrix.sum(axis=1)
@@ -252,9 +273,13 @@ def calibration_table(
     confidence: ArrayLike,
     *,
     number_of_bins: int = 10,
+    definition: str = ECE_DECIMAL_V2,
 ) -> pd.DataFrame:
-    """Create a confidence-versus-accuracy calibration table."""
-    confidence_array = np.asarray(confidence, dtype=float)
+    """Create a calibration table using explicitly versioned bin boundaries."""
+    try:
+        confidence_array = np.asarray(confidence, dtype=float)
+    except (TypeError, ValueError, OverflowError) as error:
+        raise ValueError("confidence must be a numeric vector.") from error
 
     if confidence_array.ndim != 1:
         raise ValueError("confidence must be one-dimensional.")
@@ -283,25 +308,25 @@ def calibration_table(
         raise ValueError("confidence values must be between 0 and 1.")
 
     if (
-        not isinstance(number_of_bins, int)
-        or isinstance(number_of_bins, bool)
+        not isinstance(number_of_bins, (int, np.integer))
+        or isinstance(number_of_bins, (bool, np.bool_))
         or number_of_bins < 1
     ):
         raise ValueError("number_of_bins must be a positive integer.")
 
     correctness = (true_labels == predicted_labels).astype(float)
 
-    bin_edges = np.linspace(
-        0.0,
-        1.0,
-        number_of_bins + 1,
-    )
-
-    bin_indices = np.searchsorted(
-        bin_edges[1:-1],
-        confidence_array,
-        side="right",
-    )
+    if definition in (ECE_DECIMAL_V2, ECE_STUDIO_V1):
+        bin_edges = np.array([i / int(number_of_bins) for i in range(number_of_bins + 1)])
+    elif definition in (ECE_RESEARCH_V1, ECE_APPLICATION_V1):
+        bin_edges = np.linspace(0.0, 1.0, number_of_bins + 1)
+    else:
+        raise ValueError("Unknown ECE definition.")
+    if definition == ECE_STUDIO_V1:
+        bin_indices = np.minimum((number_of_bins * confidence_array).astype(int), number_of_bins - 1)
+    else:
+        side = "left" if definition == ECE_APPLICATION_V1 else "right"
+        bin_indices = np.searchsorted(bin_edges[1:-1], confidence_array, side=side)
 
     rows: list[dict[str, float | int]] = []
 
@@ -333,7 +358,10 @@ def calibration_table(
             }
         )
 
-    return pd.DataFrame(rows)
+    table = pd.DataFrame(rows)
+    table.attrs["ece_definition"] = definition
+    table.attrs["ece_bins"] = int(number_of_bins)
+    return table
 
 
 def expected_calibration_error(
@@ -342,6 +370,7 @@ def expected_calibration_error(
     confidence: ArrayLike,
     *,
     number_of_bins: int = 10,
+    definition: str = ECE_DECIMAL_V2,
 ) -> float:
     """Calculate top-label Expected Calibration Error."""
     table = calibration_table(
@@ -349,6 +378,7 @@ def expected_calibration_error(
         y_pred,
         confidence,
         number_of_bins=number_of_bins,
+        definition=definition,
     )
 
     total_samples = int(table["Count"].sum())

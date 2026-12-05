@@ -1,0 +1,175 @@
+{
+  "schema_version": 1,
+  "edition": "HypnoTrust Research Studio Research Edition",
+  "release_candidate": "v1.0.0-rc.1",
+  "prepared_date": "2026-12-05",
+  "repository": "iliqnbnkov-wq/hypnotrust-sleep-eeg-audit",
+  "release_branch": "release/hypnotrust-research-v1.0",
+  "target_branch": "main",
+  "target_sha_at_preparation": "fcd9a5f5bc0d87745d48c6134421849039d4f438",
+  "use_scope": "Research and education only",
+  "accepted_product": {
+    "commit": "45de6e9ff1324ffafd0eca5f584ce55584983f06",
+    "tree": "c9777e8da1696a187fc2f597b4cf035112707c7f",
+    "tracked_entries": 218
+  },
+  "acceptance": {
+    "audit": "AUD-R04",
+    "commit": "2f529ddecc7dac7f289c4cc0b5e273a29a47e84e",
+    "verdict": "PASS",
+    "scope": "controlled research integration",
+    "report": "https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/blob/2f529ddecc7dac7f289c4cc0b5e273a29a47e84e/audit/ht-p3-aud-r04/REPORT.bg.md"
+  },
+  "published_revisions": [
+    {
+      "id": "AUD-01",
+      "commit": "a2f8b9a4b19afc4bc621a6524d1a0e4edb4d72d3",
+      "path": "audit/ht-p3-aud-01/REPORT.bg.md",
+      "baseline": "7c7bfbb7a8b8a276c70e724e31e5191cc0596af4",
+      "url": "https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/blob/a2f8b9a4b19afc4bc621a6524d1a0e4edb4d72d3/audit/ht-p3-aud-01/REPORT.bg.md"
+    },
+    {
+      "id": "AUD-02",
+      "commit": "c3b99779f5b477ff0ce15e5f92a249b66c5ec4bc",
+      "path": "audit/ht-p3-aud-02/REPORT.bg.md",
+      "baseline": "7c7bfbb7a8b8a276c70e724e31e5191cc0596af4",
+      "url": "https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/blob/c3b99779f5b477ff0ce15e5f92a249b66c5ec4bc/audit/ht-p3-aud-02/REPORT.bg.md"
+    },
+    {
+      "id": "AUD-03",
+      "commit": "2205eb2ca753b2697e329dd843c90245498e35ce",
+      "path": "audit/ht-p3-aud-03/REPORT.bg.md",
+      "baseline": "846b67a6938deca3708463fd3eb374b02e463079",
+      "url": "https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/blob/2205eb2ca753b2697e329dd843c90245498e35ce/audit/ht-p3-aud-03/REPORT.bg.md"
+    },
+    {
+      "id": "AUD-04",
+      "commit": "15ba58889ad2d005d80139e3a6259d994fafd841",
+      "path": "audit/ht-p3-aud-04-06/AUD-04.bg.md",
+      "baseline": "57815e9bccb35285ddc56d014b8327c0c5aa10ed",
+      "url": "https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/blob/15ba58889ad2d005d80139e3a6259d994fafd841/audit/ht-p3-aud-04-06/AUD-04.bg.md"
+    },
+    {
+      "id": "AUD-05",
+      "commit": "15ba58889ad2d005d80139e3a6259d994fafd841",
+      "path": "audit/ht-p3-aud-04-06/AUD-05.bg.md",
+      "baseline": "57815e9bccb35285ddc56d014b8327c0c5aa10ed",
+      "url": "https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/blob/15ba58889ad2d005d80139e3a6259d994fafd841/audit/ht-p3-aud-04-06/AUD-05.bg.md"
+    },
+    {
+      "id": "AUD-06",
+      "commit": "15ba58889ad2d005d80139e3a6259d994fafd841",
+      "path": "audit/ht-p3-aud-04-06/AUD-06.bg.md",
+      "baseline": "57815e9bccb35285ddc56d014b8327c0c5aa10ed",
+      "url": "https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/blob/15ba58889ad2d005d80139e3a6259d994fafd841/audit/ht-p3-aud-04-06/AUD-06.bg.md"
+    },
+    {
+      "id": "AUD-R01",
+      "commit": "26fef048254e1eac61cb5f160c226b74eb34c7aa",
+      "path": "audit/ht-p3-aud-r01/REPORT.bg.md",
+      "baseline": "846b67a6938deca3708463fd3eb374b02e463079",
+      "url": "https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/blob/26fef048254e1eac61cb5f160c226b74eb34c7aa/audit/ht-p3-aud-r01/REPORT.bg.md"
+    },
+    {
+      "id": "AUD-R02",
+      "commit": "b564d5b2ee2791519d00bcefd9eca24f07d6e5a8",
+      "path": "audit/ht-p3-aud-r02/REPORT.bg.md",
+      "baseline": "57815e9bccb35285ddc56d014b8327c0c5aa10ed",
+      "url": "https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/blob/b564d5b2ee2791519d00bcefd9eca24f07d6e5a8/audit/ht-p3-aud-r02/REPORT.bg.md"
+    },
+    {
+      "id": "AUD-R03",
+      "commit": "3ab8ac236ba93c572689865b31ae80b245b6b563",
+      "path": "audit/ht-p3-aud-r03/REPORT.bg.md",
+      "baseline": "1a488903c5221df657d09857e137d98fb7ce2c4a",
+      "url": "https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/blob/3ab8ac236ba93c572689865b31ae80b245b6b563/audit/ht-p3-aud-r03/REPORT.bg.md"
+    },
+    {
+      "id": "AUD-R04",
+      "commit": "2f529ddecc7dac7f289c4cc0b5e273a29a47e84e",
+      "path": "audit/ht-p3-aud-r04/REPORT.bg.md",
+      "baseline": "45de6e9ff1324ffafd0eca5f584ce55584983f06",
+      "url": "https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/blob/2f529ddecc7dac7f289c4cc0b5e273a29a47e84e/audit/ht-p3-aud-r04/REPORT.bg.md"
+    }
+  ],
+  "product_git_objects": {
+    "app": "21428315f0f482de39d9e32c2adc39705a5a4744",
+    "configs": "933ab9b32095e91c53a9a9e093df0db2bb646caa",
+    "core": "775f77c4a9ee788dde6ccc5b86d6b7bb093ee157",
+    "experiments": "6628b02638b2fc8f4ab2382e418fc3166b13f82e",
+    "requirements-studio.txt": "87ca1b81a96518a968134d48c8fdef95c6175ee3",
+    "requirements.txt": "df9e201fd5bb9a57ed546ae47fd1299f49e5fa7c",
+    "research": "b295981c2231198e273b311215a27a11aefbb4f0",
+    "results": "e9818372f3132b21d093545ad71523daad72d9c9",
+    "run_app.ps1": "38c4ebf806e0b1fe1f141533ded7d31c05261319",
+    "run_studio.ps1": "249bf8c41d267e513f3bb2319dc49425f8e9bdd3",
+    "run_tests.ps1": "c0d281be03e79a543dcc197e69a5b752f61da194",
+    "scripts": "f139874e26a16855c5c08209b8a378d57974f808",
+    "src": "967c373a96c9130e62b49b53242a5d09c998f0da",
+    "tests": "00dc0b007861104737a17370b32c679d57bd25d9"
+  },
+  "canonical_git_blob_sha256": {
+    "requirements-studio.txt": "5012228dcbd556678259b775694d1d85070a29066913fc77e6cb5ecefda59a54",
+    "results/calibration_v3b/calibrator_v3b.joblib": "4ee699530afe403c12dfea723ca4edc53fe5233a65a216b814c224ae40d4f484",
+    "results/temporal_v2/sleep_stage_random_forest_temporal_v2.joblib": "e9f22f087743cbd32b50a73d7368493c9c003fa90364d442526a7b13eae5dcb9",
+    "results/temporal_v2/sleep_stage_temporal_v2_features.json": "2144ca82b12384ba5c28cd25148232db7ff957dbb8025b6e081067053a67a9ed"
+  },
+  "changes_relative_to_accepted_product": [
+    ".github/workflows/studio-ci.yml",
+    "CHANGELOG.md",
+    "DEMONSTRATION_GUIDE_BG.md",
+    "INSTALLATION_BG.md",
+    "INSTALLATION_EN.md",
+    "KNOWN_LIMITATIONS.md",
+    "README.md",
+    "README_BG.md",
+    "RELEASE_MANIFEST.json",
+    "RELEASE_NOTES_v1.0.md",
+    "SCIENTIFIC_VALIDATION.md"
+  ],
+  "installation": {
+    "python": "3.12.10",
+    "dependency_file": "requirements-studio.txt",
+    "test_dependency": "pytest==9.2.0",
+    "workstation_entry_point": "app/studio_ux.py",
+    "supported_verification_platforms": [
+      "Windows",
+      "Ubuntu 24.04"
+    ],
+    "demo_scope": "synthetic EDF with isolated temporary registry"
+  },
+  "local_windows_verification": {
+    "product_revision": "45de6e9ff1324ffafd0eca5f584ce55584983f06",
+    "clean_virtual_environment": true,
+    "dependency_check_exit": 0,
+    "syntax_check_exit": 0,
+    "startup_exit": 0,
+    "workstation_http_ready_seconds": 1.092,
+    "workstation_first_render_seconds": 6.9188,
+    "earlier_studio_http_ready_seconds": 1.0789,
+    "earlier_studio_first_render_seconds": 2.8274,
+    "suite_exit": 0,
+    "tests_passed": 288,
+    "subtests_passed": 10,
+    "warnings": 2,
+    "skipped": 0,
+    "one_hour_workload_exit": 0,
+    "one_hour_channel_windows": 1440,
+    "one_hour_selected_groups": 9,
+    "one_hour_original_entries": 26,
+    "one_hour_unique_seconds": 45,
+    "one_hour_peak_process_rss_mib": 227.47
+  },
+  "continuous_integration": {
+    "workflow": ".github/workflows/studio-ci.yml",
+    "release_branch_runs": "https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/actions/workflows/studio-ci.yml?query=branch%3Arelease%2Fhypnotrust-research-v1.0",
+    "source_of_candidate_verification": "corresponding release head and consolidated pull request checks"
+  },
+  "known_issue": {
+    "id": "R04-F01",
+    "priority": "P3",
+    "release_blocking": false,
+    "structural_validation": "deferred to the next maintenance release",
+    "evidentiary_archive_requires_independently_stored_trusted_report_id": true
+  }
+}

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from collections.abc import Sequence
 from functools import lru_cache
 from pathlib import Path
 from typing import Any
@@ -9,6 +10,7 @@ import numpy as np
 import pandas as pd
 
 from core.types import PipelineConfig
+from hypnotrust.uncertainty import validate_probability_matrix
 
 
 @lru_cache(maxsize=4)
@@ -102,7 +104,7 @@ def _reorder_probabilities_to_stage_order(
     model_class_set = set(model_classes)
     stage_set = set(stage_order)
 
-    if model_class_set != stage_set:
+    if model_class_set != stage_set or len(model_classes) != len(model_class_set) or len(stage_order) != len(stage_set):
         raise ValueError(
             "Model classes do not match configured stage_order. "
             f"model_classes={model_classes}, stage_order={stage_order}"
@@ -112,6 +114,18 @@ def _reorder_probabilities_to_stage_order(
     reorder_indices = [class_to_index[stage] for stage in stage_order]
 
     return probabilities[:, reorder_indices]
+
+
+def _validated_stage_order(stage_order: Sequence[str] | np.ndarray) -> tuple[str, ...]:
+    if (not isinstance(stage_order, (Sequence, np.ndarray)) or isinstance(stage_order, (str, bytes))
+            or isinstance(stage_order, np.ndarray) and stage_order.ndim != 1):
+        raise ValueError("stage_order must be a one-dimensional sequence of class labels.")
+    labels = tuple(stage_order)
+    if len(labels) < 2 or any(not isinstance(label, str) or not label.strip() for label in labels):
+        raise ValueError("stage_order must contain at least two nonempty class labels.")
+    if len(set(labels)) != len(labels):
+        raise ValueError("stage_order class labels must be unique.")
+    return labels
 
 
 def predict_probabilities(
@@ -127,63 +141,34 @@ def predict_probabilities(
 
     if not hasattr(model, "predict_proba"):
         raise ValueError("Loaded model does not support predict_proba().")
+    stage_order = _validated_stage_order(config.stage_order)
 
     model_input = prepare_feature_frame(
         feature_df=feature_df,
         feature_columns=config.feature_columns,
     )
 
-    probabilities = model.predict_proba(model_input)
-    probabilities = np.asarray(probabilities, dtype=float)
-
-    if probabilities.ndim != 2:
-        raise ValueError(
-            f"predict_proba must return a 2D array, got shape {probabilities.shape}"
-        )
-
-    if probabilities.shape[0] != len(model_input):
-        raise ValueError(
-            "predict_proba row count does not match input rows. "
-            f"rows={probabilities.shape[0]}, expected={len(model_input)}"
-        )
-
     model_classes = _get_model_classes(model)
-
-    probabilities = _reorder_probabilities_to_stage_order(
-        probabilities=probabilities,
-        model_classes=model_classes,
-        stage_order=config.stage_order,
+    probabilities = validate_probability_matrix(
+        model.predict_proba(model_input), expected_rows=len(model_input), expected_classes=len(model_classes),
     )
 
-    row_sums = probabilities.sum(axis=1)
-
-    if not np.allclose(row_sums, 1.0, atol=1e-5):
-        raise ValueError(
-            "Predicted probabilities do not sum to 1. "
-            "This indicates an invalid model output."
-        )
-
-    return probabilities
-
+    return _reorder_probabilities_to_stage_order(
+        probabilities=probabilities,
+        model_classes=model_classes,
+        stage_order=stage_order,
+    )
 
 def predict_stages_from_probabilities(
     probabilities: np.ndarray,
-    stage_order: tuple[str, ...],
+    stage_order: Sequence[str] | np.ndarray,
 ) -> list[str]:
     """
     Convert probability matrix to predicted sleep stage labels.
     """
 
-    probabilities = np.asarray(probabilities, dtype=float)
-
-    if probabilities.ndim != 2:
-        raise ValueError("probabilities must be a 2D array.")
-
-    if probabilities.shape[1] != len(stage_order):
-        raise ValueError(
-            f"probability columns ({probabilities.shape[1]}) must match "
-            f"stage_order length ({len(stage_order)})."
-        )
+    stage_order = _validated_stage_order(stage_order)
+    probabilities = validate_probability_matrix(probabilities, expected_classes=len(stage_order))
 
     predicted_indices = np.argmax(probabilities, axis=1)
 

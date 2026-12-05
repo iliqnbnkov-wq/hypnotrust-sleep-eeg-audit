@@ -1,0 +1,42 @@
+[server]
+address = "127.0.0.1"
+maxUploadSize = 512
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"
+
+[theme]
+font = "sans-serif"
+baseFontSize = 14
+baseRadius = "0.4rem"
+buttonRadius = "0.4rem"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#075a59"
+backgroundColor = "#f8fbfd"
+secondaryBackgroundColor = "#eaf1f5"
+textColor = "#142b3c"
+linkColor = "#075a59"
+borderColor = "#cad9e3"
+dataframeHeaderBackgroundColor = "#eaf1f5"
+
+[theme.light.sidebar]
+backgroundColor = "#eaf2f6"
+secondaryBackgroundColor = "#f8fbfd"
+
+[theme.dark]
+primaryColor = "#11656a"
+backgroundColor = "#101d29"
+secondaryBackgroundColor = "#1c2d3b"
+textColor = "#e9f2f8"
+linkColor = "#78d8d1"
+borderColor = "#3e5565"
+dataframeHeaderBackgroundColor = "#1c2d3b"
+
+[theme.dark.sidebar]
+backgroundColor = "#152634"
+secondaryBackgroundColor = "#233745"

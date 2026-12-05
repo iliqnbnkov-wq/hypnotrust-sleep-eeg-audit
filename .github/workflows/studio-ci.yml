@@ -1,0 +1,103 @@
+name: Studio CI
+
+on:
+  push:
+    branches: [feature/hypnotrust-phase3-research-studio, feature/clinical-review-engine, feature/release-hardening, feature/scientific-audit-remediation, feature/subject-isolation-hardening, feature/final-audit-remediation, feature/archive-integrity-hardening, release/hypnotrust-research-v1.0]
+    paths:
+      - ".github/workflows/studio-ci.yml"
+      - "app/app.py"
+      - "app/studio.py"
+      - "app/studio_ux.py"
+      - "core/**"
+      - "src/**"
+      - "tests/**"
+      - "requirements-studio.txt"
+      - "scripts/studio_startup_check.py"
+      - "scripts/studio_release_bench.py"
+  pull_request:
+    branches: [main, feature/hypnotrust-phase3-research-studio, feature/unified-workstation-integration, feature/release-hardening, feature/scientific-audit-remediation, feature/subject-isolation-hardening, feature/final-audit-remediation]
+    paths:
+      - ".github/workflows/studio-ci.yml"
+      - "app/app.py"
+      - "app/studio.py"
+      - "app/studio_ux.py"
+      - "core/**"
+      - "src/**"
+      - "tests/**"
+      - "requirements-studio.txt"
+      - "scripts/studio_startup_check.py"
+      - "scripts/studio_release_bench.py"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-studio:
+    name: Python 3.12 · ${{ matrix.os }} · synthetic EDF
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-24.04]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    defaults:
+      run:
+        shell: bash
+    env:
+      PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+      PYTHONIOENCODING: utf-8
+      PYTHONDONTWRITEBYTECODE: "1"
+      MPLBACKEND: Agg
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /.github/workflows/studio-ci.yml
+            /app/
+            /configs/
+            /core/
+            /docs/phase3/USER_GUIDE_BG.md
+            /docs/phase3/USER_GUIDE_EN.md
+            /docs/phase3/SCIENTIFIC_METHODS.md
+            /docs/phase3/KNOWN_LIMITATIONS.md
+            /docs/phase3/CLINICAL_RESEARCH_ROADMAP.md
+            /docs/phase3/DATASET_WORKFLOW.md
+            /docs/phase3/UI_DESIGN_RESEARCH.md
+            /scripts/
+            /src/
+            /tests/
+            /requirements-studio.txt
+            /results/temporal_v2/sleep_stage_random_forest_temporal_v2.joblib
+            /results/temporal_v2/sleep_stage_temporal_v2_features.json
+            /results/calibration_v3b/calibrator_v3b.joblib
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12.10"
+          cache: pip
+          cache-dependency-path: requirements-studio.txt
+      - name: Create a clean Studio virtual environment
+        run: |
+          python -m venv "$RUNNER_TEMP/hypnotrust-studio-venv"
+          python -c 'import os, pathlib; print(pathlib.Path(os.environ["RUNNER_TEMP"]) / "hypnotrust-studio-venv" / ("Scripts" if os.name == "nt" else "bin"))' >> "$GITHUB_PATH"
+      - name: Install Studio runtime and test dependencies
+        run: |
+          python --version
+          python -m pip --require-virtualenv install -r requirements-studio.txt pytest==9.2.0
+          python -m pip check
+          python -m pip freeze --all
+          python -c 'import os; print(f"PYTHONPATH=.{os.pathsep}src")' >> "$GITHUB_ENV"
+          printf 'HYPNOTRUST_STUDIO_DATA=%s/hypnotrust-studio\nMPLCONFIGDIR=%s/matplotlib\n_MNE_FAKE_HOME_DIR=%s\n' \
+            "$RUNNER_TEMP" "$RUNNER_TEMP" "$RUNNER_TEMP" >> "$GITHUB_ENV"
+      - name: Check Python syntax
+        run: python -m compileall -q src/hypnotrust core app/app.py app/studio.py app/studio_ux.py tests/studio scripts
+      - name: Verify HTTP readiness and first render for both Studio entry points
+        run: python -B scripts/studio_startup_check.py
+      - name: Exercise the release benchmark with a one-hour synthetic recording
+        run: python -B scripts/studio_release_bench.py --synthetic-hours 1
+      - name: Test ingestion, full-record analysis, review grouping, budgets, reports and protected scope
+        run: |
+          python -m pytest -q -rs -p no:cacheprovider tests/studio tests/test_temporal.py \
+            tests/test_validation.py tests/test_uncertainty.py tests/test_edf_evaluation.py
