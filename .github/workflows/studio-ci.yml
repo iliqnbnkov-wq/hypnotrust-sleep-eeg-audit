@@ -2,7 +2,7 @@ name: Studio CI
 
 on:
   push:
-    branches: [feature/hypnotrust-phase3-research-studio, feature/clinical-review-engine, feature/release-hardening, feature/scientific-audit-remediation, feature/subject-isolation-hardening, feature/final-audit-remediation, feature/archive-integrity-hardening]
+    branches: [feature/hypnotrust-phase3-research-studio, feature/clinical-review-engine, feature/release-hardening, feature/scientific-audit-remediation, feature/subject-isolation-hardening, feature/final-audit-remediation, feature/archive-integrity-hardening, release/hypnotrust-research-v1.0]
     paths:
       - ".github/workflows/studio-ci.yml"
       - "app/app.py"
@@ -75,13 +75,19 @@ jobs:
             /results/calibration_v3b/calibrator_v3b.joblib
       - uses: actions/setup-python@v7
         with:
-          python-version: "3.12"
+          python-version: "3.12.10"
           cache: pip
           cache-dependency-path: requirements-studio.txt
+      - name: Create a clean Studio virtual environment
+        run: |
+          python -m venv "$RUNNER_TEMP/hypnotrust-studio-venv"
+          python -c 'import os, pathlib; print(pathlib.Path(os.environ["RUNNER_TEMP"]) / "hypnotrust-studio-venv" / ("Scripts" if os.name == "nt" else "bin"))' >> "$GITHUB_PATH"
       - name: Install Studio runtime and test dependencies
         run: |
-          python -m pip install -r requirements-studio.txt pytest==9.2.0
+          python --version
+          python -m pip --require-virtualenv install -r requirements-studio.txt pytest==9.2.0
           python -m pip check
+          python -m pip freeze --all
           python -c 'import os; print(f"PYTHONPATH=.{os.pathsep}src")' >> "$GITHUB_ENV"
           printf 'HYPNOTRUST_STUDIO_DATA=%s/hypnotrust-studio\nMPLCONFIGDIR=%s/matplotlib\n_MNE_FAKE_HOME_DIR=%s\n' \
             "$RUNNER_TEMP" "$RUNNER_TEMP" "$RUNNER_TEMP" >> "$GITHUB_ENV"
