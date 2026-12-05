@@ -1,0 +1,564 @@
+{
+  "revision": "45de6e9ff1324ffafd0eca5f584ce55584983f06",
+  "audit": "04",
+  "count": {
+    "PASS": 27,
+    "FINDING": 0,
+    "UNEXPECTED": 0,
+    "SKIPPED": 0
+  },
+  "checks": [
+    {
+      "check": "Bounded grouping: lane, stage, participant, recording, cross-channel overlap and span",
+      "expected": [
+        [
+          "a",
+          "b",
+          "c"
+        ],
+        [
+          "after_long"
+        ],
+        [
+          "d"
+        ],
+        [
+          "long"
+        ],
+        [
+          "other_lane"
+        ],
+        [
+          "other_participant"
+        ],
+        [
+          "other_rec"
+        ],
+        [
+          "other_stage"
+        ]
+      ],
+      "actual": [
+        [
+          "a",
+          "b",
+          "c"
+        ],
+        [
+          "after_long"
+        ],
+        [
+          "d"
+        ],
+        [
+          "long"
+        ],
+        [
+          "other_lane"
+        ],
+        [
+          "other_participant"
+        ],
+        [
+          "other_rec"
+        ],
+        [
+          "other_stage"
+        ]
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Indivisible oversized evidence marked and isolated",
+      "expected": [
+        "long"
+      ],
+      "actual": [
+        "long"
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Evidence conservation",
+      "expected": [
+        "a",
+        "after_long",
+        "b",
+        "c",
+        "d",
+        "long",
+        "other_lane",
+        "other_participant",
+        "other_rec",
+        "other_stage"
+      ],
+      "actual": [
+        "a",
+        "after_long",
+        "b",
+        "c",
+        "d",
+        "long",
+        "other_lane",
+        "other_participant",
+        "other_rec",
+        "other_stage"
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Stable grouping on permutation 0",
+      "expected": [
+        "55c9fae5225f5f27875550501b4e2654",
+        "0ef2fa237e78528ea07241961cc29bbd",
+        "ae2c35ddb50b5594a3aae227c586bd0c",
+        "c8f61380a16f5e2799862ae353b4f17a",
+        "29ba8a10c176561195f016ff51be7aaf",
+        "655c1e733d295502bddb42c4811a31d0",
+        "40d0447f6c4157ba954f2556e53103de",
+        "8fa7ba334a565471b05295e5349f419e"
+      ],
+      "actual": [
+        "55c9fae5225f5f27875550501b4e2654",
+        "0ef2fa237e78528ea07241961cc29bbd",
+        "ae2c35ddb50b5594a3aae227c586bd0c",
+        "c8f61380a16f5e2799862ae353b4f17a",
+        "29ba8a10c176561195f016ff51be7aaf",
+        "655c1e733d295502bddb42c4811a31d0",
+        "40d0447f6c4157ba954f2556e53103de",
+        "8fa7ba334a565471b05295e5349f419e"
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Stable grouping on permutation 1",
+      "expected": [
+        "55c9fae5225f5f27875550501b4e2654",
+        "0ef2fa237e78528ea07241961cc29bbd",
+        "ae2c35ddb50b5594a3aae227c586bd0c",
+        "c8f61380a16f5e2799862ae353b4f17a",
+        "29ba8a10c176561195f016ff51be7aaf",
+        "655c1e733d295502bddb42c4811a31d0",
+        "40d0447f6c4157ba954f2556e53103de",
+        "8fa7ba334a565471b05295e5349f419e"
+      ],
+      "actual": [
+        "55c9fae5225f5f27875550501b4e2654",
+        "0ef2fa237e78528ea07241961cc29bbd",
+        "ae2c35ddb50b5594a3aae227c586bd0c",
+        "c8f61380a16f5e2799862ae353b4f17a",
+        "29ba8a10c176561195f016ff51be7aaf",
+        "655c1e733d295502bddb42c4811a31d0",
+        "40d0447f6c4157ba954f2556e53103de",
+        "8fa7ba334a565471b05295e5349f419e"
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Stable grouping on permutation 2",
+      "expected": [
+        "55c9fae5225f5f27875550501b4e2654",
+        "0ef2fa237e78528ea07241961cc29bbd",
+        "ae2c35ddb50b5594a3aae227c586bd0c",
+        "c8f61380a16f5e2799862ae353b4f17a",
+        "29ba8a10c176561195f016ff51be7aaf",
+        "655c1e733d295502bddb42c4811a31d0",
+        "40d0447f6c4157ba954f2556e53103de",
+        "8fa7ba334a565471b05295e5349f419e"
+      ],
+      "actual": [
+        "55c9fae5225f5f27875550501b4e2654",
+        "0ef2fa237e78528ea07241961cc29bbd",
+        "ae2c35ddb50b5594a3aae227c586bd0c",
+        "c8f61380a16f5e2799862ae353b4f17a",
+        "29ba8a10c176561195f016ff51be7aaf",
+        "655c1e733d295502bddb42c4811a31d0",
+        "40d0447f6c4157ba954f2556e53103de",
+        "8fa7ba334a565471b05295e5349f419e"
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Stable grouping on permutation 3",
+      "expected": [
+        "55c9fae5225f5f27875550501b4e2654",
+        "0ef2fa237e78528ea07241961cc29bbd",
+        "ae2c35ddb50b5594a3aae227c586bd0c",
+        "c8f61380a16f5e2799862ae353b4f17a",
+        "29ba8a10c176561195f016ff51be7aaf",
+        "655c1e733d295502bddb42c4811a31d0",
+        "40d0447f6c4157ba954f2556e53103de",
+        "8fa7ba334a565471b05295e5349f419e"
+      ],
+      "actual": [
+        "55c9fae5225f5f27875550501b4e2654",
+        "0ef2fa237e78528ea07241961cc29bbd",
+        "ae2c35ddb50b5594a3aae227c586bd0c",
+        "c8f61380a16f5e2799862ae353b4f17a",
+        "29ba8a10c176561195f016ff51be7aaf",
+        "655c1e733d295502bddb42c4811a31d0",
+        "40d0447f6c4157ba954f2556e53103de",
+        "8fa7ba334a565471b05295e5349f419e"
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Stable grouping on permutation 4",
+      "expected": [
+        "55c9fae5225f5f27875550501b4e2654",
+        "0ef2fa237e78528ea07241961cc29bbd",
+        "ae2c35ddb50b5594a3aae227c586bd0c",
+        "c8f61380a16f5e2799862ae353b4f17a",
+        "29ba8a10c176561195f016ff51be7aaf",
+        "655c1e733d295502bddb42c4811a31d0",
+        "40d0447f6c4157ba954f2556e53103de",
+        "8fa7ba334a565471b05295e5349f419e"
+      ],
+      "actual": [
+        "55c9fae5225f5f27875550501b4e2654",
+        "0ef2fa237e78528ea07241961cc29bbd",
+        "ae2c35ddb50b5594a3aae227c586bd0c",
+        "c8f61380a16f5e2799862ae353b4f17a",
+        "29ba8a10c176561195f016ff51be7aaf",
+        "655c1e733d295502bddb42c4811a31d0",
+        "40d0447f6c4157ba954f2556e53103de",
+        "8fa7ba334a565471b05295e5349f419e"
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Duplicate original evidence refused",
+      "expected": "review_duplicate_evidence",
+      "actual": "review_duplicate_evidence",
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Empty interval rejected",
+      "expected": "review_invalid_interval",
+      "actual": "review_invalid_interval",
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Invalid grouping gap rejected",
+      "expected": "review_invalid_policy",
+      "actual": "review_invalid_policy",
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Cross-channel grouping switch retains individual EEG identities",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Minute budget uses marginal union; skips costly group and retains later group",
+      "expected": [
+        "g1",
+        "g2",
+        "g4"
+      ],
+      "actual": [
+        "g1",
+        "g2",
+        "g4"
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Covered time and fully/intersected epochs",
+      "expected": [
+        60,
+        2,
+        2
+      ],
+      "actual": [
+        60.0,
+        2,
+        2
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Equal seconds in distinct recordings are not the same interval",
+      "expected": [
+        90.0,
+        3,
+        3
+      ],
+      "actual": [
+        90.0,
+        3,
+        3
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Recording scope rejects mixed recordings",
+      "expected": "review_invalid_scope",
+      "actual": "review_invalid_scope",
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Percent rounds up and retains prefix",
+      "expected": [
+        "g1",
+        "g2"
+      ],
+      "actual": [
+        "g1",
+        "g2"
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Uncertainty weighted over available terms",
+      "expected": 0.6705882352941177,
+      "actual": 0.6705882352941176,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": 1e-10
+    },
+    {
+      "check": "Priority transparent independent weighted score",
+      "expected": 3.547297297297298,
+      "actual": 3.547297297297298,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": 1e-10
+    },
+    {
+      "check": "QC, disagreement and adjudication penalties",
+      "expected": {
+        "quality": 0.25,
+        "conflict": 0.8,
+        "review": 0.25
+      },
+      "actual": {
+        "quality": 0.25,
+        "conflict": 0.8,
+        "review": 0.25
+      },
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Pagination retains whole budget selection",
+      "expected": {
+        "schema": "ht-review-selection/1",
+        "recording": "29c4811adaa4424988bca15e5364a1b8",
+        "revisions": {
+          "quality": "42e531c4166b4f739920feb7a271e157"
+        },
+        "grouping": {
+          "gap_s": 2.0,
+          "max_duration_s": 90.0,
+          "cross_eeg": true,
+          "related_categories": true,
+          "stage_context": true,
+          "revision": "ht-group/1"
+        },
+        "priority": {
+          "revision": "ht-priority/1",
+          "weights": [
+            0.42,
+            0.12,
+            0.1,
+            0.1,
+            0.26
+          ],
+          "duration_s": 60.0,
+          "recurrence_windows": 3,
+          "flagged_deviation": 0.25,
+          "unverified_deviation": 0.6,
+          "disagreement": 0.8,
+          "reviewed": 0.25
+        },
+        "filters": {
+          "lane": null
+        },
+        "budget": {
+          "budget": {
+            "kind": "all",
+            "amount": 1,
+            "scope": "recording"
+          },
+          "eligible_groups": 3,
+          "selected_groups": 3,
+          "original_entries": 3,
+          "selected_entries": 3,
+          "unique_seconds": 15.0,
+          "unique_full_epochs": 0,
+          "unique_intersecting_epochs": 3,
+          "target_seconds": null,
+          "unused_seconds": null
+        },
+        "selected_ids": [
+          "86696e6a806454bdb3f0fb97f7244140",
+          "73b515be1c635b048a5e5c760e19a2b5",
+          "360144a82e6756028e3e41ec7cbe7294"
+        ]
+      },
+      "actual": {
+        "schema": "ht-review-selection/1",
+        "recording": "29c4811adaa4424988bca15e5364a1b8",
+        "revisions": {
+          "quality": "42e531c4166b4f739920feb7a271e157"
+        },
+        "grouping": {
+          "gap_s": 2.0,
+          "max_duration_s": 90.0,
+          "cross_eeg": true,
+          "related_categories": true,
+          "stage_context": true,
+          "revision": "ht-group/1"
+        },
+        "priority": {
+          "revision": "ht-priority/1",
+          "weights": [
+            0.42,
+            0.12,
+            0.1,
+            0.1,
+            0.26
+          ],
+          "duration_s": 60.0,
+          "recurrence_windows": 3,
+          "flagged_deviation": 0.25,
+          "unverified_deviation": 0.6,
+          "disagreement": 0.8,
+          "reviewed": 0.25
+        },
+        "filters": {
+          "lane": null
+        },
+        "budget": {
+          "budget": {
+            "kind": "all",
+            "amount": 1,
+            "scope": "recording"
+          },
+          "eligible_groups": 3,
+          "selected_groups": 3,
+          "original_entries": 3,
+          "selected_entries": 3,
+          "unique_seconds": 15.0,
+          "unique_full_epochs": 0,
+          "unique_intersecting_epochs": 3,
+          "target_seconds": null,
+          "unused_seconds": null
+        },
+        "selected_ids": [
+          "86696e6a806454bdb3f0fb97f7244140",
+          "73b515be1c635b048a5e5c760e19a2b5",
+          "360144a82e6756028e3e41ec7cbe7294"
+        ]
+      },
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Pagination returns distinct groups",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Pinned original evidence keys and revision",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Concurrent stale revision comparison: one save and one controlled conflict",
+      "expected": [
+        "saved",
+        "review_conflict"
+      ],
+      "actual": [
+        "saved",
+        "review_conflict"
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Append-only history and original earlier note",
+      "expected": [
+        2,
+        "interesting",
+        "generated note"
+      ],
+      "actual": [
+        2,
+        "interesting",
+        "generated note"
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Policy change maps same evidence without copying adjudication",
+      "expected": [
+        "review_exact_membership",
+        "unreviewed"
+      ],
+      "actual": [
+        "review_exact_membership",
+        "unreviewed"
+      ],
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    },
+    {
+      "check": "Old evidence context blocks guarded decision",
+      "expected": "review_context_stale",
+      "actual": "review_context_stale",
+      "status": "PASS",
+      "finding": null,
+      "tolerance": null
+    }
+  ]
+}

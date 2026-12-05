@@ -1,0 +1,1497 @@
+{
+  "revision": "45de6e9ff1324ffafd0eca5f584ce55584983f06",
+  "mode": "regressions",
+  "plans": {},
+  "checks": [
+    {
+      "finding": "AUD02-F01",
+      "check": "true p=1, permuted columns and missing reference classes",
+      "expected": -0.0,
+      "actual": -0.0,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F01",
+      "check": "log-loss provenance p=1",
+      "expected": "log-loss-true-class-floor-1e-15-v2",
+      "actual": "log-loss-true-class-floor-1e-15-v2",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F01",
+      "check": "true p=0, permuted columns and missing reference classes",
+      "expected": 34.538776394910684,
+      "actual": 34.538776394910684,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F01",
+      "check": "log-loss provenance p=0",
+      "expected": "log-loss-true-class-floor-1e-15-v2",
+      "actual": "log-loss-true-class-floor-1e-15-v2",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F01",
+      "check": "true p=1e-16, permuted columns and missing reference classes",
+      "expected": 34.538776394910684,
+      "actual": 34.538776394910684,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F01",
+      "check": "log-loss provenance p=1e-16",
+      "expected": "log-loss-true-class-floor-1e-15-v2",
+      "actual": "log-loss-true-class-floor-1e-15-v2",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F01",
+      "check": "true p=1e-15, permuted columns and missing reference classes",
+      "expected": 34.538776394910684,
+      "actual": 34.538776394910684,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F01",
+      "check": "log-loss provenance p=1e-15",
+      "expected": "log-loss-true-class-floor-1e-15-v2",
+      "actual": "log-loss-true-class-floor-1e-15-v2",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F01",
+      "check": "true p=2e-15, permuted columns and missing reference classes",
+      "expected": 33.84562921435074,
+      "actual": 33.84562921435074,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F01",
+      "check": "log-loss provenance p=2e-15",
+      "expected": "log-loss-true-class-floor-1e-15-v2",
+      "actual": "log-loss-true-class-floor-1e-15-v2",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F01",
+      "check": "true p=0.4, permuted columns and missing reference classes",
+      "expected": 0.916290731874155,
+      "actual": 0.916290731874155,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F01",
+      "check": "log-loss provenance p=0.4",
+      "expected": "log-loss-true-class-floor-1e-15-v2",
+      "actual": "log-loss-true-class-floor-1e-15-v2",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F01",
+      "check": "no renormalization on accepted near-unit sum",
+      "expected": 0.6931471805599453,
+      "actual": 0.6931471805599453,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F01",
+      "check": "loss distinguishes floors from probabilities just above floor",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F02",
+      "check": "uncalibrated: fixed class denominator",
+      "expected": 0.2,
+      "actual": 0.2,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F02",
+      "check": "calibrated: fixed class denominator",
+      "expected": 0.13333333333333333,
+      "actual": 0.13333333333333333,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F02",
+      "check": "macro-F1 provenance",
+      "expected": {
+        "id": "macro-f1-fixed-classes-zero-undefined-v2",
+        "classes": [
+          "Wake",
+          "N1",
+          "N2",
+          "N3",
+          "REM"
+        ]
+      },
+      "actual": {
+        "id": "macro-f1-fixed-classes-zero-undefined-v2",
+        "classes": [
+          "Wake",
+          "N1",
+          "N2",
+          "N3",
+          "REM"
+        ]
+      },
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-decimal-v2, 3 bins: count and exact edges",
+      "expected": [
+        2,
+        7,
+        1
+      ],
+      "actual": [
+        2,
+        7,
+        1
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-decimal-v2, 3 bins: independent weighted gap",
+      "expected": 0.24690000000000004,
+      "actual": 0.2469,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-decimal-v2, 3 bins: definition metadata",
+      "expected": {
+        "ece_definition": "ece-top-label-decimal-v2",
+        "ece_bins": 3
+      },
+      "actual": {
+        "ece_definition": "ece-top-label-decimal-v2",
+        "ece_bins": 3
+      },
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-right-linspace-v1, 3 bins: count and exact edges",
+      "expected": [
+        2,
+        7,
+        1
+      ],
+      "actual": [
+        2,
+        7,
+        1
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-right-linspace-v1, 3 bins: independent weighted gap",
+      "expected": 0.24690000000000004,
+      "actual": 0.2469,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-right-linspace-v1, 3 bins: definition metadata",
+      "expected": {
+        "ece_definition": "ece-top-label-right-linspace-v1",
+        "ece_bins": 3
+      },
+      "actual": {
+        "ece_definition": "ece-top-label-right-linspace-v1",
+        "ece_bins": 3
+      },
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-left-linspace-v1, 3 bins: count and exact edges",
+      "expected": [
+        2,
+        7,
+        1
+      ],
+      "actual": [
+        2,
+        7,
+        1
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-left-linspace-v1, 3 bins: independent weighted gap",
+      "expected": 0.24690000000000004,
+      "actual": 0.2469,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-left-linspace-v1, 3 bins: definition metadata",
+      "expected": {
+        "ece_definition": "ece-top-label-left-linspace-v1",
+        "ece_bins": 3
+      },
+      "actual": {
+        "ece_definition": "ece-top-label-left-linspace-v1",
+        "ece_bins": 3
+      },
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-left-scaled-v1, 3 bins: count and exact edges",
+      "expected": [
+        2,
+        7,
+        1
+      ],
+      "actual": [
+        2,
+        7,
+        1
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-left-scaled-v1, 3 bins: independent weighted gap",
+      "expected": 0.24690000000000004,
+      "actual": 0.2469,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-left-scaled-v1, 3 bins: definition metadata",
+      "expected": {
+        "ece_definition": "ece-top-label-left-scaled-v1",
+        "ece_bins": 3
+      },
+      "actual": {
+        "ece_definition": "ece-top-label-left-scaled-v1",
+        "ece_bins": 3
+      },
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-decimal-v2, 10 bins: count and exact edges",
+      "expected": [
+        1,
+        0,
+        1,
+        1,
+        2,
+        1,
+        3,
+        0,
+        0,
+        1
+      ],
+      "actual": [
+        1,
+        0,
+        1,
+        1,
+        2,
+        1,
+        3,
+        0,
+        0,
+        1
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-decimal-v2, 10 bins: independent weighted gap",
+      "expected": 0.36490000000000006,
+      "actual": 0.36490000000000006,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-decimal-v2, 10 bins: definition metadata",
+      "expected": {
+        "ece_definition": "ece-top-label-decimal-v2",
+        "ece_bins": 10
+      },
+      "actual": {
+        "ece_definition": "ece-top-label-decimal-v2",
+        "ece_bins": 10
+      },
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-right-linspace-v1, 10 bins: count and exact edges",
+      "expected": [
+        1,
+        1,
+        0,
+        2,
+        1,
+        3,
+        1,
+        0,
+        0,
+        1
+      ],
+      "actual": [
+        1,
+        1,
+        0,
+        2,
+        1,
+        3,
+        1,
+        0,
+        0,
+        1
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-right-linspace-v1, 10 bins: independent weighted gap",
+      "expected": 0.3271,
+      "actual": 0.32710000000000006,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-right-linspace-v1, 10 bins: definition metadata",
+      "expected": {
+        "ece_definition": "ece-top-label-right-linspace-v1",
+        "ece_bins": 10
+      },
+      "actual": {
+        "ece_definition": "ece-top-label-right-linspace-v1",
+        "ece_bins": 10
+      },
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-left-linspace-v1, 10 bins: count and exact edges",
+      "expected": [
+        1,
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        0,
+        0,
+        1
+      ],
+      "actual": [
+        1,
+        0,
+        1,
+        1,
+        2,
+        2,
+        2,
+        0,
+        0,
+        1
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-left-linspace-v1, 10 bins: independent weighted gap",
+      "expected": 0.28490000000000004,
+      "actual": 0.28490000000000004,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-left-linspace-v1, 10 bins: definition metadata",
+      "expected": {
+        "ece_definition": "ece-top-label-left-linspace-v1",
+        "ece_bins": 10
+      },
+      "actual": {
+        "ece_definition": "ece-top-label-left-linspace-v1",
+        "ece_bins": 10
+      },
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-left-scaled-v1, 10 bins: count and exact edges",
+      "expected": [
+        1,
+        0,
+        1,
+        1,
+        2,
+        1,
+        3,
+        0,
+        0,
+        1
+      ],
+      "actual": [
+        1,
+        0,
+        1,
+        1,
+        2,
+        1,
+        3,
+        0,
+        0,
+        1
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-left-scaled-v1, 10 bins: independent weighted gap",
+      "expected": 0.36490000000000006,
+      "actual": 0.36490000000000006,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "ece-top-label-left-scaled-v1, 10 bins: definition metadata",
+      "expected": {
+        "ece_definition": "ece-top-label-left-scaled-v1",
+        "ece_bins": 10
+      },
+      "actual": {
+        "ece_definition": "ece-top-label-left-scaled-v1",
+        "ece_bins": 10
+      },
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "core entry ece-top-label-decimal-v2",
+      "expected": 0.13999999999999999,
+      "actual": 0.13999999999999996,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "core entry ece-top-label-right-linspace-v1",
+      "expected": 0.21,
+      "actual": 0.20999999999999996,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "calibration comparison ece-top-label-decimal-v2",
+      "expected": 0.13999999999999999,
+      "actual": 0.13999999999999996,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "calibration comparison ece-top-label-left-linspace-v1",
+      "expected": 0.07333333333333333,
+      "actual": 0.07333333333333328,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "Studio evaluate ece-top-label-decimal-v2",
+      "expected": 0.13999999999999999,
+      "actual": 0.13999999999999996,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "Studio evaluate ece-top-label-left-scaled-v1",
+      "expected": 0.13999999999999999,
+      "actual": 0.13999999999999996,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "unknown version",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Unknown ECE definition."
+    },
+    {
+      "finding": "AUD02-F04",
+      "check": "controlled rejection: short",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "invalid_stage_probabilities"
+    },
+    {
+      "finding": "AUD02-F04",
+      "check": "controlled rejection: extra",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "invalid_stage_probabilities"
+    },
+    {
+      "finding": "AUD02-F04",
+      "check": "controlled rejection: argmax mismatch outside intersection",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "invalid_stage_probabilities"
+    },
+    {
+      "finding": "AUD02-F04",
+      "check": "controlled rejection: nonboolean review",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "invalid_stage_probabilities"
+    },
+    {
+      "finding": "AUD02-F04",
+      "check": "reorder before argmax tie decision",
+      "expected": [
+        0,
+        [
+          0.4,
+          0.1,
+          0.05,
+          0.05,
+          0.4
+        ]
+      ],
+      "actual": [
+        0,
+        [
+          0.4,
+          0.1,
+          0.05,
+          0.05,
+          0.4
+        ]
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F04",
+      "check": "Studio run completes and records controlled exclusion",
+      "expected": [
+        0,
+        1,
+        "invalid_stage_probabilities"
+      ],
+      "actual": [
+        0,
+        1,
+        "invalid_stage_probabilities"
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "Studio summary schema and default ECE version",
+      "expected": [
+        "studio-development-reliability/2",
+        "ece-top-label-decimal-v2"
+      ],
+      "actual": [
+        "studio-development-reliability/2",
+        "ece-top-label-decimal-v2"
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "Studio refuses overwriting different version",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "reliability_output_conflict"
+    },
+    {
+      "finding": "AUD02-F05",
+      "check": "Studio separately persists historical definition",
+      "expected": "ece-top-label-left-scaled-v1",
+      "actual": "ece-top-label-left-scaled-v1",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F01",
+      "check": "50/100: covered, above, below, unavailable",
+      "expected": [
+        0,
+        0,
+        0,
+        2
+      ],
+      "actual": [
+        0,
+        0,
+        0,
+        2
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F01",
+      "check": "50/100: explicit frequency, threshold and absence cause",
+      "expected": [
+        50,
+        0.22,
+        {
+          "mains_band_unavailable": 2
+        }
+      ],
+      "actual": [
+        50.0,
+        0.22,
+        {
+          "mains_band_unavailable": 2
+        }
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F01",
+      "check": "50/100: mains event count",
+      "expected": 0,
+      "actual": 0,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD01-F02",
+      "check": "50/100: old nominal fields preserved",
+      "expected": [
+        0.011,
+        4.011
+      ],
+      "actual": [
+        0.011,
+        4.011
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F02",
+      "check": "50/100: actual sample support persisted",
+      "expected": {
+        "requested_start_s": 0.011,
+        "requested_end_s": 4.011,
+        "sample_start_s": 0.01,
+        "sample_end_s": 4.01,
+        "sample_start_index": 1,
+        "sample_end_index_exclusive": 401,
+        "sampling_frequency_hz": 100,
+        "rounding": "nearest-ties-to-even-half-open-v1"
+      },
+      "actual": {
+        "requested_start_s": 0.011,
+        "requested_end_s": 4.011,
+        "sample_start_s": 0.01,
+        "sample_end_s": 4.01,
+        "sample_start_index": 1,
+        "sample_end_index_exclusive": 401,
+        "sampling_frequency_hz": 100.0,
+        "rounding": "nearest-ties-to-even-half-open-v1"
+      },
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F02",
+      "check": "50/100: time-domain RMS on chosen samples",
+      "expected": 120.62950435113294,
+      "actual": 120.62950435113292,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD01-F02",
+      "check": "50/100: Lab native sample values at actual support",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F01",
+      "check": "50/160: covered, above, below, unavailable",
+      "expected": [
+        2,
+        1,
+        1,
+        0
+      ],
+      "actual": [
+        2,
+        1,
+        1,
+        0
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F01",
+      "check": "50/160: explicit frequency, threshold and absence cause",
+      "expected": [
+        50,
+        0.22,
+        {}
+      ],
+      "actual": [
+        50.0,
+        0.22,
+        {}
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F01",
+      "check": "50/160: mains event count",
+      "expected": 1,
+      "actual": 1,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD01-F02",
+      "check": "50/160: old nominal fields preserved",
+      "expected": [
+        0.009,
+        4.009
+      ],
+      "actual": [
+        0.009,
+        4.009
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F02",
+      "check": "50/160: actual sample support persisted",
+      "expected": {
+        "requested_start_s": 0.009,
+        "requested_end_s": 4.009,
+        "sample_start_s": 0.00625,
+        "sample_end_s": 4.00625,
+        "sample_start_index": 1,
+        "sample_end_index_exclusive": 641,
+        "sampling_frequency_hz": 160,
+        "rounding": "nearest-ties-to-even-half-open-v1"
+      },
+      "actual": {
+        "requested_start_s": 0.009,
+        "requested_end_s": 4.009,
+        "sample_start_s": 0.00625,
+        "sample_end_s": 4.00625,
+        "sample_start_index": 1,
+        "sample_end_index_exclusive": 641,
+        "sampling_frequency_hz": 160.0,
+        "rounding": "nearest-ties-to-even-half-open-v1"
+      },
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F02",
+      "check": "50/160: time-domain RMS on chosen samples",
+      "expected": 85.84799262359022,
+      "actual": 85.84799262359022,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD01-F02",
+      "check": "50/160: Lab native sample values at actual support",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F02",
+      "check": "actual support travels with persisted event",
+      "expected": {
+        "requested_start_s": 0.009,
+        "requested_end_s": 4.009,
+        "sample_start_s": 0.00625,
+        "sample_end_s": 4.00625,
+        "sample_start_index": 1,
+        "sample_end_index_exclusive": 641,
+        "sampling_frequency_hz": 160,
+        "rounding": "nearest-ties-to-even-half-open-v1"
+      },
+      "actual": {
+        "requested_start_s": 0.009,
+        "requested_end_s": 4.009,
+        "sample_start_s": 0.00625,
+        "sample_end_s": 4.00625,
+        "sample_start_index": 1,
+        "sample_end_index_exclusive": 641,
+        "sampling_frequency_hz": 160.0,
+        "rounding": "nearest-ties-to-even-half-open-v1"
+      },
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F02",
+      "check": "actual Quality page opens without exception",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F02",
+      "check": "workstation navigation completes",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F02",
+      "check": "Lab highlighted interval uses actual bounds",
+      "expected": [
+        0.00625,
+        4.00625
+      ],
+      "actual": [
+        0.00625,
+        4.00625
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F01",
+      "check": "older QC payload identified",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F01",
+      "check": "60/160: covered, above, below, unavailable",
+      "expected": [
+        2,
+        1,
+        1,
+        0
+      ],
+      "actual": [
+        2,
+        1,
+        1,
+        0
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F01",
+      "check": "60/160: explicit frequency, threshold and absence cause",
+      "expected": [
+        60,
+        0.22,
+        {}
+      ],
+      "actual": [
+        60.0,
+        0.22,
+        {}
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F01",
+      "check": "60/160: mains event count",
+      "expected": 1,
+      "actual": 1,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD01-F02",
+      "check": "60/160: old nominal fields preserved",
+      "expected": [
+        0.009,
+        4.009
+      ],
+      "actual": [
+        0.009,
+        4.009
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F02",
+      "check": "60/160: actual sample support persisted",
+      "expected": {
+        "requested_start_s": 0.009,
+        "requested_end_s": 4.009,
+        "sample_start_s": 0.00625,
+        "sample_end_s": 4.00625,
+        "sample_start_index": 1,
+        "sample_end_index_exclusive": 641,
+        "sampling_frequency_hz": 160,
+        "rounding": "nearest-ties-to-even-half-open-v1"
+      },
+      "actual": {
+        "requested_start_s": 0.009,
+        "requested_end_s": 4.009,
+        "sample_start_s": 0.00625,
+        "sample_end_s": 4.00625,
+        "sample_start_index": 1,
+        "sample_end_index_exclusive": 641,
+        "sampling_frequency_hz": 160.0,
+        "rounding": "nearest-ties-to-even-half-open-v1"
+      },
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F02",
+      "check": "60/160: time-domain RMS on chosen samples",
+      "expected": 85.84838787071077,
+      "actual": 85.84838787071077,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD01-F02",
+      "check": "60/160: Lab native sample values at actual support",
+      "expected": true,
+      "actual": true,
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F01",
+      "check": "explicit unavailable reason mains_no_reference_power",
+      "expected": [
+        "mains_no_reference_power",
+        null
+      ],
+      "actual": [
+        "mains_no_reference_power",
+        null
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F01",
+      "check": "explicit unavailable reason mains_short_window",
+      "expected": [
+        "mains_short_window",
+        null
+      ],
+      "actual": [
+        "mains_short_window",
+        null
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD01-F01",
+      "check": "explicit unavailable reason mains_invalid_samples",
+      "expected": [
+        "mains_invalid_samples",
+        null
+      ],
+      "actual": [
+        "mains_invalid_samples",
+        null
+      ],
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "predict rejects negative",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probabilities must be between 0 and 1."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "calibrator rejects output negative",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probabilities must be between 0 and 1."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "core Brier rejects negative",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probabilities must be between 0 and 1."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "predict rejects non-unit sum",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Every probability row must sum to 1."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "calibrator rejects output non-unit sum",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Every probability row must sum to 1."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "core Brier rejects non-unit sum",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Every probability row must sum to 1."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "predict rejects NaN",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix contains NaN or infinite values."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "calibrator rejects output NaN",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix contains NaN or infinite values."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "core Brier rejects NaN",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix contains NaN or infinite values."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "predict rejects Inf",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix contains NaN or infinite values."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "calibrator rejects output Inf",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix contains NaN or infinite values."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "core Brier rejects Inf",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix contains NaN or infinite values."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "predict rejects ragged",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix must be a rectangular numeric array."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "calibrator rejects output ragged",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix must be a rectangular numeric array."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "core Brier rejects ragged",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix must be a rectangular numeric array."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "predict rejects short",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix must have 5 columns."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "calibrator rejects output short",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix must have 5 columns."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "core Brier rejects short",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix must have 5 columns."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "predict rejects numeric strings",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix must be a rectangular numeric array."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "calibrator rejects output numeric strings",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix must be a rectangular numeric array."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "core Brier rejects numeric strings",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix must be a rectangular numeric array."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "predict rejects extra rows",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix must have 1 rows."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "calibrator rejects output extra rows",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix must have 1 rows."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "core Brier rejects extra rows",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Probability matrix must have 1 rows."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "core rejects bin count 0",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "number_of_bins must be a positive integer."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "core rejects bin count -1",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "number_of_bins must be a positive integer."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "core rejects bin count True",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "number_of_bins must be a positive integer."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "core rejects bin count 2.1",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "number_of_bins must be a positive integer."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "predictor rejects duplicate classifier classes",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "Model classes do not match configured stage_order. model_classes=['Wake', 'Wake', 'N2', 'N3', 'REM'], stage_order=('Wake', 'N1', 'N2', 'N3', 'REM')"
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "calibration comparison rejects fractional label",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null,
+      "detail": "y_true must be a one-dimensional sequence of integer labels."
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "probabilities within 1e-8 sum tolerance accepted",
+      "expected": 1.000000005,
+      "actual": 1.000000005,
+      "passed": true,
+      "abs_tol": 1e-12,
+      "rel_tol": 1e-12
+    },
+    {
+      "finding": "AUD02-F03",
+      "check": "direct decoder rejects duplicate stage order",
+      "expected": "ValueError",
+      "actual": "ValueError",
+      "passed": true,
+      "abs_tol": null,
+      "rel_tol": null
+    }
+  ],
+  "passed": 118,
+  "failed": 0
+}

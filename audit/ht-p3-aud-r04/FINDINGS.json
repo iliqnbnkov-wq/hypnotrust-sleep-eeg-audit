@@ -1,0 +1,94 @@
+{
+  "schema": "ht-p3-aud-r04-findings/1",
+  "target": "45de6e9ff1324ffafd0eca5f584ce55584983f06",
+  "baseline": "1a488903c5221df657d09857e137d98fb7ce2c4a",
+  "verdict": "PASS",
+  "recommendation": "controlled release integration",
+  "resolved": [
+    {
+      "id": "AUD05-F01",
+      "severity": "P2",
+      "status": "RESOLVED",
+      "evidence": "replay-selection.json"
+    },
+    {
+      "id": "AUD06-F01",
+      "severity": "P2",
+      "status": "RESOLVED",
+      "evidence": "replay-reports.json"
+    },
+    {
+      "id": "AUD06-F02",
+      "severity": "P3",
+      "status": "RESOLVED",
+      "evidence": "replay-reports.json"
+    },
+    {
+      "id": "AUD-01-F01",
+      "status": "RESOLVED",
+      "evidence": "r02-regressions.json"
+    },
+    {
+      "id": "AUD-01-F02",
+      "status": "RESOLVED",
+      "evidence": "r02-regressions.json"
+    },
+    {
+      "id": "AUD-02-F01",
+      "status": "RESOLVED",
+      "evidence": "r02-regressions.json"
+    },
+    {
+      "id": "AUD-02-F02",
+      "status": "RESOLVED",
+      "evidence": "r02-regressions.json"
+    },
+    {
+      "id": "AUD-02-F03",
+      "status": "RESOLVED",
+      "evidence": "r02-regressions.json"
+    },
+    {
+      "id": "AUD-02-F04",
+      "status": "RESOLVED",
+      "evidence": "r02-regressions.json"
+    },
+    {
+      "id": "AUD-02-F05",
+      "status": "RESOLVED",
+      "evidence": "r02-regressions.json"
+    },
+    {
+      "id": "AUD-03-F01",
+      "status": "RESOLVED",
+      "evidence": "r02-isolation.json"
+    },
+    {
+      "id": "AUD-03-F02",
+      "status": "RESOLVED",
+      "evidence": "r02-isolation.json"
+    },
+    {
+      "id": "R03-F01",
+      "severity": "P2",
+      "status": "RESOLVED",
+      "evidence": [
+        "replay-baseline.json",
+        "replay-reports.json",
+        "archive-checks.json"
+      ]
+    }
+  ],
+  "open": [
+    {
+      "id": "R04-F01",
+      "severity": "P3",
+      "status": "UNRESOLVED",
+      "release_blocking": false,
+      "expected_bg": "Контролиран отказ при липса на задължителна структура",
+      "observed_bg": "Самосъгласуван JSON без review минава помощното зареждане без доверен ID, а JSON износът прекъсва с KeyError.",
+      "scope_bg": "Довереният режим отхвърля същия изменен архив преди износ.",
+      "evidence": "archive-checks.json"
+    }
+  ]
+}

@@ -1,0 +1,202 @@
+{
+  "schema": "ht-p3-aud-r04-test-evidence/1",
+  "target": "45de6e9ff1324ffafd0eca5f584ce55584983f06",
+  "baseline": "1a488903c5221df657d09857e137d98fb7ce2c4a",
+  "published_r03_audit": "3ab8ac236ba93c572689865b31ae80b245b6b563",
+  "suites": {
+    "replay-baseline.json": {
+      "passed": 48,
+      "findings": 1,
+      "exit": 1
+    },
+    "replay-reports.json": {
+      "passed": 49,
+      "findings": 0,
+      "exit": 0
+    },
+    "review-engine.json": {
+      "passed": 27,
+      "findings": 0,
+      "exit": 0
+    },
+    "replay-selection.json": {
+      "passed": 28,
+      "findings": 0,
+      "exit": 0
+    },
+    "r02-isolation.json": {
+      "passed": 93,
+      "findings": 0,
+      "exit": 0
+    },
+    "r02-regressions.json": {
+      "passed": 118,
+      "findings": 0,
+      "exit": 0
+    },
+    "r02-historical.json": {
+      "passed": 7,
+      "findings": 0,
+      "exit": 0,
+      "baseline_plan_identical": true
+    },
+    "archive-checks.json": {
+      "passed": 151,
+      "findings": 2,
+      "exit": 1
+    }
+  },
+  "sha256": {
+    "replay-baseline.json": "d12fe8af79ee1e8b1188d360e49f78aaefc5eded078d9ce89b8d1917219db92e",
+    "replay-reports.json": "819c7bd91fbf45647e46dbb600964def85484fcfea2878a1534f0e1c0ced8385",
+    "review-engine.json": "e95d93f9a0e5201b3b45402f70aa2b570a2f58c69bd78de580aa7aa5439c4281",
+    "replay-selection.json": "4ca61fc54fc1cb3cd8bbb7eff06f71424ed447805ec91dcdf4d73e39e9f6ded0",
+    "r02-isolation.json": "18849303dbf687051fe5f7cc6b6e84e45c4c4374c20648feb81fa3a43dcdf7a0",
+    "r02-regressions.json": "e14f0dc2cf30b274c81557f906d8a4a5bd6379d78fd42c3002ed217762b4f236",
+    "r02-historical.json": "d9adc45e5bc368ee9a64e2e0f9573545ab6a673fbb139d2fa870501139bfdea5",
+    "archive-checks.json": "ce35af45dd9987ac40d939dfedeeb205e7f9bba0b075154da8c07bfc69a1de8c",
+    "ci.json": "47fbcc2749beca0cd498d0fdd1b26ebc880108167577c39c3cbead7b64f81543"
+  },
+  "archive_runtime": {
+    "matplotlib": "3.11.0",
+    "numpy": "2.5.0",
+    "edfio": "0.4.13",
+    "fonttools": "4.63.0",
+    "pillow": "12.3.0"
+  },
+  "cross_version_byte_comparisons": 32,
+  "ci": {
+    "repository": "iliqnbnkov-wq/hypnotrust-sleep-eeg-audit",
+    "pr": {
+      "number": 8,
+      "draft": true,
+      "merged": false,
+      "head": "45de6e9ff1324ffafd0eca5f584ce55584983f06",
+      "base": "1a488903c5221df657d09857e137d98fb7ce2c4a"
+    },
+    "runs": [
+      {
+        "event": "push",
+        "id": 47565217077,
+        "conclusion": "success",
+        "jobs": [
+          {
+            "id": 145815316289,
+            "name": "Python 3.12 · ubuntu-latest · synthetic EDF",
+            "conclusion": "success",
+            "steps": [
+              {
+                "name": "Install Studio runtime and test dependencies",
+                "conclusion": "success"
+              },
+              {
+                "name": "Check Python syntax",
+                "conclusion": "success"
+              },
+              {
+                "name": "Verify HTTP readiness and first render for both Studio entry points",
+                "conclusion": "success"
+              },
+              {
+                "name": "Exercise the release benchmark with a one-hour synthetic recording",
+                "conclusion": "success"
+              },
+              {
+                "name": "Test ingestion, full-record analysis, review grouping, budgets, reports and protected scope",
+                "conclusion": "success"
+              }
+            ]
+          },
+          {
+            "id": 145815316573,
+            "name": "Python 3.12 · windows-latest · synthetic EDF",
+            "conclusion": "success",
+            "steps": [
+              {
+                "name": "Install Studio runtime and test dependencies",
+                "conclusion": "success"
+              },
+              {
+                "name": "Check Python syntax",
+                "conclusion": "success"
+              },
+              {
+                "name": "Verify HTTP readiness and first render for both Studio entry points",
+                "conclusion": "success"
+              },
+              {
+                "name": "Exercise the release benchmark with a one-hour synthetic recording",
+                "conclusion": "success"
+              },
+              {
+                "name": "Test ingestion, full-record analysis, review grouping, budgets, reports and protected scope",
+                "conclusion": "success"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "event": "pull_request",
+        "id": 47565390659,
+        "conclusion": "success",
+        "jobs": [
+          {
+            "id": 145815860697,
+            "name": "Python 3.12 · windows-latest · synthetic EDF",
+            "conclusion": "success",
+            "steps": [
+              {
+                "name": "Install Studio runtime and test dependencies",
+                "conclusion": "success"
+              },
+              {
+                "name": "Check Python syntax",
+                "conclusion": "success"
+              },
+              {
+                "name": "Verify HTTP readiness and first render for both Studio entry points",
+                "conclusion": "success"
+              },
+              {
+                "name": "Exercise the release benchmark with a one-hour synthetic recording",
+                "conclusion": "success"
+              },
+              {
+                "name": "Test ingestion, full-record analysis, review grouping, budgets, reports and protected scope",
+                "conclusion": "success"
+              }
+            ]
+          },
+          {
+            "id": 145815860902,
+            "name": "Python 3.12 · ubuntu-latest · synthetic EDF",
+            "conclusion": "success",
+            "steps": [
+              {
+                "name": "Install Studio runtime and test dependencies",
+                "conclusion": "success"
+              },
+              {
+                "name": "Check Python syntax",
+                "conclusion": "success"
+              },
+              {
+                "name": "Verify HTTP readiness and first render for both Studio entry points",
+                "conclusion": "success"
+              },
+              {
+                "name": "Exercise the release benchmark with a one-hour synthetic recording",
+                "conclusion": "success"
+              },
+              {
+                "name": "Test ingestion, full-record analysis, review grouping, budgets, reports and protected scope",
+                "conclusion": "success"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

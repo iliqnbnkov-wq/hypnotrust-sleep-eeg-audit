@@ -1,0 +1,1114 @@
+{
+  "target": "45de6e9ff1324ffafd0eca5f584ce55584983f06",
+  "baseline": "1a488903c5221df657d09857e137d98fb7ce2c4a",
+  "count": {
+    "PASS": 151,
+    "FINDING": 2,
+    "UNEXPECTED": 0
+  },
+  "checks": [
+    {
+      "check": "R03-F01 baseline reproduced independently with new fixture",
+      "expected": {
+        "stale_identifier_retained": true,
+        "canonical_identifier_changed": true
+      },
+      "actual": {
+        "stale_identifier_retained": true,
+        "canonical_identifier_changed": true
+      },
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Baseline immutable_snapshot/bg: independent canonical SHA-256",
+      "expected": "eae458f7bba6bbd1a30b735477b755bd74e957a47954ad97271c9319c6bcef87",
+      "actual": "eae458f7bba6bbd1a30b735477b755bd74e957a47954ad97271c9319c6bcef87",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Target canonical SHA-256 immutable_snapshot/bg",
+      "expected": "eae458f7bba6bbd1a30b735477b755bd74e957a47954ad97271c9319c6bcef87",
+      "actual": "eae458f7bba6bbd1a30b735477b755bd74e957a47954ad97271c9319c6bcef87",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Baseline archive immutable_snapshot/bg restores exact document",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Mode preserved immutable_snapshot/bg",
+      "expected": "immutable_snapshot",
+      "actual": "immutable_snapshot",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility immutable_snapshot/bg to json/bg",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility immutable_snapshot/bg to csv/bg",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility immutable_snapshot/bg to html/bg",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility immutable_snapshot/bg to pdf/bg",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility immutable_snapshot/bg to json/en",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility immutable_snapshot/bg to csv/en",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility immutable_snapshot/bg to html/en",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility immutable_snapshot/bg to pdf/en",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Baseline immutable_snapshot/en: independent canonical SHA-256",
+      "expected": "eae458f7bba6bbd1a30b735477b755bd74e957a47954ad97271c9319c6bcef87",
+      "actual": "eae458f7bba6bbd1a30b735477b755bd74e957a47954ad97271c9319c6bcef87",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Target canonical SHA-256 immutable_snapshot/en",
+      "expected": "eae458f7bba6bbd1a30b735477b755bd74e957a47954ad97271c9319c6bcef87",
+      "actual": "eae458f7bba6bbd1a30b735477b755bd74e957a47954ad97271c9319c6bcef87",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Baseline archive immutable_snapshot/en restores exact document",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Mode preserved immutable_snapshot/en",
+      "expected": "immutable_snapshot",
+      "actual": "immutable_snapshot",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility immutable_snapshot/en to json/bg",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility immutable_snapshot/en to csv/bg",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility immutable_snapshot/en to html/bg",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility immutable_snapshot/en to pdf/bg",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility immutable_snapshot/en to json/en",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility immutable_snapshot/en to csv/en",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility immutable_snapshot/en to html/en",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility immutable_snapshot/en to pdf/en",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Baseline current_review/bg: independent canonical SHA-256",
+      "expected": "0268a75a8c8c922aefe0db2a7dbbbaf4c7f382f60ce97625665f06603166f8ef",
+      "actual": "0268a75a8c8c922aefe0db2a7dbbbaf4c7f382f60ce97625665f06603166f8ef",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Target canonical SHA-256 current_review/bg",
+      "expected": "0268a75a8c8c922aefe0db2a7dbbbaf4c7f382f60ce97625665f06603166f8ef",
+      "actual": "0268a75a8c8c922aefe0db2a7dbbbaf4c7f382f60ce97625665f06603166f8ef",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Baseline archive current_review/bg restores exact document",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Mode preserved current_review/bg",
+      "expected": "current_review",
+      "actual": "current_review",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility current_review/bg to json/bg",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility current_review/bg to csv/bg",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility current_review/bg to html/bg",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility current_review/bg to pdf/bg",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility current_review/bg to json/en",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility current_review/bg to csv/en",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility current_review/bg to html/en",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility current_review/bg to pdf/en",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Baseline current_review/en: independent canonical SHA-256",
+      "expected": "0268a75a8c8c922aefe0db2a7dbbbaf4c7f382f60ce97625665f06603166f8ef",
+      "actual": "0268a75a8c8c922aefe0db2a7dbbbaf4c7f382f60ce97625665f06603166f8ef",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Target canonical SHA-256 current_review/en",
+      "expected": "0268a75a8c8c922aefe0db2a7dbbbaf4c7f382f60ce97625665f06603166f8ef",
+      "actual": "0268a75a8c8c922aefe0db2a7dbbbaf4c7f382f60ce97625665f06603166f8ef",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Baseline archive current_review/en restores exact document",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Mode preserved current_review/en",
+      "expected": "current_review",
+      "actual": "current_review",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility current_review/en to json/bg",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility current_review/en to csv/bg",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility current_review/en to html/bg",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility current_review/en to pdf/bg",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility current_review/en to json/en",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility current_review/en to csv/en",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility current_review/en to html/en",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Compatibility current_review/en to pdf/en",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Reproducible PDF/bg, process seed 41",
+      "expected": "20329dc184e4a27326a103d0a521b637789658aea5a4acdb9e553f6a1efb1212",
+      "actual": "20329dc184e4a27326a103d0a521b637789658aea5a4acdb9e553f6a1efb1212",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Reproducible PDF/bg, process seed 41 no volatile dates",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Reproducible PDF/bg, process seed 113",
+      "expected": "20329dc184e4a27326a103d0a521b637789658aea5a4acdb9e553f6a1efb1212",
+      "actual": "20329dc184e4a27326a103d0a521b637789658aea5a4acdb9e553f6a1efb1212",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Reproducible PDF/bg, process seed 113 no volatile dates",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Reproducible PDF/en, process seed 41",
+      "expected": "bbe9564db104045f8b3ffc6fd707a1f41c6d84796dab488c9259a8bafdb4aebb",
+      "actual": "bbe9564db104045f8b3ffc6fd707a1f41c6d84796dab488c9259a8bafdb4aebb",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Reproducible PDF/en, process seed 41 no volatile dates",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Reproducible PDF/en, process seed 113",
+      "expected": "bbe9564db104045f8b3ffc6fd707a1f41c6d84796dab488c9259a8bafdb4aebb",
+      "actual": "bbe9564db104045f8b3ffc6fd707a1f41c6d84796dab488c9259a8bafdb4aebb",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Reproducible PDF/en, process seed 113 no volatile dates",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Prepared valid document accepts uppercase independently trusted hash",
+      "expected": "eae458f7bba6bbd1a30b735477b755bd74e957a47954ad97271c9319c6bcef87",
+      "actual": "eae458f7bba6bbd1a30b735477b755bd74e957a47954ad97271c9319c6bcef87",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "UTF-8 BOM binary archive accepted",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Unicode string archive accepted",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Only localization projection is stripped",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "measurement: parser rejects stale or replaced ID",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "measurement: json dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "measurement: json direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "measurement: csv dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "measurement: csv direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "measurement: html dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "measurement: html direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "measurement: pdf dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "measurement: pdf direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "group decision: parser rejects stale or replaced ID",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "group decision: json dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "group decision: json direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "group decision: csv dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "group decision: csv direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "group decision: html dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "group decision: html direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "group decision: pdf dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "group decision: pdf direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "original decision: parser rejects stale or replaced ID",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "original decision: json dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "original decision: json direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "original decision: csv dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "original decision: csv direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "original decision: html dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "original decision: html direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "original decision: pdf dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "original decision: pdf direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "provenance revision: parser rejects stale or replaced ID",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "provenance revision: json dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "provenance revision: json direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "provenance revision: csv dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "provenance revision: csv direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "provenance revision: html dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "provenance revision: html direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "provenance revision: pdf dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "provenance revision: pdf direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "scientific limitation: parser rejects stale or replaced ID",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "scientific limitation: json dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "scientific limitation: json direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "scientific limitation: csv dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "scientific limitation: csv direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "scientific limitation: html dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "scientific limitation: html direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "scientific limitation: pdf dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "scientific limitation: pdf direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "embedded identifier: parser rejects stale or replaced ID",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "embedded identifier: json dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "embedded identifier: json direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "embedded identifier: csv dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "embedded identifier: csv direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "embedded identifier: html dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "embedded identifier: html direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "embedded identifier: pdf dispatcher rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "embedded identifier: pdf direct export rejects",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Recomputed embedded ID verifies only self-consistency without a trust anchor",
+      "expected": "e27ed0469efd90b93f45490eb3918f410133a42c79fc6feb6983f7367fac68a2",
+      "actual": "e27ed0469efd90b93f45490eb3918f410133a42c79fc6feb6983f7367fac68a2",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Recomputed archive rejected against independent known ID",
+      "expected": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Prepared validation parameter rejects recomputed attacker ID",
+      "expected": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Recomputed ID rejected by json/bg",
+      "expected": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Recomputed ID rejected by json/en",
+      "expected": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Recomputed ID rejected by csv/bg",
+      "expected": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Recomputed ID rejected by csv/en",
+      "expected": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Recomputed ID rejected by html/bg",
+      "expected": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Recomputed ID rejected by html/en",
+      "expected": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Recomputed ID rejected by pdf/bg",
+      "expected": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Recomputed ID rejected by pdf/en",
+      "expected": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "ReviewBackend forwards independent trusted identifier",
+      "expected": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Freezing a modified prepared document cannot silently stamp a fresh ID",
+      "expected": "ReportIntegrityError:report_integrity_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "truncated",
+      "expected": "ReportIntegrityError:report_archive_invalid",
+      "actual": "ReportIntegrityError:report_archive_invalid",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "non-UTF8",
+      "expected": "ReportIntegrityError:report_archive_invalid",
+      "actual": "ReportIntegrityError:report_archive_invalid",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "array root",
+      "expected": "ReportIntegrityError:report_archive_invalid",
+      "actual": "ReportIntegrityError:report_archive_invalid",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "null root",
+      "expected": "ReportIntegrityError:report_archive_invalid",
+      "actual": "ReportIntegrityError:report_archive_invalid",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "nested JSON duplicate",
+      "expected": "ReportIntegrityError:report_archive_invalid",
+      "actual": "ReportIntegrityError:report_archive_invalid",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "root duplicate",
+      "expected": "ReportIntegrityError:report_archive_invalid",
+      "actual": "ReportIntegrityError:report_archive_invalid",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "escaped duplicate",
+      "expected": "ReportIntegrityError:report_archive_invalid",
+      "actual": "ReportIntegrityError:report_archive_invalid",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "nonfinite NaN",
+      "expected": "ReportIntegrityError:report_archive_invalid",
+      "actual": "ReportIntegrityError:report_archive_invalid",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "nonfinite infinity",
+      "expected": "ReportIntegrityError:report_archive_invalid",
+      "actual": "ReportIntegrityError:report_archive_invalid",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "mixed finding shape",
+      "expected": "ReportIntegrityError:report_archive_invalid",
+      "actual": "ReportIntegrityError:report_archive_invalid",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "untyped provenance",
+      "expected": "ReportIntegrityError:report_archive_invalid",
+      "actual": "ReportIntegrityError:report_archive_invalid",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Deeply nested alteration produces controlled refusal",
+      "expected": true,
+      "actual": true,
+      "status": "PASS",
+      "finding": null,
+      "controlled_error": "ReportIntegrityError:report_integrity_mismatch"
+    },
+    {
+      "check": "missing embedded ID",
+      "expected": "ReportIntegrityError:report_archive_unverifiable",
+      "actual": "ReportIntegrityError:report_archive_unverifiable",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "missing provenance",
+      "expected": "ReportIntegrityError:report_archive_unverifiable",
+      "actual": "ReportIntegrityError:report_archive_unverifiable",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "unsupported document schema",
+      "expected": "ReportIntegrityError:report_archive_unverifiable",
+      "actual": "ReportIntegrityError:report_archive_unverifiable",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "unsupported manifest schema",
+      "expected": "ReportIntegrityError:report_archive_unverifiable",
+      "actual": "ReportIntegrityError:report_archive_unverifiable",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "malformed embedded ID",
+      "expected": "ReportIntegrityError:report_integrity_invalid_id",
+      "actual": "ReportIntegrityError:report_integrity_invalid_id",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Duplicate ID key in complete, otherwise valid archive",
+      "expected": "ReportIntegrityError:report_archive_invalid",
+      "actual": "ReportIntegrityError:report_archive_invalid",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Syntactically valid numeric overflow fails closed",
+      "expected": "ReportIntegrityError:report_archive_invalid",
+      "actual": "ReportIntegrityError:report_archive_invalid",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Malformed trusted identifier (str)",
+      "expected": "ReportIntegrityError:report_integrity_invalid_expected_id",
+      "actual": "ReportIntegrityError:report_integrity_invalid_expected_id",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Malformed trusted identifier (str)",
+      "expected": "ReportIntegrityError:report_integrity_invalid_expected_id",
+      "actual": "ReportIntegrityError:report_integrity_invalid_expected_id",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Malformed trusted identifier (int)",
+      "expected": "ReportIntegrityError:report_integrity_invalid_expected_id",
+      "actual": "ReportIntegrityError:report_integrity_invalid_expected_id",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "Missing essential report section despite a matching embedded hash",
+      "expected": "ReportIntegrityError:report_archive_invalid",
+      "actual": "accepted",
+      "status": "FINDING",
+      "finding": "R04-F01"
+    },
+    {
+      "check": "Malformed rehashed structure fails trusted-ID check",
+      "expected": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "actual": "ReportIntegrityError:report_integrity_expected_mismatch",
+      "status": "PASS",
+      "finding": null
+    },
+    {
+      "check": "No uncaught renderer exception for self-consistent malformed report",
+      "expected": "ReportIntegrityError:report_archive_invalid",
+      "actual": "KeyError",
+      "status": "FINDING",
+      "finding": "R04-F01"
+    }
+  ],
+  "export_hashes": {
+    "immutable_snapshot-bg.json": "6c46c012e63d6448ad3f153e4040fdcc9c3310ae10dd82e6fcac2be8490d3962",
+    "immutable_snapshot-bg.csv": "dc0ec1188ef7aa952ba3a2ca720d48bb1ec2ed588facbd117bbcbc74b0acae10",
+    "immutable_snapshot-bg.html": "665007c3d4149ca5668cf1714c80802aae6c76f755e1d51fb25f7be28cc91f03",
+    "immutable_snapshot-bg.pdf": "20329dc184e4a27326a103d0a521b637789658aea5a4acdb9e553f6a1efb1212",
+    "immutable_snapshot-en.json": "89256253c1b3f69d33681faef58804c2d18027785e2661453a2b1489502136e1",
+    "immutable_snapshot-en.csv": "fd25b02921757c3c0d7a049eac23f8b478fe5bc917f28e68d55371a2784074a7",
+    "immutable_snapshot-en.html": "7f4f19c4c56925a5817165d0b4d7f61b832645f2055286a3f7476abc088ef493",
+    "immutable_snapshot-en.pdf": "bbe9564db104045f8b3ffc6fd707a1f41c6d84796dab488c9259a8bafdb4aebb",
+    "current_review-bg.json": "f9b11351b995476a63ff46aed5dd71001d4133c95d87d3d0220d143457f1f310",
+    "current_review-bg.csv": "6fb9cf1db8059ea49d8d8aa5313f283a5d016d4cca165001ec1482fbcfd641b8",
+    "current_review-bg.html": "2b8526f76941557a6f1be34d1ce1fb13f1517b96bca2cbe996e250c113969c86",
+    "current_review-bg.pdf": "46ffbe4faab084583b85e95874e56c4f8e88f87ccb1f7980008fceb3c43113c1",
+    "current_review-en.json": "5cac67d6979f88e4eebc45ede925608db4c3b62c8e62cdb1965ae3eeb8177cf2",
+    "current_review-en.csv": "71e08d5f7cac41eaaa96d0dfb44bf30714c37ed2600d04ed1ab5c21db68cb0fa",
+    "current_review-en.html": "74ea3f8db2f1f2aada6a98dea67ec2bf812c44da56b3d8a98f7e001fc81a383e",
+    "current_review-en.pdf": "76e107d134f57c5728e0eb74b29e81542510acc8b97a69033220bed9c4340d4e"
+  },
+  "runtime": {
+    "matplotlib": "3.11.0",
+    "numpy": "2.5.0",
+    "edfio": "0.4.13",
+    "fonttools": "4.63.0",
+    "pillow": "12.3.0"
+  }
+}

@@ -1,0 +1,146 @@
+{
+  "revision": "45de6e9ff1324ffafd0eca5f584ce55584983f06",
+  "checks": [
+    {
+      "check": "app session rendered without exceptions",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "technical group carries exact recording and evidence revisions",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "app session rendered without exceptions",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "empty lane clears selected group",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "empty lane removes old action",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "app session rendered without exceptions",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "nonempty unrelated lane selects only member of that lane",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "app session rendered without exceptions",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "app session rendered without exceptions",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "app session rendered without exceptions",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "navigation Lab retains exact group and fractional coordinates",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "app session rendered without exceptions",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "return to Findings retains valid selected group",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "app session rendered without exceptions",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "app session rendered without exceptions",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "Findings to Report keeps group and freezes evidence",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "app session rendered without exceptions",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "return from Report keeps valid group",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "app session rendered without exceptions",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "revision change clears old Lab selection and old return action",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "out-of-date immutable snapshot remains available with a warning",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "out-of-date selected current report blocks export",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "app session rendered without exceptions",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "Findings selects only new evidence review group",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "app session rendered without exceptions",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "recording change removes previous selection",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "second recording opens report without first recording snapshot",
+      "expected": true,
+      "actual": true
+    },
+    {
+      "check": "old snapshot still projects old synthetic revision",
+      "expected": true,
+      "actual": true
+    }
+  ],
+  "passed": 28
+}
