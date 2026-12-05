@@ -72,7 +72,7 @@ $env:HYPNOTRUST_STUDIO_DATA = Join-Path ([IO.Path]::GetTempPath()) ('hypnotrust-
 
 ## Ubuntu · Bash
 
-Използвайте `python3.12` с работещ модул `venv`.
+CI проверката използва Ubuntu 24.04. Използвайте `python3.12` с работещ модул `venv`. За точно повторение използвайте CPython 3.12.10.
 
 ```bash
 python3.12 -m venv .venv-studio

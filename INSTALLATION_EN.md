@@ -72,7 +72,7 @@ $env:HYPNOTRUST_STUDIO_DATA = Join-Path ([IO.Path]::GetTempPath()) ('hypnotrust-
 
 ## Ubuntu · Bash
 
-Use a `python3.12` installation with `venv` available.
+The Ubuntu CI runner uses Ubuntu 24.04. Use a `python3.12` installation with `venv` available. Use CPython 3.12.10 to match the verified CI runtime exactly.
 
 ```bash
 python3.12 -m venv .venv-studio

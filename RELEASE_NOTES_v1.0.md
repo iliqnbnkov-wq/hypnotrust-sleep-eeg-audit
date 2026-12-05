@@ -28,9 +28,11 @@ Only release documentation and CI configuration are layered on the accepted prod
 | Local startup smoke | On the Windows test machine the Workstation was HTTP-ready in 1.092 s and first-render ready in 6.9188 s. The previous Studio took 1.0789 s and 2.8274 s respectively. These are single-run measurements. |
 | Synthetic EDF and review | Local one-hour run analyzed 1,440 channel-windows and produced 26 original evidence entries in 9 selected groups, with 45.0 s of unique coverage. JSON, CSV, HTML and PDF were generated. Peak process RSS was 227.47 MiB. |
 | Full Studio selection and both languages | Local Windows outcome **288 passed, 10 subtests passed**, with two scikit-learn warnings in a single-class metric fixture. The suite covers native signal, spectral/QC, specialist decisions, revision and export scope, trusted-archive verification, and both locales. |
-| Clean Windows and Ubuntu CI | Both use CPython 3.12.10 in new environments, the same Studio test selection, `pip check`, syntax, two startup checks and the one-hour synthetic workload. Consult the run corresponding to the published head. [Candidate CI runs](https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/actions/workflows/studio-ci.yml?query=branch%3Arelease%2Fhypnotrust-research-v1.0) |
+| Clean Windows and Ubuntu CI | The Windows and Ubuntu 24.04 jobs use CPython 3.12.10 in new environments, with the same Studio test selection, `pip check`, syntax, two startup checks and the one-hour synthetic workload. Consult the run corresponding to the published head. [Candidate CI runs](https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/actions/workflows/studio-ci.yml?query=branch%3Arelease%2Fhypnotrust-research-v1.0) |
 | Reproduction and demonstration | [Windows and Ubuntu setup in English](INSTALLATION_EN.md) · [Инсталиране на български](INSTALLATION_BG.md) · [Синтетична демонстрация](DEMONSTRATION_GUIDE_BG.md) |
 | Integration and publication | One consolidated Draft PR targeting `main`. Integration and any stable publication are owner decisions. Earlier drafts are preserved. |
+
+CI pins Ubuntu 24.04 because the initial Ubuntu 26.04 runner could not provision Python 3.12.10. That attempt stopped at runtime setup. [Initial Ubuntu CI log](https://github.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/actions/runs/47569495100/job/145828809787)
 
 ## Existing pull request disposition
 

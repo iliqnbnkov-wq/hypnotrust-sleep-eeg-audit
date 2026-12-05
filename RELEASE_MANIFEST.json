@@ -134,7 +134,7 @@
     "workstation_entry_point": "app/studio_ux.py",
     "supported_verification_platforms": [
       "Windows",
-      "Ubuntu"
+      "Ubuntu 24.04"
     ],
     "demo_scope": "synthetic EDF with isolated temporary registry"
   },
