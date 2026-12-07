@@ -29,3 +29,11 @@ Review test dependencies before execution and exclude tests that would access pr
 ## Next incomplete checkpoint
 
 CP1 (F001 and F002). Resume in Codex Cloud with GitHub write access from the CP0 commit on the authorized feature branch. Update this status with actual results after each checkpoint. No implementation or test execution has begun.
+
+## CP1 implementation in progress
+
+Cloud verified the CP0 remote ref and found no matching PR. A blob-filtered sparse checkout supplied the approved application modules. This increment adds separate evidence-based training and calibration strata and leaves historical membership unknown. Quality and full-night spectral writers persist measured channel support. Staging uses the union of measured epochs. The workstation and report use elapsed interval unions, with requested bounds kept separate. A 300-second measurement in an eight-hour recording displays as 1.04%.
+
+Verification command: `PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=src python tests/studio/test_scientific_integrity_rc2_cp1.py -v`. Four synthetic tests passed, zero skips and zero failures. An isolated in-memory SQLite check executed the registry progress method with duplicated and disjoint epochs. A bilingual check rendered coverage rows with both application vocabularies. All selected Python modules compiled. No application runtime, real fixtures, CI or historical results were executed.
+
+CP1 remains partial. The existing reliability aggregate has unknown fitting membership; no recording-level historical performance was reconstructed. The interactive spectral producer and reliability producer require safe source review. Reporting cannot establish measurement from settings alone. End-to-end bilingual workflows and immutable archive verification remain pending. Next: integrate the approved reliability and spectral producers and verify synthetic performance grouping. CP2–CP5 remain pending.

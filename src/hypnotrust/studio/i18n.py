@@ -3,6 +3,17 @@
 from __future__ import annotations
 
 MESSAGES = {
+    "requested_seconds": ('Requested interval (s)', 'Заявен интервал (с)'),
+    "measured_seconds": ('Measured intervals (s)', 'Измерени интервали (с)'),
+    "training_membership": ('Model training membership', 'Участие в обучението на модела'),
+    "calibration_membership": ('Calibrator fitting membership', 'Участие в обучението на калибратора'),
+    "membership_unknown": ('Unknown fitting membership', 'Неизвестно участие в обучението'),
+    "fitted_recording": ('Confirmed fitting recording', 'Потвърден запис от обучението'),
+    "unseen_known_participant": ('Unseen recording from a fitting participant', 'Невиждан запис от участник в обучението'),
+    "independent_participant": ('Confirmed independent participant', 'Потвърден независим участник'),
+    "in_sample_risk": ('Evaluation may include recordings or participants used for fitting. Independent performance requires verified separation for both model training and calibration.', 'Оценката може да включва записи или участници от обучението. Независимата оценка изисква доказано разделяне както за обучението на модела, така и за калибрирането.'),
+    "unavailable": ('Unavailable', 'Недостъпно'),
+
     "overview": ("Overview Dashboard", "Общ преглед"),
     "registry": ("Recording Library", "Библиотека със записи"),
     "lab": ("EEG Signal Laboratory", "ЕЕГ лаборатория"),

@@ -9,6 +9,7 @@ from plotly.subplots import make_subplots
 import streamlit as st
 
 from hypnotrust.constants import STAGE_ORDER
+from hypnotrust.studio.scientific_integrity import analysis_coverage, coverage_rows, fitting_membership
 from hypnotrust.studio.quality import DEFAULT_QUALITY, MAX_WINDOWS, deviations, scan, validate_quality
 from hypnotrust.studio.reliability import (
     RELIABILITY_DIRECTORY, VIEWS, run as run_reliability, saved_reliability_directory,
@@ -148,6 +149,9 @@ def sleep_page(ctx: UXContext) -> None:
         status = model_status()
         compatible = inputs_supported(rec["channels"])
         st.caption(f"{MODEL_RELEASE} · {ui.t(status)}")
+        for purpose, item in fitting_membership(rec["digest"]).items():
+            st.caption(f"{ui.t(purpose + '_membership')}: {ui.t(item['stratum'])}")
+        st.caption(ui.t("in_sample_risk"))
         if not compatible:
             st.info(ui.t("incompatible_model_channels"))
         a, b, c = st.columns((1.5, 1.5, 1.2), vertical_alignment="bottom")
@@ -157,7 +161,7 @@ def sleep_page(ctx: UXContext) -> None:
         if calibration and not _has_calibrator():
             b.info(ui.t("calibrator_missing"))
         if c.button(ui.t("run_staging"), type="primary", disabled=not enabled, width="stretch", key="ux_run_staging"):
-            settings = {"calibration": calibration, "review_fraction": fraction, "recording_sha256": rec["digest"], "epoch_length_s": 30}
+            settings = {"calibration": calibration, "review_fraction": fraction, "recording_sha256": rec["digest"], "start": 0., "end": rec["duration"], "epoch_length_s": 30}
             try:
                 with st.spinner(ui.t("processing")):
                     result = stage_record(ui.raw(rec), rec["channels"], fraction, calibration=calibration)
@@ -449,6 +453,8 @@ def quality_page(ctx: UXContext) -> None:
         m1, m2 = st.columns(2)
         m1.metric(ui.t("window_count"), res["window_count"])
         m2.metric(ui.t("flag_count"), res["flag_count"])
+        support = analysis_coverage({"quality": recent}, rec)
+        ui.show(list(coverage_rows({"details": [r for r in support["details"] if r["kind"] == "quality"]}, ui.t)))
         show_mains_coverage(ui, rec["channels"], res)
         _events_view(ctx, rec, recent)
 
@@ -548,6 +554,9 @@ def reliability_page(ctx: UXContext) -> None:
     if not results["matched_epochs"]:
         return
 
+    st.caption(ui.t("in_sample_risk"))
+    st.caption(ui.t("training_membership") + ": " + ui.t("membership_unknown") + " · " +
+               ui.t("calibration_membership") + ": " + ui.t("membership_unknown"))
     metrics = results["variants"]
     fields = ("accuracy", "macro_f1", "kappa", "ece", "brier", "log_loss", "scored", "coverage", "review_error_capture", "selective_accuracy")
     ui.show([{"model": MODELS[v]} | {k: metrics[v].get(k) for k in fields} for v in VIEWS])

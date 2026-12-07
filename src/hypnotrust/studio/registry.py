@@ -15,6 +15,7 @@ from typing import BinaryIO
 from uuid import UUID, uuid4, uuid5
 
 from .datasets import CHANNEL_KINDS, check_identifier, check_scope, check_upload, validate_mapping
+from .scientific_integrity import analysis_coverage, fitting_membership
 from .signal_io import companion_epochs, inspect_edf
 from .sleep_edf import COHORT, NIGHTS_BY_KEY, Night
 
@@ -349,6 +350,9 @@ class Registry:
     def insert_analysis(db, identifier, recording, kind, settings, result, events=None, status="complete"):
         if kind not in ANALYSIS_KINDS or status not in {"complete", "failed"}:
             raise ValueError("invalid_analysis")
+        if kind == "staging" and status == "complete":
+            digest = settings.get("recording_sha256") or settings.get("psg_sha256")
+            result = result | {"fitting_membership": fitting_membership(digest)}
         db.execute("INSERT INTO analyses VALUES (?, ?, ?, ?, ?, ?, ?)",
                    (identifier, recording, kind, status, _json(settings), _json(result), now()))
         namespace = UUID(identifier)
@@ -404,17 +408,10 @@ class Registry:
                     GROUP BY e.analysis
                 )
                 SELECT a.recording,a.kind,a.status,rec.duration,
-                    CASE WHEN a.status = 'complete' THEN
-                        CASE a.kind
-                            WHEN 'quality' THEN COALESCE(
-                                json_extract(revision.settings,'$.coverage.analyzed_seconds'),
-                                json_extract(revision.result,'$.scan_end') -
-                                json_extract(revision.result,'$.scan_start'))
-                            WHEN 'staging' THEN COALESCE(
-                                json_extract(revision.result,'$.coverage.staged_seconds'),
-                                30 * json_array_length(revision.result,'$.epochs'))
-                        END
-                    END AS analyzed_seconds,
+                    revision.settings,
+                    CASE a.kind WHEN 'quality' THEN json_remove(revision.result,'$.features')
+                                WHEN 'staging' THEN json_object('epochs',json(COALESCE(json_extract(revision.result,'$.epochs'),'[]')))
+                                WHEN 'spectral' THEN revision.result ELSE '{}' END AS result,
                     COALESCE(p.count, 0) AS pending
                 FROM recent a
                 JOIN analyses revision ON revision.id=a.id
@@ -426,15 +423,16 @@ class Registry:
             for row in rows:
                 status = result.setdefault(row["recording"], {"kinds": {}, "coverage": {}, "pending": 0})
                 kind, state = row["kind"], row["status"]
-                if state == "complete" and kind in ("quality", "staging"):
-                    seconds = row["analyzed_seconds"]
-                    if seconds is None:
-                        state = "coverage_unknown"
-                    else:
-                        coverage = max(0.0, min(1.0, seconds / row["duration"]))
-                        status["coverage"][kind] = coverage
-                        if coverage < 1:
-                            state = "partial"
+                if kind in ("spectral", "quality", "staging"):
+                    entry = {"status": state, "result": json.loads(row["result"]), "settings": json.loads(row["settings"])}
+                    support = analysis_coverage({kind: entry}, {"duration": row["duration"]})
+                    details = [d for d in support["details"] if d["kind"] == kind]
+                    status.setdefault("details", []).extend(details)
+                    status.setdefault("intervals", []).extend(support["intervals"])
+                    if state == "complete":
+                        status["coverage"][kind] = support["coverage_percent"] / 100
+                        states = {d["status"] for d in details}
+                        state = states.pop() if len(states) == 1 else "partial"
                 status["kinds"][kind] = state
                 status["pending"] += row["pending"]
             return result
