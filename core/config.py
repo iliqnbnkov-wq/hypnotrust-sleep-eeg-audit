@@ -7,6 +7,7 @@ from typing import Any
 
 from core.types import PipelineConfig, UncertaintyPolicy
 from hypnotrust.constants import STAGE_ORDER
+from hypnotrust.temporal import TEMPORAL_FEATURE_COLUMNS
 
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
@@ -105,8 +106,8 @@ def load_feature_columns(features_path: Path = DEFAULT_FEATURES_PATH) -> tuple[s
     data = json.loads(features_path.read_text(encoding="utf-8"))
     feature_columns = _extract_feature_columns_from_json(data)
 
-    if not feature_columns:
-        raise ValueError(f"No feature columns found in: {features_path}")
+    if feature_columns != TEMPORAL_FEATURE_COLUMNS:
+        raise ValueError("Feature metadata must match the ordered Temporal V2 schema.")
 
     return feature_columns
 

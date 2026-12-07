@@ -10,6 +10,8 @@ import numpy as np
 import pandas as pd
 
 from core.types import PipelineConfig
+from hypnotrust.constants import METADATA_COLUMNS
+from hypnotrust.temporal import TEMPORAL_FEATURE_COLUMNS
 from hypnotrust.uncertainty import validate_probability_matrix
 
 
@@ -60,23 +62,13 @@ def prepare_feature_frame(
     feature_df: pd.DataFrame,
     feature_columns: tuple[str, ...],
 ) -> pd.DataFrame:
-    """
-    Validate and reorder feature columns for model inference.
-
-    Extra columns are ignored.
-    Missing required columns raise ValueError.
-    """
-
-    missing = [col for col in feature_columns if col not in feature_df.columns]
-
-    if missing:
-        raise ValueError(
-            "Feature DataFrame is missing required model features: "
-            f"{missing[:20]}"
-            + ("..." if len(missing) > 20 else "")
-        )
-
-    ordered = feature_df.loc[:, list(feature_columns)].copy()
+    """Accept model inputs or the full temporal extractor output with metadata."""
+    if tuple(feature_columns) != TEMPORAL_FEATURE_COLUMNS:
+        raise ValueError("Configured features must match the ordered Temporal V2 schema.")
+    columns = tuple(feature_df.columns)
+    if columns not in (TEMPORAL_FEATURE_COLUMNS, METADATA_COLUMNS + TEMPORAL_FEATURE_COLUMNS):
+        raise ValueError("Feature frame must match the ordered Temporal V2 schema.")
+    ordered = feature_df.loc[:, list(TEMPORAL_FEATURE_COLUMNS)].copy()
 
     if ordered.isna().any().any():
         nan_columns = ordered.columns[ordered.isna().any()].tolist()
@@ -148,6 +140,10 @@ def predict_probabilities(
         feature_columns=config.feature_columns,
     )
 
+    if hasattr(model, "feature_names_in_") and tuple(model.feature_names_in_) != TEMPORAL_FEATURE_COLUMNS:
+        raise ValueError("Model feature names must match the ordered Temporal V2 schema.")
+    if getattr(model, "n_features_in_", len(TEMPORAL_FEATURE_COLUMNS)) != len(TEMPORAL_FEATURE_COLUMNS):
+        raise ValueError("Model feature count must match the Temporal V2 schema.")
     model_classes = _get_model_classes(model)
     probabilities = validate_probability_matrix(
         model.predict_proba(model_input), expected_rows=len(model_input), expected_classes=len(model_classes),
