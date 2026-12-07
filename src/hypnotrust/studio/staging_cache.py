@@ -9,7 +9,7 @@ from tempfile import NamedTemporaryFile
 from .sleep import model_artifact_hashes, stage_versions
 from .sleep_edf import approved_night, verified_file
 
-STAGING_REVISION = "temporal-v2-studio/1"
+STAGING_REVISION = "temporal-v2-studio/2"
 
 
 def staging_signature(calibration=True) -> dict:

@@ -1,15 +1,20 @@
 """Synthetic schema and prediction regression without model loading or fitting."""
+from hashlib import sha256
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from types import SimpleNamespace
 import unittest
+from unittest.mock import patch
+
+import joblib
 
 import numpy as np
 import pandas as pd
 
+from core import release_integrity as release
 from core.config import load_feature_columns
-from core.prediction import predict_probabilities, prepare_feature_frame
+from core.prediction import load_model, predict_probabilities, prepare_feature_frame
 from hypnotrust.constants import METADATA_COLUMNS
 from hypnotrust.temporal import TEMPORAL_FEATURE_COLUMNS
 
@@ -27,12 +32,32 @@ class TemporalSchema(unittest.TestCase):
             with self.subTest(altered=altered), TemporaryDirectory() as root:
                 path = Path(root) / "synthetic.json"
                 path.write_text(json.dumps(list(altered)), encoding="utf-8")
-                with self.assertRaises(ValueError):
-                    load_feature_columns(path)
+                with patch.dict(release.EXPECTED, {release.FEATURES: sha256(path.read_bytes()).hexdigest()}):
+                    with self.assertRaisesRegex(ValueError, "schema"):
+                        load_feature_columns(path)
                 with self.assertRaises(ValueError):
                     prepare_feature_frame(pd.DataFrame(columns=altered), canonical)
                 with self.assertRaises(ValueError):
                     prepare_feature_frame(self.frame, altered)
+
+    def test_verified_synthetic_artifacts(self):
+        with TemporaryDirectory() as root:
+            path = Path(root) / "synthetic.joblib"
+            joblib.dump({"synthetic": True}, path)
+            for identity in (release.MODEL, release.CALIBRATOR):
+                with patch.dict(release.EXPECTED, {identity: sha256(path.read_bytes()).hexdigest()}):
+                    self.assertEqual(load_model(path, calibration=identity == release.CALIBRATOR), {"synthetic": True})
+                    with patch("core.prediction.joblib.load") as deserialize:
+                        with self.assertRaisesRegex(ValueError, "SHA-256"):
+                            load_model(path, calibration=identity != release.CALIBRATOR)
+                        deserialize.assert_not_called()
+            schema = Path(root) / "synthetic.json"
+            schema.write_bytes(json.dumps(self.schema).encode())
+            with patch.dict(release.EXPECTED, {release.FEATURES: sha256(schema.read_bytes()).hexdigest()}):
+                self.assertEqual(load_feature_columns(schema), self.schema)
+                schema.write_bytes(b"invalid JSON")
+                with self.assertRaisesRegex(ValueError, "SHA-256"):
+                    load_feature_columns(schema)
 
     def test_valid_predictions_preserve_order_and_values(self):
         def predict(frame):

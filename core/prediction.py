@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from functools import lru_cache
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -9,14 +9,14 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from core.release_integrity import CALIBRATOR, MODEL, verified_bytes
 from core.types import PipelineConfig
 from hypnotrust.constants import METADATA_COLUMNS
 from hypnotrust.temporal import TEMPORAL_FEATURE_COLUMNS
 from hypnotrust.uncertainty import validate_probability_matrix
 
 
-@lru_cache(maxsize=4)
-def load_model(model_path: str | Path) -> Any:
+def load_model(model_path: str | Path, *, calibration: bool = False) -> Any:
     """
     Load a locked model artifact from disk.
 
@@ -29,7 +29,8 @@ def load_model(model_path: str | Path) -> Any:
     if not path.exists():
         raise FileNotFoundError(f"Model artifact not found: {path}")
 
-    return joblib.load(path)
+    payload = verified_bytes(path, CALIBRATOR if calibration else MODEL)
+    return joblib.load(BytesIO(payload))
 
 
 def _get_model_classes(model: Any) -> list[str]:

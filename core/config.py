@@ -5,6 +5,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from core.release_integrity import FEATURES, verified_bytes
 from core.types import PipelineConfig, UncertaintyPolicy
 from hypnotrust.constants import STAGE_ORDER
 from hypnotrust.temporal import TEMPORAL_FEATURE_COLUMNS
@@ -103,7 +104,7 @@ def load_feature_columns(features_path: Path = DEFAULT_FEATURES_PATH) -> tuple[s
     if not features_path.exists():
         raise FileNotFoundError(f"Missing features file: {features_path}")
 
-    data = json.loads(features_path.read_text(encoding="utf-8"))
+    data = json.loads(verified_bytes(features_path, FEATURES).decode("utf-8"))
     feature_columns = _extract_feature_columns_from_json(data)
 
     if feature_columns != TEMPORAL_FEATURE_COLUMNS:
