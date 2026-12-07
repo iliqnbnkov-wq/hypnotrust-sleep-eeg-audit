@@ -195,6 +195,11 @@ class Registry:
                          dataset: str, notes: str = "", *, night: Night | None = None) -> str:
         check_upload(name, dataset, participant)
         check_scope(notes)
+        if dataset == "sleep_edf" and night is None:
+            night = next((item for item in NIGHTS_BY_KEY.values()
+                          if item.psg.name == name and item.participant == participant), None)
+            if night is None:
+                raise ValueError("outside_development")
         if night and (NIGHTS_BY_KEY.get(night.key) != night or dataset != "sleep_edf"
                       or participant != night.participant or name != night.psg.name):
             raise ValueError("outside_development")
@@ -256,6 +261,10 @@ class Registry:
         if rec is None:
             raise ValueError("unknown_recording")
         check_upload(name, rec["dataset"], rec["participant"], annotations=True)
+        if rec["dataset"] == "sleep_edf" and night is None:
+            night = NIGHTS_BY_KEY.get(rec["source_key"])
+            if night is None:
+                raise ValueError("outside_development")
         if night and (NIGHTS_BY_KEY.get(night.key) != night or night.key != rec["source_key"]
                       or name != night.hypnogram.name):
             raise ValueError("outside_development")
