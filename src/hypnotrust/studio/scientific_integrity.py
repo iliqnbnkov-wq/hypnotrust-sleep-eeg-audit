@@ -28,6 +28,12 @@ def fitting_membership(digest, evidence=None):
     return result
 
 
+def evaluation_group(membership, variant):
+    """Calibration exposure applies only to the calibrated variant."""
+    return (membership["training"]["stratum"],
+            membership["calibration"]["stratum"] if variant == "v3b" else "calibration_unused")
+
+
 def interval_union(intervals, duration):
     bounded = []
     for start, end in intervals:
@@ -65,6 +71,8 @@ def analysis_coverage(analysis, recording):
         channels = dict(result.get("measured_intervals_by_channel", {}))
         if kind == "staging":
             channels = {None: [(r["start"], r["start"] + 30) for r in result.get("epochs", [])]}
+        elif kind == "spectral" and not channels:
+            channels = measured_channels(result.get("channels", []), duration)
         elif kind == "quality" and not channels:
             channels = measured_channels(result.get("features", []), duration)
         if not channels and saved.get("scan_start") is not None and kind == "quality":

@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 MESSAGES = {
+    "calibration_unused": ("Calibrator unused", "Калибраторът не е използван"),
+    "pooled_performance": ("Pooled performance across evaluation strata", "Общи показатели за всички оценъчни групи"),
     "requested_seconds": ('Requested interval (s)', 'Заявен интервал (с)'),
     "measured_seconds": ('Measured intervals (s)', 'Измерени интервали (с)'),
     "training_membership": ('Model training membership', 'Участие в обучението на модела'),

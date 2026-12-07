@@ -555,10 +555,17 @@ def reliability_page(ctx: UXContext) -> None:
         return
 
     st.caption(ui.t("in_sample_risk"))
-    st.caption(ui.t("training_membership") + ": " + ui.t("membership_unknown") + " · " +
-               ui.t("calibration_membership") + ": " + ui.t("membership_unknown"))
     metrics = results["variants"]
     fields = ("accuracy", "macro_f1", "kappa", "ece", "brier", "log_loss", "scored", "coverage", "review_error_capture", "selective_accuracy")
+    if "evaluation_strata" in results:
+        ui.show([{"model": MODELS[row["variant"]],
+                  ui.t("training_membership"): ui.t(row["training"]),
+                  ui.t("calibration_membership"): ui.t(row["calibration"])}
+                 | {k: row["metrics"].get(k) for k in fields} for row in results["evaluation_strata"]])
+    else:
+        st.caption(ui.t("training_membership") + ": " + ui.t("membership_unknown") + " · " +
+                   ui.t("calibration_membership") + ": " + ui.t("membership_unknown"))
+    st.caption(ui.t("pooled_performance"))
     ui.show([{"model": MODELS[v]} | {k: metrics[v].get(k) for k in fields} for v in VIEWS])
     st.caption(ui.t("reliability_method"))
     st.caption(ui.t("reliability_ece_definition", definition=results.get("ece_definition", ECE_STUDIO_V1)))
