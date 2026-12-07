@@ -1,0 +1,31 @@
+# HT-SCI-002 execution status
+
+Updated 7 December 2026. Agent Nexus, Lead Implementation Engineer.
+
+## Execution registration
+
+- Repository `iliqnbnkov-wq/hypnotrust-sleep-eeg-audit`.
+- Required execution environment is Codex Cloud. Preflight and this documentation-only registration used the local Windows Codex chat and GitHub. No Cloud executor is attached to this chat.
+- Immutable baseline `219929ec16d50331c13ff30e2043043fb6d6e5b6`.
+- Source `release/hypnotrust-research-v1.0`. GitHub confirmed it matches the baseline exactly.
+- Authorized target `feature/scientific-integrity-rc2`. Preflight found no matching remote branch, associated PR or commits, or recoverable implementation in the checked local repositories and Cloud task listing. The older `feature/scientific-audit-remediation` branch is an ancestor of the baseline.
+- The original assignment was recovered from the project coordinator’s chat. The original HT-P3-AUD-001 audit, HT-SCI-001 Task A reconciliation evidence, and reproduction scripts were unavailable in the sources checked.
+
+## Scope and progress
+
+| Checkpoint | Scope | Status |
+| --- | --- | --- |
+| CP0 | Verify the baseline and register execution on the authorized feature branch. | Preflight complete. This commit registers CP0. The GitHub connector rejected branch creation with HTTP 403, so native Git was used for publication. |
+| CP1 | F001 recording-level model training and calibrator fitting provenance, evaluation strata, and explicit unknowns. F002 per-analysis requested and measured intervals, analyzed duration, coverage fraction, and status. | Pending. |
+| CP2 | F004 genuine skips and meaningful assertions. F008 canonical identifiers, protected alias rejection, trusted digest checks, and disclosure of renamed-recording limits. | Pending. |
+| CP3 | F009 verify the release manifest’s trusted SHA-256 digests before deserialization and record report provenance. F011 enforce the exact ordered 65-feature schema and preserve valid synthetic inference. | Pending. |
+| CP4 | Run focused and authorized full regression tests, verify Windows and Ubuntu CI, exercise English and Bulgarian interfaces, verify report snapshots and archives, document unresolved scientific limitations, and confirm frozen artifact identity. | Pending. |
+| CP5 | Publish the implementation report, remediation matrix, test evidence, scientific limitations, and auditor handoff. Verify the remote SHA and open a Draft PR into the release branch. | Pending. |
+
+## Intended test strategy
+
+Review test dependencies before execution and exclude tests that would access protected recordings, historical protected results, or mixed-subject files containing protected rows. Use synthetic data for new execution and tests. Verify both positive and negative paths for each finding. Include overlapping and partial coverage, unknown provenance, protected aliases, digest mismatches, and schema order, membership, and count. Capture passed, skipped, failed, deselected, and warning counts separately. Verify bilingual workflows, frozen artifact digests, and existing report snapshot and archive verification on the authorized revision. Preserve scientific methods and thresholds.
+
+## Next incomplete checkpoint
+
+CP1 (F001 and F002). Resume in Codex Cloud with GitHub write access from the CP0 commit on the authorized feature branch. Update this status with actual results after each checkpoint. No implementation or test execution has begun.
