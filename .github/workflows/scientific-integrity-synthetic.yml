@@ -1,0 +1,79 @@
+name: Scientific integrity synthetic checks
+on:
+  push:
+    branches: [feature/scientific-integrity-rc2]
+
+permissions: {}
+
+jobs:
+  synthetic:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: '1'
+      PYTHONIOENCODING: utf-8
+    steps:
+      - uses: actions/setup-python@e797f83bcb11b83ae66e0230d6156d7c80228e7c # v6.0.0
+        with:
+          python-version: '3.12'
+      - name: Install synthetic test dependencies
+        run: >-
+          python -m pip install --only-binary=:all: numpy==2.3.5 pandas==2.2.3 joblib==1.5.3
+      - name: Fetch reviewed files and run four suites
+        shell: python {0}
+        run: |
+          import hashlib
+          import os
+          from pathlib import Path
+          import re
+          import subprocess
+          import sys
+          from urllib.request import urlopen
+
+          sha = os.environ["GITHUB_SHA"]
+          if not re.fullmatch("[0-9a-f]{40}", sha):
+              raise ValueError("Expected an immutable push SHA")
+          root = Path(os.environ["GITHUB_WORKSPACE"]) / "synthetic-inputs"
+          root.mkdir(exist_ok=False)
+          base = f"https://raw.githubusercontent.com/iliqnbnkov-wq/hypnotrust-sleep-eeg-audit/{sha}/"
+          # Pins cover the individually reviewed Python inputs, including the four test scripts.
+          allowed = {
+              "core/config.py": "79261a3f75cccaaa34860c99fe07eada2af7e0c1a13cd7eb46a1deddcfe31b6c",
+              "core/prediction.py": "ac2adc1587b7629ca983c13068b14b43c8fb052286a89d77162575da9bbc6fb4",
+              "core/types.py": "cfcd2ffc65eab07955950ea6004575cd0fd92d01ed811370ef4ee962dd9a8aeb",
+              "core/release_integrity.py": "801d7d87b35788caea2a07178a73fcb719142a9f74b3e8dd4f52133f2588e9e7",
+              "src/hypnotrust/constants.py": "74525a205215799b76ad1916cd29dccb92e7c2626f2a9d6fd8fb185ce9860755",
+              "src/hypnotrust/temporal.py": "a08ae876f44acec6b471b46b3285e9cc3fedd35a4ddc6d92f41676a02733e658",
+              "src/hypnotrust/uncertainty.py": "641c382be6a0bde35ff7d08b7d3847240c3bff0b10d1051b5e868d45c7a57347",
+              "src/hypnotrust/validation.py": "8b956f1dbbd822230889d6131ee0a516fcadd77ec6a4198213d69e0d21cf2d3a",
+              "src/hypnotrust/studio/datasets.py": "97c2e7775b4591c1cc545c5a9586214e1e27cb171d912de6f80829a466dc79d6",
+              "src/hypnotrust/studio/i18n.py": "926af12f9916bd843da5a4388836ec19b8490df5aa99f97460c0dd4c8cb3c4fb",
+              "src/hypnotrust/studio/registry.py": "a41215db80f71d03773bba93ed833fb7bf41a8628bfe0f974f0f6bda5be3ab6d",
+              "src/hypnotrust/studio/report.py": "8de159f0fe8016a4d07b26f6e3a9033eb1fa44f14368164887b3baa393d01bf6",
+              "src/hypnotrust/studio/report_integrity.py": "3b2979e908cdedfb786f106fb68110bb1fce906c75466605e99adc557ac54c86",
+              "src/hypnotrust/studio/review_text.py": "2ff005e5da2fd5c9ef97ad213949beee18e5f0a7a0d72e2cb8d1d1462dfd60a5",
+              "src/hypnotrust/studio/scientific_integrity.py": "6a15b449acd57867bea5ed3ee083f84f28eecbeae35e9547e42832f94b6b79f3",
+              "tests/studio/test_scientific_integrity_rc2_cp1.py": "67eabf502e7a4628d0a214a18e2fec9df1e5d837592dfbd28f3055619224e7e9",
+              "tests/studio/test_scientific_integrity_rc2_cp2.py": "b0f50ab2bb074943eba75c282aef7c53099347a4845c50c01b0e8333e61224e8",
+              "tests/studio/test_scientific_integrity_rc2_cp3.py": "9cb5c760794e950645b0b54f09f4a1904260577058475b504f3c422b512dd6b0",
+              "tests/studio/test_scientific_integrity_rc2_cp4.py": "604af1c754522eff9bb05806f67f130ffc8465a56b2bd76310a001334c08b311",
+          }
+          for name, digest in allowed.items():
+              with urlopen(base + name, timeout=30) as response:
+                  data = response.read()
+              if hashlib.sha256(data).hexdigest() != digest:
+                  raise ValueError(f"Unreviewed input: {name}")
+              target = root / name
+              target.parent.mkdir(exist_ok=True, parents=True)
+              target.write_bytes(data)
+          staged = {p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file()}
+          if staged != set(allowed):
+              raise ValueError("Unexpected staged files")
+          env = dict(os.environ, PYTHONPATH=os.pathsep.join([str(root / "src"), str(root)]))
+          for suite in range(1, 5):
+              test = f"tests/studio/test_scientific_integrity_rc2_cp{suite}.py"
+              subprocess.run([sys.executable, test, "-v"], cwd=root, env=env, check=True)
