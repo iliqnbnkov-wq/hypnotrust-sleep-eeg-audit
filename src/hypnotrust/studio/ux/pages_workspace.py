@@ -13,6 +13,7 @@ from hypnotrust.studio.signal_io import synthetic_edf
 from hypnotrust.studio.sleep import MODEL_RELEASE, model_status
 from hypnotrust.studio.ui_common import OPERATION_ERRORS
 from hypnotrust.studio.ui_datasets import dataset_page as _legacy_dataset_page
+from ..scientific_integrity import analysis_coverage, coverage_rows
 from .shell import WORKFLOWS, UXContext, jump_to_ux_lab, paginated_table, union_coverage_seconds
 from .tokens import status_pill_html
 
@@ -34,6 +35,20 @@ def _load_demo(ctx: UXContext) -> None:
             if str(error) != "duplicate_recording":
                 raise
     _flash("record_saved")
+
+
+def _coverage_table(ctx, records, key):
+    ui = ctx.ui
+    rows = []
+    for rec in records:
+        observed = ctx.progress.get(rec["id"], {}).get("details", [])
+        kinds = {row["kind"] for row in observed}
+        pending = [row for row in analysis_coverage({}, rec)["details"] if row["kind"] not in kinds]
+        for row in coverage_rows({"details": observed + pending}, ui.t):
+            rows.append({ui.t("participant"): rec["participant"], ui.t("recording"): ui.label(rec)} | row)
+    if rows:
+        with st.expander(ui.t("recording_coverage")):
+            paginated_table(ui, rows, key, default_page_size=15)
 
 
 def overview_page(ctx: UXContext) -> None:
@@ -58,6 +73,7 @@ def overview_page(ctx: UXContext) -> None:
         r for r in ui.recordings
         if scope in {None, "all_scope"} or (r["dataset"] == "synthetic") == (scope == "synthetic_data")
     ]
+    _coverage_table(ctx, records, "ux_overview_measured")
     identifiers = {r["id"] for r in records}
     people = ui.registry.participants()
     participant_count = len(people) if scope in {None, "all_scope"} else len({r["participant"] for r in records})
@@ -66,13 +82,7 @@ def overview_page(ctx: UXContext) -> None:
         history = [
             dict(row)
             for row in db.execute(
-                "SELECT id,recording,kind,status,created, "
-                "CASE kind WHEN 'spectral' THEN json_extract(settings,'$.start') "
-                "WHEN 'quality' THEN json_extract(result,'$.scan_start') "
-                "WHEN 'staging' THEN COALESCE(json_extract(result,'$.epochs[0].start'),0) END AS start, "
-                "CASE kind WHEN 'spectral' THEN json_extract(settings,'$.end') "
-                "WHEN 'quality' THEN json_extract(result,'$.scan_end') "
-                "WHEN 'staging' THEN 30+json_extract(result,'$.epochs[#-1].start') END AS end "
+                "SELECT id,recording,kind,status,created "
                 "FROM analyses ORDER BY created DESC,id"
             )
             if row["recording"] in identifiers
@@ -87,13 +97,10 @@ def overview_page(ctx: UXContext) -> None:
         }
 
     latest_complete: dict[tuple[str, str], str] = {}
-    intervals: dict[str, list[tuple[float, float]]] = {}
+    intervals = {r["id"]: ctx.progress.get(r["id"], {}).get("intervals", []) for r in records}
     for entry in history:
         if entry["status"] == "complete":
             latest_complete.setdefault((entry["recording"], entry["kind"]), entry["id"])
-            start, end = entry["start"], entry["end"]
-            if start is not None and end is not None and end > start:
-                intervals.setdefault(entry["recording"], []).append((float(start), float(end)))
 
     uncertain = quality_flags = quality_windows = 0
     with ui.registry.connect() as db:
@@ -302,8 +309,9 @@ def participants_page(ctx: UXContext) -> None:
         st.info(ui.t("none_found"))
         return
     paginated_table(ui, rows, "ux_participants_tbl", default_page_size=25)
+    selected_ids = {row[ui.t("participant")] for row in rows}
+    _coverage_table(ctx, [r for r in ui.recordings if r["participant"] in selected_ids], "ux_people_measured")
     with st.expander(ui.t("notes")):
-        selected_ids = {row[ui.t("participant")] for row in rows}
         note_rows = [
             {ui.t("participant"): p["id"], ui.t("notes"): p["notes"] or "—"}
             for p in registered if p["id"] in selected_ids
@@ -425,6 +433,7 @@ def recording_library_page(ctx: UXContext) -> None:
                 except OPERATION_ERRORS as error:
                     ui.error(error)
 
+    _coverage_table(ctx, records, "ux_library_measured")
     if ui.recording:
         with st.expander(ui.t("record_details"), expanded=False):
             _record_details(ui, ui.recording)
@@ -486,4 +495,5 @@ def _record_details(ui, rec: dict) -> None:
 
 
 def datasets_page(ctx: UXContext) -> None:
+    _coverage_table(ctx, ctx.ui.recordings, "ux_datasets_measured")
     _legacy_dataset_page(ctx.ui)

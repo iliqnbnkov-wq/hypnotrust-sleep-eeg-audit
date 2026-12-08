@@ -17,6 +17,7 @@ import zlib
 
 import numpy as np
 
+from .scientific_integrity import measured_channels
 from .quality import DEFAULT_QUALITY, deviations, mains_coverage, measure_block, quality_flags, validate_quality, window_count
 from .registry import Registry, default_root, now
 from .signal_io import open_edf
@@ -247,6 +248,8 @@ class NightJobs:
         scan_end = float(round(start + seconds, 9))
         # Per-window bands are retained in the spectral summary and checkpoint while needed.
         spectral = _spectral_summary(rows, config["bands"])
+        spectral["measured_intervals_by_channel"] = measured_channels(
+            [row for row in rows if any(v is not None for v in row.get("band_power", {}).values())], config["duration"])
         for row in rows:
             row.pop("band_power", None)
             row.pop("relative_power", None)
@@ -259,7 +262,8 @@ class NightJobs:
         provenance = {"origin": "full_night", "job": identifier, "coverage": coverage, **config,
                       "channel_ids": [ch["index"] for ch in config["channels"]]}
         products = {
-            "quality": (coverage | {"features": rows, "window_count": len(rows), "flag_count": len(flags),
+            "quality": (coverage | {"measured_intervals_by_channel": measured_channels(rows, config["duration"]),
+                                    "features": rows, "window_count": len(rows), "flag_count": len(flags),
                                     "mains_coverage": mains_coverage(rows, quality)}, flags),
             "deviations": (deviation | {"coverage": coverage}, deviation_events),
             "spectral": (spectral | {"coverage": coverage}, []),

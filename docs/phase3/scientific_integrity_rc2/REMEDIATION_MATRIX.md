@@ -1,0 +1,12 @@
+# Remediation matrix
+
+| Finding | Implementation | Verification and residual uncertainty |
+|---|---|---|
+| F001 — fitting membership | Digest-keyed evidence distinguishes fitted recordings, unseen recordings from known participants, independently evidenced participants, and unknown membership. Model training and calibration are separate. Reliability groups matched epochs before scoring. | Synthetic tests cover conflicting or absent evidence and calibration exposure. Historical attestations remain unavailable. |
+| F002 — analysis coverage | Quality sample bounds, interactive spectral intervals and staging epochs supply measured support. Intervals are clipped and merged per method and across channels for elapsed totals. Requests and channel-specific results remain visible. | Overlap, duplicate epochs, gaps and partial intervals tested. A 300-second measurement in 28,800 seconds displays as 1.04%. Historical summaries can lack channel bounds. |
+| F004 — test integrity | Three integration scripts declare missing fixture pairs as skips. Alignment is discoverable. Deviations from expected metrics or transition outcomes raise assertions. | Each empty-project run recorded one genuine skip. Positive real-fixture branches remain unexecuted. |
+| F008 — identifier validation | Reserved identifiers are normalized for scope checks. Development PSG and annotation imports require approved identity and matching digest before parser handoff. | Generated identifiers and synthetic bytes exercise rejection and successful parser handoff. Unrestricted local files lack a comprehensive trusted identity catalog. |
+| F009 — frozen artifacts | The model, calibrator and feature list each have a separate RC.1 SHA-256 pin. Parsing uses the verified bytes. Fresh staging evidence records the release and manifest provenance. | Synthetic role mismatch stopped deserialization. Malformed changed schema bytes failed digest verification. Canonical digest authority is REV-HT-SCI-002-F009-001-R1. |
+| F011 — ordered schema | Metadata, configured features and inference frames must match the source-defined ordered 65-feature tuple. Model feature names and counts are checked when available. | Synthetic reordered, shortened, extended, duplicated and substituted schemas were rejected. A valid model stand-in preserved probability alignment. |
+
+[Implementation](IMPLEMENTATION_REPORT.md) · [Scientific limitations](SCIENTIFIC_LIMITATIONS.md)

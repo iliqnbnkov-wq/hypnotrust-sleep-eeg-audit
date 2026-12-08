@@ -3,8 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import replace
-from functools import lru_cache
-from hashlib import file_digest
 from importlib.metadata import PackageNotFoundError, version
 from itertools import groupby
 from pathlib import Path
@@ -13,6 +11,7 @@ import warnings
 
 import numpy as np
 
+from core.release_integrity import BASELINE, CALIBRATOR, EXPECTED, FEATURES, MANIFEST_BLOB, MODEL, verified_bytes
 from hypnotrust.constants import STAGE_ORDER
 from .signal_io import annotated_epochs, open_edf, read_window
 from .spectral import band_power, welch
@@ -55,24 +54,19 @@ def inputs_supported(channels: list[dict]) -> bool:
     )
 
 
-@lru_cache(maxsize=8)
-def _artifact_digest(path: Path, _modified: int, _size: int) -> str:
-    with path.open("rb") as artifact:
-        return file_digest(artifact, "sha256").hexdigest()
-
-
 def model_artifact_hashes(*, calibration=False) -> dict:
     from core.config import get_default_app_config
 
     config = get_default_app_config()
-    paths = [config.model_path, config.features_path]
+    paths = [(MODEL, config.model_path), (FEATURES, config.features_path)]
     if calibration:
-        paths.append(config.calibrator_path)
+        paths.append((CALIBRATOR, config.calibrator_path))
     artifacts = {}
-    for path in paths:
-        if path is not None and path.is_file():
-            stat = path.stat()
-            artifacts[path.name] = _artifact_digest(path, stat.st_mtime_ns, stat.st_size)
+    for identity, path in paths:
+        if path is None:
+            raise ValueError("calibrator_missing")
+        verified_bytes(path, identity)
+        artifacts[path.name] = EXPECTED[identity]
     return artifacts
 
 
@@ -120,7 +114,7 @@ def stage_versions(path: Path, channels: list[dict], review_fraction: float, *,
                 result = run_full_pipeline(raw, config=config, subject=0, recording=1)
                 probabilities = {"v2": result.probabilities}
                 if calibration:
-                    probabilities["v3b"] = apply_calibrator(load_model(config.calibrator_path), result.probabilities)
+                    probabilities["v3b"] = apply_calibrator(load_model(config.calibrator_path, calibration=True), result.probabilities)
     except InconsistentVersionWarning as error:
         raise ValueError("model_version_mismatch") from error
 
@@ -142,6 +136,8 @@ def stage_versions(path: Path, channels: list[dict], review_fraction: float, *,
             for time, row in zip(timeline, uncertainty.itertuples(index=False))
         ]
         variants[key] = {"source": "predicted", "model": MODEL_RELEASE, "calibrated": key == "v3b",
+                         "artifact_verification": {"baseline": BASELINE, "manifest_blob": MANIFEST_BLOB,
+                                                   "field": "canonical_git_blob_sha256", "algorithm": "SHA-256"},
                          "model_artifacts": model_artifact_hashes(calibration=key == "v3b"),
                          "input_channels": required, "epochs": epochs, "stage_order": list(config.stage_order),
                          "probabilities": matrix.tolist(), "review_fraction": review_fraction,

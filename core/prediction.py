@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Sequence
-from functools import lru_cache
+from io import BytesIO
 from pathlib import Path
 from typing import Any
 
@@ -9,12 +9,14 @@ import joblib
 import numpy as np
 import pandas as pd
 
+from core.release_integrity import CALIBRATOR, MODEL, verified_bytes
 from core.types import PipelineConfig
+from hypnotrust.constants import METADATA_COLUMNS
+from hypnotrust.temporal import TEMPORAL_FEATURE_COLUMNS
 from hypnotrust.uncertainty import validate_probability_matrix
 
 
-@lru_cache(maxsize=4)
-def load_model(model_path: str | Path) -> Any:
+def load_model(model_path: str | Path, *, calibration: bool = False) -> Any:
     """
     Load a locked model artifact from disk.
 
@@ -27,7 +29,8 @@ def load_model(model_path: str | Path) -> Any:
     if not path.exists():
         raise FileNotFoundError(f"Model artifact not found: {path}")
 
-    return joblib.load(path)
+    payload = verified_bytes(path, CALIBRATOR if calibration else MODEL)
+    return joblib.load(BytesIO(payload))
 
 
 def _get_model_classes(model: Any) -> list[str]:
@@ -60,23 +63,13 @@ def prepare_feature_frame(
     feature_df: pd.DataFrame,
     feature_columns: tuple[str, ...],
 ) -> pd.DataFrame:
-    """
-    Validate and reorder feature columns for model inference.
-
-    Extra columns are ignored.
-    Missing required columns raise ValueError.
-    """
-
-    missing = [col for col in feature_columns if col not in feature_df.columns]
-
-    if missing:
-        raise ValueError(
-            "Feature DataFrame is missing required model features: "
-            f"{missing[:20]}"
-            + ("..." if len(missing) > 20 else "")
-        )
-
-    ordered = feature_df.loc[:, list(feature_columns)].copy()
+    """Accept model inputs or the full temporal extractor output with metadata."""
+    if tuple(feature_columns) != TEMPORAL_FEATURE_COLUMNS:
+        raise ValueError("Configured features must match the ordered Temporal V2 schema.")
+    columns = tuple(feature_df.columns)
+    if columns not in (TEMPORAL_FEATURE_COLUMNS, METADATA_COLUMNS + TEMPORAL_FEATURE_COLUMNS):
+        raise ValueError("Feature frame must match the ordered Temporal V2 schema.")
+    ordered = feature_df.loc[:, list(TEMPORAL_FEATURE_COLUMNS)].copy()
 
     if ordered.isna().any().any():
         nan_columns = ordered.columns[ordered.isna().any()].tolist()
@@ -148,6 +141,10 @@ def predict_probabilities(
         feature_columns=config.feature_columns,
     )
 
+    if hasattr(model, "feature_names_in_") and tuple(model.feature_names_in_) != TEMPORAL_FEATURE_COLUMNS:
+        raise ValueError("Model feature names must match the ordered Temporal V2 schema.")
+    if getattr(model, "n_features_in_", len(TEMPORAL_FEATURE_COLUMNS)) != len(TEMPORAL_FEATURE_COLUMNS):
+        raise ValueError("Model feature count must match the Temporal V2 schema.")
     model_classes = _get_model_classes(model)
     probabilities = validate_probability_matrix(
         model.predict_proba(model_input), expected_rows=len(model_input), expected_classes=len(model_classes),

@@ -11,6 +11,7 @@ from io import StringIO
 import json
 from statistics import mean
 
+from .scientific_integrity import analysis_coverage as _coverage, coverage_rows, fitting_membership
 from .datasets import CHANNEL_KINDS
 from .findings import REVIEW_KINDS, explanation, findings as collect_findings
 from .i18n import translate
@@ -27,7 +28,7 @@ EVENT_FIELDS = ("id", "participant", "recording", "analysis", "source", "categor
                 "end", "value", "unit", "reference", "threshold", "priority", "review_status", "review_notes",
                 "review_revision", "analysis_config", "explanation")
 REPORT_METRIC_DEFINITIONS = {
-    "analysis_coverage": "elapsed-union-spectral-quality-staging/1",
+    "analysis_coverage": "measured-channel-interval-union/2",
     "review_coverage": "recording-interval-union-30s-epochs/1",
     "stage_summary": "known-stage-denominator-contiguous-30s/1",
     "uncertainty_summary": "mean-confidence-entropy-and-flag-count/1",
@@ -43,32 +44,6 @@ def _stage_intervals(epochs: list[dict]) -> list[list]:
         else:
             intervals.append([start, start + 30, stage])
     return intervals
-
-
-def _coverage(analysis: dict, recording: dict) -> dict:
-    intervals, methods = [], {}
-    for kind in ("spectral", "quality", "staging"):
-        entry = analysis.get(kind)
-        if not entry:
-            continue
-        result = entry["result"]
-        if kind == "staging":
-            spans = [(row["start"], row["start"] + 30) for row in result.get("epochs", [])]
-        else:
-            saved = result if kind == "quality" else result.get("coverage", {})
-            start = saved.get("scan_start", entry["settings"].get("start"))
-            end = saved.get("scan_end", entry["settings"].get("end"))
-            spans = [(start, end)] if start is not None and end is not None else []
-        methods[kind] = sum(b - a for a, b in spans)
-        intervals.extend(spans)
-    seconds, cursor = 0.0, 0.0
-    for start, end in sorted(intervals):
-        clipped = min(end, recording["duration"])
-        if clipped > max(cursor, start):
-            seconds += clipped - max(cursor, start)
-            cursor = clipped
-    return {"analyzed_seconds": seconds, "coverage_percent": 100 * seconds / recording["duration"],
-            "by_method_seconds": methods}
 
 
 def _selected_evidence(registry, recording, findings, order) -> tuple[list[dict], str | None]:
@@ -172,6 +147,7 @@ def build_report(registry, recording: dict, annotated: dict | None = None, *, re
     return _stamp_report_provenance({
         "schema": SCHEMA_VERSION,
         "recording": provenance,
+        "fitting_membership": fitting_membership(recording["digest"]),
         "stages": summaries, "uncertainty": uncertainty, "analyses": evidence,
         "coverage": _coverage(analysis, recording),
         "capabilities": assess_capabilities(registry, recording, revisions=revisions),
@@ -252,6 +228,8 @@ def findings_csv(report: dict, language: str, *, expected_report_id: str | None 
         "digest": report["recording"]["digest"],
         "report_stage_provenance": {source: series["provenance"]
                                     for source, series in report["stages"].items() if "provenance" in series},
+        "analysis_support": report["coverage"].get("details", []),
+        "fitting_membership": report.get("fitting_membership", {}),
         "duration": report["recording"]["duration"], "analyzed_duration": report["coverage"]["analyzed_seconds"],
         "review_capabilities": {t("capability_" + key): {"status": t("capability_status_" + value["status"]),
                                 "reasons": [t(reason) for reason in value["reasons"]]}
@@ -345,6 +323,13 @@ def html_report(report: dict, language: str, *, expected_report_id: str | None =
         f"{shown(', '.join(t(v) for v in report['unavailable_channels']) or '—')}</p>",
         table(("kind", "analyzed_seconds"), [(t(k), v) for k, v in report["coverage"]["by_method_seconds"].items()]),
     ]
+    if "details" in report["coverage"]:
+        rows = list(coverage_rows(report["coverage"], t))
+        body.append(table(rows[0].keys(), [r.values() for r in rows], translated=False))
+    if "fitting_membership" in report:
+        for purpose, item in report["fitting_membership"].items():
+            body.append(f"<p>{shown(t(purpose + '_membership'))}: {shown(t(item['stratum']))}</p>")
+        body.append(f"<p>{shown(t('in_sample_risk'))}</p>")
     review = report["review"]
     groups = {g["id"]: g for g in review["groups"]}
     provenance = report["report_provenance"]

@@ -20,12 +20,13 @@ from .cohort_analysis import private_output, verified_annotations, write_csv, wr
 from .full_night import NightJobs
 from .registry import Registry, default_root
 from .sleep_edf import DEVELOPMENT_NIGHTS, approved_night
+from .scientific_integrity import evaluation_group, fitting_membership
 from .staging_cache import approved_path
 
 VIEWS = ("v2", "v3", "v3b")
 SCHEMA = "studio-development-reliability/2"
 RELIABILITY_DIRECTORY = "reliability-v2"
-LIMITS = {"population": "SC400–SC408 development; descriptive/in-sample",
+LIMITS = {"population": "SC400–SC408 development; descriptive; fitting membership requires recording-level evidence",
           "ece": "10 equal bins [0,0.1), …, [0.9,1]; weighted absolute confidence–accuracy difference",
           "brier": "mean over epochs of the sum of squared deviations from one-hot truth (multiclass)",
           "log_loss": "negative mean natural logarithm of the assigned true-class probability, floor 1e-15",
@@ -156,6 +157,7 @@ def run(registry: Registry, output: Path, *, ece_definition: str = ECE_DECIMAL_V
     sources, excluded = [], []
     all_rows = defaultdict(list)
     by_person = defaultdict(list)
+    by_stratum = defaultdict(list)
     for night in DEVELOPMENT_NIGHTS:
         rec = records.get(night.key)
         identity = {"participant": night.participant, "night": night.night}
@@ -175,12 +177,14 @@ def run(registry: Registry, output: Path, *, ece_definition: str = ECE_DECIMAL_V
             matched, counts = match_epochs(reference["epochs"], variants)
             if not counts["matched"]:
                 raise ValueError("no_matched_reference")
-            sources.append(identity | counts | {"psg_sha256": rec["digest"], "reference_sha256": reference["digest"],
+            membership = fitting_membership(rec["digest"])
+            sources.append(identity | counts | {"fitting_membership": membership, "psg_sha256": rec["digest"], "reference_sha256": reference["digest"],
                                                  "analysis": analysis["id"],
                                                  "staging_provenance": analysis["settings"]["staging"],
                                                  "review_fraction": variants["v2"]["review_fraction"]})
             for view in VIEWS:
                 rows = matched["v2" if view == "v3" else view]
+                by_stratum[(view, *evaluation_group(membership, view))].extend(rows)
                 all_rows[view].extend(rows)
                 by_person[(night.participant, view)].extend(rows)
         except (OSError, ValueError, KeyError) as error:
@@ -189,7 +193,10 @@ def run(registry: Registry, output: Path, *, ece_definition: str = ECE_DECIMAL_V
     people = [{"participant": participant, "variant": view, "ece_definition": ece_definition}
               | evaluate(rows, view, ece_definition=ece_definition)
               for (participant, view), rows in sorted(by_person.items())]
-    summary = {"schema": SCHEMA, "created": datetime.now(timezone.utc).isoformat(),
+    strata = [{"variant": view, "training": training, "calibration": calibration,
+               "metrics": evaluate(rows, view, ece_definition=ece_definition)}
+              for (view, training, calibration), rows in sorted(by_stratum.items())]
+    summary = {"evaluation_strata": strata, "schema": SCHEMA, "created": datetime.now(timezone.utc).isoformat(),
                "recordings": len(sources), "participants": len({row["participant"] for row in sources}),
                "matched_epochs": sum(row["matched"] for row in sources),
                "unknown_reference_epochs": sum(row["unknown_reference"] for row in sources),

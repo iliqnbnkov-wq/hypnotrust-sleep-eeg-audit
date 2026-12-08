@@ -8,6 +8,7 @@ import math
 
 import numpy as np
 
+from .scientific_integrity import measured_channels
 from .signal_io import MAX_WINDOW_S, MAX_WINDOW_SAMPLES, read_interval
 from .spectral import band_power, spectral_entropy, welch, welch_rows
 
@@ -218,7 +219,8 @@ def scan(edf, channels: list[dict], start: float, stop: float, config: dict) -> 
         raise ValueError("scan_size")
     rows = measure_block(edf, channels, start, span, 0, count, config["line_hz"])
     flags = quality_flags(rows, config)
-    return {"features": rows, "scan_start": start, "scan_end": start + count * span,
+    return {"measured_intervals_by_channel": measured_channels(rows, edf.duration),
+            "features": rows, "scan_start": start, "scan_end": start + count * span,
             "requested_start": start, "requested_end": stop,
             "window_count": len(rows), "flag_count": len(flags), "mains_coverage": mains_coverage(rows, config)}, flags
 
