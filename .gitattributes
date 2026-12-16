@@ -1,0 +1,4 @@
+# Release-pinned artifacts are verified byte-for-byte (core/release_integrity.py).
+# Never let Git convert their line endings on checkout.
+results/temporal_v2/sleep_stage_temporal_v2_features.json -text
+*.joblib binary
