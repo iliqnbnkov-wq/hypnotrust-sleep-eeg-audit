@@ -75,7 +75,11 @@ def test_identity_idempotence_and_authorized_batch(tmp_path, monkeypatch):
     payload = synthetic_edf()
     buffer = bytearray(payload.getvalue())
     buffer[176:184] = b"00.00.01"
-    manual_id = registry.import_recording(manual, "SC4011E0-PSG.edf", BytesIO(buffer), "sleep_edf")
+    # HT-SCI-002 F008: an uncatalogued Sleep-EDF name is rejected before parsing.
+    with pytest.raises(ValueError, match="outside_development"):
+        registry.import_recording(manual, "SC4011E0-PSG.edf", BytesIO(buffer), "sleep_edf")
+    # A manual local recording must still be excluded from the development batch.
+    manual_id = registry.import_recording(manual, "R1-night.edf", BytesIO(buffer), "local")
     output = development.batch_analyze(registry, "quality", seconds=60)
     assert [row["status"] for row in output] == ["complete", "complete"]
     assert not registry.latest(manual_id)
@@ -83,7 +87,8 @@ def test_identity_idempotence_and_authorized_batch(tmp_path, monkeypatch):
     assert [row["status"] for row in again] == ["already_analyzed", "already_analyzed"]
     states = development.inventory(registry, [root])
     assert sum(row["verified_hypnogram"] for row in states) == 2
-    assert all(row["quality"] == "partial" and row["quality_coverage"] == 60 / 360 for row in states)
+    # HT-SCI-002 F002 computes coverage from merged measured intervals; compare within float tolerance.
+    assert all(row["quality"] == "partial" and row["quality_coverage"] == pytest.approx(60 / 360) for row in states)
     recording = next(rec for rec in registry.recordings() if rec["source_key"] == fixtures[0].key)
     assert build_report(registry, recording)["recording"]["source_key"] == fixtures[0].key
 

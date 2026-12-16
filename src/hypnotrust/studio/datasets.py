@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import unicodedata
 from pathlib import Path
 
 
@@ -18,7 +19,12 @@ CHANNEL_KINDS = (
     "EEG", "EOG", "EMG", "ECG", "SpO2", "Airflow", "Thoracic", "Abdominal",
     "Respiratory", "Heart rate", "Other",
 )
-PROTECTED = re.compile(r"SC4(?:09|[1-9][0-9])|subject[\s_-]*0*9(?![0-9])", re.I)
+PROTECTED = re.compile(r"sc4(?:09|[1-9][0-9])|(?:subject|participant|patient|subj|sub)0*9(?![0-9])")
+
+
+def _scope_key(value: str) -> str:
+    normalized = unicodedata.normalize("NFKC", str(value)).casefold()
+    return "".join(char for char in normalized if char.isalnum())
 
 
 def check_identifier(value: str) -> str:
@@ -30,7 +36,7 @@ def check_identifier(value: str) -> str:
 
 
 def check_scope(*values: str) -> None:
-    if any(PROTECTED.search(str(value)) for value in values):
+    if any(PROTECTED.search(_scope_key(value)) for value in values):
         raise ValueError("protected_recording")
 
 

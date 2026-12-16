@@ -14,9 +14,9 @@ This test checks:
 from __future__ import annotations
 
 import sys
+from unittest import SkipTest
 from pathlib import Path
 
-import mne
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -29,9 +29,11 @@ def investigate_sc4001_alignment():
     psg_path = PROJECT_ROOT / "test_files" / "sleep_edf_real" / "physionet-sleep-data" / "SC4001E0-PSG.edf"
     hypnogram_path = PROJECT_ROOT / "test_files" / "sleep_edf_real" / "physionet-sleep-data" / "SC4001EC-Hypnogram.edf"
 
-    if not psg_path.exists() or not hypnogram_path.exists():
-        print("SKIP: SC4001 files not found")
-        return
+    if not psg_path.is_file() or not hypnogram_path.is_file():
+        raise SkipTest("Authorized SC4001 PSG and hypnogram fixtures required")
+
+    import mne
+    import numpy as np
 
     print("=" * 70)
     print("SC4001 ANNOTATION ALIGNMENT INVESTIGATION")
@@ -121,7 +123,11 @@ def investigate_sc4001_alignment():
         return False
 
 
+def test_sc4001_alignment():
+    assert investigate_sc4001_alignment(), "Annotation alignment criteria failed"
+
+
 if __name__ == "__main__":
-    import numpy as np
-    success = investigate_sc4001_alignment()
-    sys.exit(0 if success else 1)
+    import unittest
+    outcome = unittest.TextTestRunner(verbosity=2).run(unittest.FunctionTestCase(test_sc4001_alignment))
+    sys.exit(0 if outcome.wasSuccessful() else 1)

@@ -11,10 +11,9 @@ Tests P0 features:
 from __future__ import annotations
 
 import sys
+from unittest import SkipTest
 from pathlib import Path
 
-import mne
-import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 
@@ -27,9 +26,11 @@ def test_sc4001_transition_detection():
     psg_path = PROJECT_ROOT / "test_files" / "sleep_edf_real" / "physionet-sleep-data" / "SC4001E0-PSG.edf"
     hypnogram_path = PROJECT_ROOT / "test_files" / "sleep_edf_real" / "physionet-sleep-data" / "SC4001EC-Hypnogram.edf"
 
-    if not psg_path.exists() or not hypnogram_path.exists():
-        print("SKIP: SC4001 files not found")
-        return False
+    if not psg_path.is_file() or not hypnogram_path.is_file():
+        raise SkipTest("Authorized SC4001 PSG and hypnogram fixtures required")
+
+    import mne
+    import numpy as np
 
     print("=" * 70)
     print("SC4001 TRANSITION DETECTION TEST")
@@ -88,66 +89,51 @@ def test_sc4001_transition_detection():
 
     # E1 reference: 8 transitions (1 N2->N3, 7 N3->N2)
     expected_total = 8
-    if counts_k3["BOTH"] == expected_total:
-        print(f"\n[PASS] Total transitions match E1 reference: {expected_total}")
-    else:
-        print(f"\n[FAIL] Total transitions mismatch: {counts_k3['BOTH']} vs {expected_total}")
+    assert counts_k3["BOTH"] == expected_total
+    assert events_k3, "Expected a transition for spectral analysis"
+    event = events_k3[0]
 
-    # Test spectral analysis for one event
-    if events_k3:
-        print("\nTesting spectral analysis for first event...")
-        event = events_k3[0]
+    from core.eeg_extraction import extract_eeg_segment
+    from core.spectral_analysis import compute_spectral_windows, compute_before_after_power
 
-        from core.eeg_extraction import extract_eeg_segment
-        from core.spectral_analysis import compute_spectral_windows, compute_before_after_power
+    raw.load_data()
 
-        raw.load_data()
+    event_boundary_sample = int(event.boundary_seconds * raw.info["sfreq"])
 
-        event_boundary_sample = int(event.boundary_seconds * raw.info["sfreq"])
+    fpz_segment = extract_eeg_segment(
+        raw,
+        "Fpz-Cz",
+        event_boundary_sample,
+        (-60.0, 60.0),
+    )
 
-        try:
-            fpz_segment = extract_eeg_segment(
-                raw,
-                "Fpz-Cz",
-                event_boundary_sample,
-                (-60.0, 60.0),
-            )
+    # For spectral analysis, we pass the event_boundary_sample from the segment
+    # The segment already has the boundary stored
+    fpz_windows = compute_spectral_windows(
+        fpz_segment.signal_uv,
+        fpz_segment.sfreq,
+        fpz_segment.event_boundary_sample,
+        event_window_s=(-60.0, 60.0),
+        psd_window_s=10.0,
+        window_step_s=5.0,
+        welch_segment_s=4.0,
+        welch_overlap=0.5,
+    )
 
-            # For spectral analysis, we pass the event_boundary_sample from the segment
-            # The segment already has the boundary stored
-            fpz_windows = compute_spectral_windows(
-                fpz_segment.signal_uv,
-                fpz_segment.sfreq,
-                fpz_segment.event_boundary_sample,
-                event_window_s=(-60.0, 60.0),
-                psd_window_s=10.0,
-                window_step_s=5.0,
-                welch_segment_s=4.0,
-                welch_overlap=0.5,
-            )
+    fpz_before_after = compute_before_after_power(fpz_windows)
 
-            fpz_before_after = compute_before_after_power(fpz_windows)
+    print(f"Fpz-Cz spectral analysis:")
+    print(f"  Before power: {fpz_before_after['before_power_db']:.2f} dB")
+    print(f"  After power: {fpz_before_after['after_power_db']:.2f} dB")
+    print(f"  Power change: {fpz_before_after['power_change_db']:+.2f} dB")
+    print(f"  Windows before: {fpz_before_after['n_before']}")
+    print(f"  Windows after: {fpz_before_after['n_after']}")
 
-            print(f"Fpz-Cz spectral analysis:")
-            print(f"  Before power: {fpz_before_after['before_power_db']:.2f} dB")
-            print(f"  After power: {fpz_before_after['after_power_db']:.2f} dB")
-            print(f"  Power change: {fpz_before_after['power_change_db']:+.2f} dB")
-            print(f"  Windows before: {fpz_before_after['n_before']}")
-            print(f"  Windows after: {fpz_before_after['n_after']}")
-
-            print("\n[PASS] Spectral analysis completed successfully")
-            return True
-
-        except Exception as exc:
-            print(f"\n[FAIL] Spectral analysis error: {exc}")
-            import traceback
-            traceback.print_exc()
-            return False
-    else:
-        print("\n[FAIL] No transitions detected to test spectral analysis")
-        return False
+    assert fpz_before_after["n_before"] > 0 and fpz_before_after["n_after"] > 0
+    assert np.isfinite(fpz_before_after["power_change_db"])
 
 
 if __name__ == "__main__":
-    success = test_sc4001_transition_detection()
-    sys.exit(0 if success else 1)
+    import unittest
+    outcome = unittest.TextTestRunner(verbosity=2).run(unittest.FunctionTestCase(test_sc4001_transition_detection))
+    sys.exit(0 if outcome.wasSuccessful() else 1)

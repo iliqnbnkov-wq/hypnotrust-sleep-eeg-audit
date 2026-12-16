@@ -8,6 +8,7 @@ import plotly.graph_objects as go
 import streamlit as st
 
 from hypnotrust.constants import STAGE_ORDER
+from .scientific_integrity import analysis_coverage, coverage_rows, fitting_membership
 from .quality import DEFAULT_QUALITY, MAX_WINDOWS, deviations, scan, validate_quality
 from .design import plot_tokens
 from .signal_io import open_edf
@@ -48,6 +49,9 @@ def _model_form(ui: UI, rec: dict):
     with st.container(border=True):
         st.subheader(ui.t("model"))
         st.caption(f"{MODEL_RELEASE} · {ui.t(status)}")
+        for purpose, item in fitting_membership(rec["digest"]).items():
+            st.caption(f"{ui.t(purpose + '_membership')}: {ui.t(item['stratum'])}")
+        st.caption(ui.t("in_sample_risk"))
         if not compatible:
             st.info(ui.t("incompatible_model_channels"))
         a, b = st.columns(2)
@@ -58,7 +62,7 @@ def _model_form(ui: UI, rec: dict):
             b.info(ui.t("calibrator_missing"))
         if st.button(ui.t("run_staging"), type="primary", disabled=not enabled):
             settings = {"calibration": calibration, "review_fraction": fraction,
-                        "recording_sha256": rec["digest"], "epoch_length_s": 30}
+                        "recording_sha256": rec["digest"], "start": 0., "end": rec["duration"], "epoch_length_s": 30}
             try:
                 with st.spinner(ui.t("processing")):
                     result = stage_record(ui.raw(rec), rec["channels"], fraction, calibration=calibration)
@@ -236,6 +240,8 @@ def quality_page(ui: UI):
         a, b = st.columns(2)
         a.metric(ui.t("window_count"), result["window_count"])
         b.metric(ui.t("flag_count"), result["flag_count"])
+        support = analysis_coverage({"quality": recent}, rec)
+        ui.show(list(coverage_rows({"details": [r for r in support["details"] if r["kind"] == "quality"]}, ui.t)))
         show_mains_coverage(ui, rec["channels"], result)
         events_view(ui, rec, recent)
 

@@ -26,10 +26,9 @@ RESEARCH PROTOTYPE ONLY. NOT FOR CLINICAL USE.
 from __future__ import annotations
 
 import sys
+from unittest import SkipTest
 from pathlib import Path
 
-import mne
-import numpy as np
 
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SRC_DIRECTORY = PROJECT_ROOT / "src"
@@ -57,13 +56,11 @@ def test_sc4001_edf_evaluation():
     hypnogram_path = PROJECT_ROOT / "test_files" / "sleep_edf_real" / "physionet-sleep-data" / "SC4001EC-Hypnogram.edf"
 
     # Skip test if files are not available
-    if not psg_path.exists():
-        print(f"SKIP: PSG file not found: {psg_path}")
-        return
+    if not psg_path.is_file() or not hypnogram_path.is_file():
+        raise SkipTest("Authorized SC4001 PSG and hypnogram fixtures required")
 
-    if not hypnogram_path.exists():
-        print(f"SKIP: Hypnogram file not found: {hypnogram_path}")
-        return
+    import mne
+    import numpy as np
 
     print(f"Loading PSG from: {psg_path}")
     print(f"Loading hypnogram from: {hypnogram_path}")
@@ -189,16 +186,13 @@ def test_sc4001_edf_evaluation():
         baseline_match = abs(evaluation_result.always_wake_baseline['always_wake_baseline_accuracy'] - reference_always_wake_baseline) < TOLERANCE
         print(f"Always-Wake Baseline: {evaluation_result.always_wake_baseline['always_wake_baseline_accuracy']:.4f} vs {reference_always_wake_baseline:.4f} - {'[MATCH]' if baseline_match else '[MISMATCH]'}")
 
-    all_match = accuracy_match and balanced_accuracy_match and macro_f1_match and kappa_match
-
-    if all_match:
-        print("\n[PASS] All main metrics match reference values within tolerance")
-    else:
-        print("\n[FAIL] Some metrics do not match reference values")
-
-    return all_match
+    assert accuracy_match and balanced_accuracy_match and macro_f1_match and kappa_match
+    assert evaluation_result.sleep_only_metrics and sleep_acc_match and sleep_f1_match
+    assert evaluation_result.wake_only_metrics and wake_recall_match
+    assert evaluation_result.always_wake_baseline and baseline_match
 
 
 if __name__ == "__main__":
-    success = test_sc4001_edf_evaluation()
-    sys.exit(0 if success else 1)
+    import unittest
+    outcome = unittest.TextTestRunner(verbosity=2).run(unittest.FunctionTestCase(test_sc4001_edf_evaluation))
+    sys.exit(0 if outcome.wasSuccessful() else 1)

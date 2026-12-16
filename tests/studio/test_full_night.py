@@ -89,7 +89,8 @@ def test_interruption_resume_and_reuse_without_duplicate_events(permitted_fixtur
     assert complete["summary"]["staged_seconds"] == 360
     progress = registry.progress()[recording["id"]]
     assert progress["kinds"]["quality"] == progress["kinds"]["staging"] == "complete"
-    assert progress["coverage"] == {"quality": 1.0, "staging": 1.0}
+    # HT-SCI-002 F002 also reports measured spectral support from the same night job.
+    assert progress["coverage"] == pytest.approx({"quality": 1.0, "staging": 1.0, "spectral": 1.0})
     analyses = complete["summary"]["analyses"]
     most = registry.analysis(analyses["quality"])
     assert most["result"]["window_count"] == 72 * 2
@@ -129,7 +130,8 @@ def test_cancellation_and_partial_actual_coverage(permitted_fixture, monkeypatch
     assert outcome["summary"]["baseline_scope"] == "interval"
     progress = registry.progress()[recording["id"]]
     assert progress["kinds"]["quality"] == progress["kinds"]["staging"] == "partial"
-    assert progress["coverage"] == {"quality": 95 / 360, "staging": 60 / 360}
+    # HT-SCI-002 F002 derives coverage from merged measured intervals, so compare within float tolerance.
+    assert progress["coverage"] == pytest.approx({"quality": 95 / 360, "staging": 60 / 360, "spectral": 95 / 360})
 
 
 def test_rejects_protected_changed_corrupt_and_missing_channels(permitted_fixture, monkeypatch):
