@@ -2,7 +2,37 @@
 
 ## Open questions for Iliqn
 
-None so far.
+**1. No candidate reached 80% in cross-validation. How do we proceed before the locked test is opened?**
+
+Official CV, 56 development participants, 146,980 epochs (commit 2770582, `cv_v3/cv_report.json`):
+
+| Candidate | Accuracy [95% CI] | Kappa | N1 F1 |
+|---|---|---|---|
+| rf (V2 recipe) | 76.77% [74.4, 79.1] | 0.684 | 0.436 |
+| hgb | 78.44% [76.3, 80.4] | 0.706 | 0.469 |
+| hgb+hmm | **79.83%** [77.7, 81.8] | **0.722** | 0.454 |
+
+The protocol says "stop at the first candidate that reaches 80%"; it does not say what to do when none
+does. The locked test is one-shot, so opening it is not reversible. I have **not** opened it.
+
+- (a) Freeze hgb+hmm as is (already frozen, see below) and run the one-shot test now; report honestly.
+- (b) Amend the protocol with one more pre-declared candidate, tested on development CV only, then open
+  the test once. The exploratory per-recording normalisation result below shows whether that is worth it.
+
+Exploratory check (development only, not in protocol, commit 54e5cae): standardising every feature within
+its own night gives hgb+hmm 79.92% (kappa 0.722), i.e. no real gain. The ceiling is the 13 hand-made
+features, not the classifier. Published raw-signal CNNs on this cassette set report ~82–85%.
+
+**Recommendation: (b) with a raw-signal CNN**, because opening the test now spends the last clean
+holdout; if a CNN is tried later there would be no untouched test left. Concretely: amend the protocol
+with one pre-declared small CNN on Fpz-Cz (+ EOG) 30 s epochs, same folds, same stop rule, then open the
+test once with whichever model wins CV. This needs PyTorch (not installed; this PC has an RTX 3050,
+~2.5 GB download), so I need your OK for the protocol change **and** the install.
+If you prefer (a), run: `python -P -E scripts\v3_expanded\extract_features.py <data> <features> --role locked_test --final-test`,
+the same for `secondary_external`, then `freeze_and_evaluate.py evaluate <features> <final_v3>`.
+
+Frozen now (reversible, nothing evaluated): hgb+hmm, SHA-256
+`a8a57def990f7a2abbd4dc6f41ca73fd04c0f569b89d190514b1416343796484`, `C:\Users\User\hypnotrust-data\final_v3`.
 
 ## Decisions taken and why
 
@@ -29,3 +59,9 @@ None so far.
 ## Log
 
 - d21d5c2 scripts + isolation tests (4/4 pass); 00b457e report generator.
+- Official extraction: 56 participants, 111 recordings, 146,980 epochs (W 53,605 / N1 16,495 / N2 49,816 /
+  N3 8,704 / REM 18,360), features SHA-256 cc048d8b…987c2e.
+- CV run 1 (commit 4b6bf33): hgb+hmm 73.86%. Cause: HMM divided balanced-weight probabilities by the
+  empirical prior a second time. Fixed in 2770582 (a bug fix inside the same candidate, not a new one);
+  run 1 kept as `cv_v3/cv_report_run1_hmm_double_prior.json`. CV run 2 numbers are in the table above.
+- Full test suite after these steps: 163 passed / 3 skipped (core) and 205 passed (studio).
