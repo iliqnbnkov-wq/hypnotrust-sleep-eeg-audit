@@ -62,3 +62,13 @@ def test_viterbi_respects_transitions():
     proba = np.tile([0.1, 0.1, 0.6, 0.1, 0.1], (5, 1))
     proba[2] = [0.1, 0.5, 0.2, 0.1, 0.1]  # isolated N1 blip is smoothed away
     assert lib.viterbi_decode(proba, prior, trans).tolist() == [2] * 5
+
+
+def test_raw_locked_test_extraction_requires_final_flag(tmp_path):
+    result = subprocess.run(
+        [sys.executable, "-P", "-E", str(SCRIPTS / "extract_raw_epochs.py"), str(tmp_path), str(tmp_path), "--role", "locked_test"],
+        capture_output=True, text=True,
+    )
+    assert result.returncode != 0
+    assert "final evaluation only" in (result.stderr + result.stdout)
+    assert not list(tmp_path.iterdir())
