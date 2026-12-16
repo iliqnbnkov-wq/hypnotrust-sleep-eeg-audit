@@ -6,7 +6,9 @@ from dataclasses import dataclass
 from html import escape
 from typing import Literal
 
+from functools import lru_cache
 import plotly.graph_objects as go
+import plotly.io as pio
 import streamlit as st
 
 ThemeMode = Literal["light", "dark"]
@@ -708,6 +710,17 @@ button[data-testid="stBaseButton-segmented_controlActive"] *,
     st.markdown(css, unsafe_allow_html=True)
 
 
+@lru_cache(maxsize=4)
+def _plot_template(name: str) -> go.layout.Template:
+    """Resolve a named Plotly template once.
+
+    Passing the name makes Plotly look it up and copy it for every figure (~20 ms each,
+    several figures per rerun). Passing the resolved object gives the same layout for
+    about a third of the cost.
+    """
+    return pio.templates[name]
+
+
 def ux_plot_layout(
     fig: go.Figure,
     x_title: str | None = None,
@@ -719,7 +732,7 @@ def ux_plot_layout(
 ) -> go.Figure:
     tk = tokens or get_tokens()
     fig.update_layout(
-        template="plotly_dark" if tk.mode == "dark" else "plotly_white",
+        template=_plot_template("plotly_dark" if tk.mode == "dark" else "plotly_white"),
         height=height,
         xaxis_title=x_title,
         yaxis_title=y_title,
