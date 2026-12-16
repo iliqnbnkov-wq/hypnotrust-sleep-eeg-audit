@@ -1,8 +1,29 @@
 # Temporal V3 overnight notes (2026-12-16 → 17)
 
+## Current state and next step (paused 2026-12-16 ~23:35 Sofia, at the owner's request)
+
+- Owner chose **(b)**. Amendment 1 is committed before any run (`PROTOCOL_AMENDMENT_1.md`, f9464a2); scripts
+  in 8da0261. Both pushed to `claude/project-thread-6ol6e3`.
+- PyTorch 2.6.0+cu124 is installed in `C:\Users\User\ht-v3-venv` (system site-packages visible); GPU works.
+- Raw development epochs: `hypnotrust-data\raw_v3\raw_development.npz` (sha256 78a14d7f…, 146,980 kept epochs,
+  aligned 1:1 with the feature table).
+- All downloads are complete and verified: development 222/222, locked_test 46/46, secondary 38/38.
+- CNN CV was **stopped deliberately** during fold 2 (pass 7/15). No result was read or used. Its partial log
+  is `cv_v3\cnn_train_aborted_20261216.log`; `cnn_fold1.pt` will be overwritten by the rerun.
+- Locked test is still **not** opened.
+
+**Next step (≈70 min on the GPU):**
+
+```powershell
+cd C:\Users\User\ht-v3-worktree; C:\Users\User\ht-v3-venv\Scripts\python.exe -P -E scripts\v3_expanded\cross_validate_cnn.py C:\Users\User\hypnotrust-data\features_v3 C:\Users\User\hypnotrust-data\raw_v3 C:\Users\User\hypnotrust-data\cv_v3
+```
+
+Then `freeze_and_evaluate.py freeze … <raw_dir>` per `selection.json`, extract the locked-test and secondary
+features/raw epochs with `--final-test`, and run `evaluate` once.
+
 ## Open questions for Iliqn
 
-**1. No candidate reached 80% in cross-validation. How do we proceed before the locked test is opened?**
+**1. (Answered: option b.) No candidate reached 80% in cross-validation. How do we proceed before the locked test is opened?**
 
 Official CV, 56 development participants, 146,980 epochs (commit 2770582, `cv_v3/cv_report.json`):
 
