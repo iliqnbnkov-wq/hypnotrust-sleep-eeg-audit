@@ -34,6 +34,21 @@ the same for `secondary_external`, then `freeze_and_evaluate.py evaluate <featur
 Frozen now (reversible, nothing evaluated): hgb+hmm, SHA-256
 `a8a57def990f7a2abbd4dc6f41ca73fd04c0f569b89d190514b1416343796484`, `C:\Users\User\hypnotrust-data\final_v3`.
 
+### Draft protocol amendment for option (b), for approval
+
+> Candidate 4 (added 2026-12-17, before the locked test is opened): a small 1-D CNN on raw 30 s epochs of
+> EEG Fpz-Cz and EOG horizontal (100 Hz), with ±2 epochs of context and the same hybrid-HMM decoding.
+> Same development participants, same 5 participant-grouped folds (seed 42), same stop rule (first
+> candidate with out-of-fold accuracy ≥ 80%). Fixed architecture and training budget declared before
+> the first run; no search. If it does not reach 80% either, the best of the four is frozen and the
+> locked test is opened once, reported whatever the result.
+
+## Stage 4 (separate branch, same night)
+
+Worktree `C:\Users\User\ht-stage4-worktree`, branch `claude/stage4-workstation-demo` from
+`integration/research-v1.1-base` (e53020e). Scripted demo, test and measured times: see
+`docs/DEMO_WORKSTATION_BG.md` there. Template-cache experiment parked on `claude/stage4-plot-template-cache`.
+
 ## Decisions taken and why
 
 - **SC409 in development.** The project owner released it on 2026-12-16 ("освободи го"), as the approved
