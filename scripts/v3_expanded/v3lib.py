@@ -40,8 +40,14 @@ def transition_model(df: pd.DataFrame) -> tuple[np.ndarray, np.ndarray]:
 
 
 def viterbi_decode(proba: np.ndarray, prior: np.ndarray, trans: np.ndarray) -> np.ndarray:
-    """Hybrid HMM decoding: emissions are p(stage|x)/p(stage)."""
-    log_e = np.log(np.clip(proba, 1e-9, None)) - np.log(prior)
+    """Hybrid HMM decoding: emissions are p(stage|x) / p_train(stage).
+
+    The base models are fitted with balanced class weights, so the class prior they
+    learned is uniform and p(stage|x) is already proportional to p(x|stage). Dividing
+    by the empirical prior again (the first CV run did this) double-corrects and pushes
+    predictions towards N1 and N3. ``prior`` is used only for the initial state.
+    """
+    log_e = np.log(np.clip(proba, 1e-9, None))
     log_t = np.log(trans)
     n = len(proba)
     score = np.log(prior) + log_e[0]
