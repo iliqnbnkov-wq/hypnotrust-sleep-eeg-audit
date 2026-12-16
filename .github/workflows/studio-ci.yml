@@ -2,7 +2,7 @@ name: Studio CI
 
 on:
   push:
-    branches: [feature/hypnotrust-phase3-research-studio, feature/clinical-review-engine, feature/release-hardening, feature/scientific-audit-remediation, feature/subject-isolation-hardening, feature/final-audit-remediation, feature/archive-integrity-hardening, release/hypnotrust-research-v1.0]
+    branches: [feature/hypnotrust-phase3-research-studio, feature/clinical-review-engine, feature/release-hardening, feature/scientific-audit-remediation, feature/subject-isolation-hardening, feature/final-audit-remediation, feature/archive-integrity-hardening, release/hypnotrust-research-v1.0, feature/scientific-integrity-rc2, integration/research-v1.1-base]
     paths:
       - ".github/workflows/studio-ci.yml"
       - "app/app.py"
@@ -15,7 +15,7 @@ on:
       - "scripts/studio_startup_check.py"
       - "scripts/studio_release_bench.py"
   pull_request:
-    branches: [main, feature/hypnotrust-phase3-research-studio, feature/unified-workstation-integration, feature/release-hardening, feature/scientific-audit-remediation, feature/subject-isolation-hardening, feature/final-audit-remediation]
+    branches: [main, feature/hypnotrust-phase3-research-studio, feature/unified-workstation-integration, feature/release-hardening, feature/scientific-audit-remediation, feature/subject-isolation-hardening, feature/final-audit-remediation, release/hypnotrust-research-v1.0]
     paths:
       - ".github/workflows/studio-ci.yml"
       - "app/app.py"

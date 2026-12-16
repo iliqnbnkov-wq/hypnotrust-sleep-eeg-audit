@@ -1,7 +1,7 @@
 name: Scientific integrity synthetic checks
 on:
   push:
-    branches: [feature/scientific-integrity-rc2]
+    branches: [feature/scientific-integrity-rc2, integration/research-v1.1-base]
 
 permissions: {}
 
