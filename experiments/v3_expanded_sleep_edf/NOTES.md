@@ -1,6 +1,17 @@
 # Temporal V3 overnight notes (2026-12-16 → 17)
 
-## Current state and next step (paused 2026-12-16 ~23:35 Sofia, at the owner's request)
+## Final result (2026-12-17, locked test opened once)
+
+- Candidate 4 cnn+hmm: 79.02% OOF (kappa 0.717). No candidate reached 80%; the stop rule kept the already
+  frozen hgb+hmm (79.83% OOF). Not refitted.
+- **Locked test (12 new participants, 27,221 epochs): Temporal V3 75.93% [71.5, 80.1], kappa 0.675, N1 F1 0.462.**
+  Frozen Temporal V2 on the same epochs: 59.33% [51.1, 66.1], kappa 0.454, N1 F1 0.292.
+- Secondary external (10 participants): V3 83.37% [80.8, 86.0], kappa 0.771; V2 79.02%, kappa 0.710.
+- The >80% goal on the locked test is **not met**. Per protocol nothing is retuned on the test set. The test
+  set has a larger N1 share (14% vs 11% in development), which is where every model is weakest.
+- Files: `TEMPORAL_V3_REPORT_BG.md`, `results_locked_test/` (JSON copies), `LOCKED_TEST_EVALUATED.json` marker.
+
+## Earlier state (paused 2026-12-16 ~23:35 Sofia, at the owner's request)
 
 - Owner chose **(b)**. Amendment 1 is committed before any run (`PROTOCOL_AMENDMENT_1.md`, f9464a2); scripts
   in 8da0261. Both pushed to `claude/project-thread-6ol6e3`.
