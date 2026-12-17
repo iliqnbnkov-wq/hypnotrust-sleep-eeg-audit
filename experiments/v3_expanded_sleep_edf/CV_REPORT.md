@@ -48,3 +48,19 @@
 | REM | 0.776 | 0.814 | 0.794 | 18360 |
 
 Bootstrap интервалите са по участници (2000 повторения, seed 20261216).
+
+## Amendment 1: candidate 4 (raw-signal CNN), run 2026-12-17
+
+Code commit fcac317 (scripts 8da0261), PyTorch 2.6.0+cu124 on the GPU, seed 42, same five folds.
+Output: `cv_v3/cv_report_cnn.json`, `cv_v3/selection.json`.
+
+| Candidate | Accuracy [95% CI] | Kappa | Macro F1 | N1 F1 |
+|---|---|---|---|---|
+| cnn (information only) | 78.06% [75.3, 80.4] | 0.707 | 0.734 | 0.503 |
+| cnn+hmm | 79.02% [76.3, 81.3] | 0.717 | 0.737 | 0.488 |
+
+Fold accuracies (cnn): 81.3, 71.1, 76.8, 81.4, 79.9%.
+
+**Stop rule over candidates 1-4:** none reached 80%. The best of the four by out-of-fold accuracy is
+hgb+hmm (79.83%), which was already frozen (sha256 a8a57def…) and is not refitted. The locked test is
+opened once with it, as declared in PROTOCOL_AMENDMENT_1.md.
