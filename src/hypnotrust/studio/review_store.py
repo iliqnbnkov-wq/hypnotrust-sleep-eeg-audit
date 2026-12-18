@@ -7,7 +7,7 @@ from dataclasses import asdict
 import json
 
 from .cohort_analysis import QualityMask
-from .datasets import check_scope
+from .datasets import check_scope, is_secondary
 from .findings import REVIEW_KINDS, findings
 from .registry import Registry, now
 from .review_engine import GroupPolicy, REVIEW_STATES, consolidate, group_identifier, group_namespace
@@ -18,7 +18,8 @@ _UNCHECKED_REVISION = object()
 
 
 def check_review_recording(recording: dict):
-    check_scope(recording["participant"], recording.get("source_key") or "")
+    check_scope(recording["participant"], recording.get("source_key") or "",
+                secondary=is_secondary(recording.get("dataset")))
     if recording["dataset"] == "sleep_edf" and not approved_night(recording):
         raise ValueError("outside_development")
 
@@ -131,7 +132,8 @@ def save_group_review(registry: Registry, group: dict, status: str, notes: str =
                       expected_evidence: dict[str, str] | None = None) -> int:
     if status not in REVIEW_STATES or len(notes) > 4000 or len(correction) > 4000:
         raise ValueError("invalid_review")
-    check_scope(notes, correction, group["participant"])
+    check_scope(notes, correction)
+    check_scope(group["participant"], secondary=is_secondary(registry.recording(group["recording"])["dataset"]))
     snapshot = {key: group[key] for key in ("id", "recording", "participant", "start", "end", "evidence_ids",
                                            "source_revisions", "grouping", "lane", "categories", "channels")}
     ids = tuple(group["evidence_ids"])

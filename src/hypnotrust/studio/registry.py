@@ -14,7 +14,10 @@ from tempfile import NamedTemporaryFile
 from typing import BinaryIO
 from uuid import UUID, uuid4, uuid5
 
-from .datasets import CHANNEL_KINDS, check_identifier, check_scope, check_upload, validate_mapping
+from .datasets import (
+    CHANNEL_KINDS, SECONDARY_COHORT, V3_SECONDARY_PARTICIPANTS, check_identifier, check_scope, check_upload,
+    is_secondary, validate_mapping,
+)
 from .scientific_integrity import analysis_coverage, fitting_membership
 from .signal_io import companion_epochs, inspect_edf
 from .sleep_edf import COHORT, NIGHTS_BY_KEY, Night
@@ -144,7 +147,10 @@ class Registry:
             db.close()
 
     def register(self, participant: str, cohort: str = "", notes: str = "") -> str:
-        identifier = check_identifier(participant)
+        # SC410–SC419 may be registered only in the external cohort (the labelled V3 secondary set).
+        secondary = (participant.strip().upper() in V3_SECONDARY_PARTICIPANTS
+                     and cohort.strip() == SECONDARY_COHORT)
+        identifier = check_identifier(participant, secondary=secondary)
         check_scope(cohort, notes)
         with self.connect() as db:
             try:
@@ -235,6 +241,8 @@ class Registry:
                         raise ValueError("cohort_conflict")
                     elif person is None:
                         raise ValueError("unknown_participant")
+                    elif is_secondary(dataset) and person["cohort"] != SECONDARY_COHORT:
+                        raise ValueError("cohort_conflict")
                     os.replace(temp, target)
                     moved = True
                     db.execute("INSERT INTO recordings VALUES (?, ?, ?, ?, ?, ?, ?, ?)",

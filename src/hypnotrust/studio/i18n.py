@@ -53,6 +53,8 @@ MESSAGES = {
     "dataset_local": ("Local EDF", "Локален EDF"),
     "dataset_synthetic": ("Synthetic EDF", "Синтетичен EDF"),
     "dataset_sleep_edf": ("Sleep-EDF development", "Sleep-EDF развойна кохорта"),
+    "dataset_sleep_edf_v3_secondary": ("Sleep-EDF V3 secondary set · outside V2 and V3 training", "Sleep-EDF вторичен набор V3 · извън обучението на V2 и V3"),
+    "v3_secondary_only": ("SC410–SC419 are accepted only as the Sleep-EDF V3 secondary set, with their own Sleep-EDF files.", "SC410–SC419 се приемат само като вторичния набор на V3 от Sleep-EDF, със собствените им Sleep-EDF файлове."),
     "dataset_cap": ("CAP Sleep Database", "CAP Sleep Database"),
     "dataset_shhs": ("Sleep Heart Health Study", "Sleep Heart Health Study"),
     "dataset_clinical": ("Approved local clinical dataset", "Разрешен локален клиничен набор"),
