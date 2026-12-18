@@ -155,18 +155,75 @@ def predict_v3_cropped(temporal_df, labels, stage_order) -> dict:
     if window is None:
         raise ValueError("v3_no_reference_sleep")
     start, stop = window
+    scored = np.array([labels[i] != "" for i in range(start, stop)])
+    return _predict_window(temporal_df, start, stop, scored, stage_order)
+
+
+def _predict_window(temporal_df, start: int, stop: int, keep, stage_order) -> dict:
+    """Rebuild temporal context inside [start, stop), keep the ``keep`` rows, then predict and HMM-decode."""
+    from hypnotrust.constants import BASELINE_FEATURE_COLUMNS, METADATA_COLUMNS
+    from hypnotrust.temporal import build_temporal_feature_dataframe
+
     baseline = temporal_df.loc[:, list(METADATA_COLUMNS)].copy()
     for name in BASELINE_FEATURE_COLUMNS:
         baseline[name] = temporal_df[f"t0__{name}"].to_numpy()
     part = baseline.iloc[start:stop].reset_index(drop=True)
     part["Epoch"] = np.arange(start, stop)
     temporal = build_temporal_feature_dataframe(part)
-    scored = np.array([labels[i] != "" for i in range(start, stop)])
-    temporal = temporal[scored].reset_index(drop=True)
+    temporal = temporal[keep].reset_index(drop=True)
     proba, stages = predict_v3(temporal, stage_order)
-    rows = np.arange(start, stop)[scored]
+    rows = np.arange(start, stop)[keep]
     return {"rows": rows, "probabilities": proba, "stages": stages, "window": (start, stop),
-            "excluded_unscored": int((~scored).sum())}
+            "excluded_unscored": int((~keep).sum())}
+
+
+# Label-free alternative: the laboratory's lights-off and lights-on times (the AASM
+# "time in bed"). NOT the input V3 was tested with: research comparison only, see
+# experiments/v3_expanded_sleep_edf/PROTOCOL_AMENDMENT_2.md.
+LIGHTS_RULE = ("lights window: epochs from lights-off to lights-on (laboratory log), no hypnogram used; "
+               "not the input V3 was tested with")
+
+
+def lights_window(lights_off_s: float, lights_on_s: float, n_epochs: int, epoch_s: float = 30.0) -> tuple[int, int]:
+    """Epochs [start, stop) whose 30 s span lies inside lights-off..lights-on (seconds from recording start)."""
+    if not (0 <= lights_off_s < lights_on_s):
+        raise ValueError("v3_lights_invalid")
+    start = int(np.ceil(lights_off_s / epoch_s - 1e-9))
+    stop = min(n_epochs, int(np.floor(lights_on_s / epoch_s + 1e-9)))
+    if stop - start < 2:
+        raise ValueError("v3_lights_invalid")
+    return start, stop
+
+
+def edf_start_clock(path) -> "datetime.time | None":
+    """Recording start clock time from the EDF header (bytes 176-184, hh.mm.ss), or None if unreadable."""
+    import datetime
+
+    try:
+        with open(path, "rb") as handle:
+            text = handle.read(184)[176:184].decode("ascii")
+        hour, minute, second = (int(x) for x in text.split("."))
+        return datetime.time(hour, minute, second)
+    except (OSError, ValueError, UnicodeDecodeError):
+        return None
+
+
+def lights_offsets(start, lights_off, lights_on) -> tuple[float, float]:
+    """Seconds from the recording start to lights-off and lights-on clock times (next occurrence, in order)."""
+    def seconds(clock) -> float:
+        return float((clock.hour * 3600 + clock.minute * 60 + clock.second)
+                     - (start.hour * 3600 + start.minute * 60 + start.second)) % 86400.0
+    off = seconds(lights_off)
+    on = seconds(lights_on)
+    if on <= off:
+        on += 86400.0
+    return off, on
+
+
+def predict_v3_lights(temporal_df, lights_off_s: float, lights_on_s: float, stage_order) -> dict:
+    """Stage only the lights-off..lights-on window, rebuilding temporal context inside it."""
+    start, stop = lights_window(lights_off_s, lights_on_s, len(temporal_df))
+    return _predict_window(temporal_df, start, stop, np.ones(stop - start, dtype=bool), stage_order)
 
 
 def predict_v3(feature_df, stage_order) -> tuple[np.ndarray, list[str]]:

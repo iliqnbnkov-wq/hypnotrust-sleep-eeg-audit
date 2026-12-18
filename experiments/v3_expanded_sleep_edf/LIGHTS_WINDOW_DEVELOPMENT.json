@@ -1,0 +1,1134 @@
+{
+  "summary": {
+    "nights": 111,
+    "participants": 56,
+    "lights_off_minus_crop_start_min": {
+      "median": 25.5,
+      "p05": -7.0,
+      "p95": 393.5,
+      "min": -77.5,
+      "max": 644.0
+    },
+    "sleep_latency_from_lights_off_min": {
+      "median": 4.5,
+      "min": -444.5,
+      "max": 107.5,
+      "nights_scored_sleep_before_lights_off": 39,
+      "nights_scored_sleep_over_60_min_before_lights_off": 28
+    },
+    "lights_on_available": false,
+    "nights_lights_off_before_crop_start": 11
+  },
+  "nights": [
+    {
+      "participant": "SC400",
+      "night": 1,
+      "lights_off_epoch": 1010.0,
+      "crop_start": 961,
+      "crop_stop": 1802,
+      "first_sleep_epoch": 1021,
+      "epochs_total": 2650,
+      "start_diff_min": 24.5
+    },
+    {
+      "participant": "SC400",
+      "night": 2,
+      "lights_off_epoch": 854.0,
+      "crop_start": 809,
+      "crop_stop": 1937,
+      "first_sleep_epoch": 869,
+      "epochs_total": 2830,
+      "start_diff_min": 22.5
+    },
+    {
+      "participant": "SC401",
+      "night": 1,
+      "lights_off_epoch": 710.0,
+      "crop_start": 658,
+      "crop_stop": 1761,
+      "first_sleep_epoch": 718,
+      "epochs_total": 2802,
+      "start_diff_min": 26.0
+    },
+    {
+      "participant": "SC401",
+      "night": 2,
+      "lights_off_epoch": 630.0,
+      "crop_start": 583,
+      "crop_stop": 1769,
+      "first_sleep_epoch": 643,
+      "epochs_total": 2850,
+      "start_diff_min": 23.5
+    },
+    {
+      "participant": "SC402",
+      "night": 1,
+      "lights_off_epoch": 724.0,
+      "crop_start": 669,
+      "crop_stop": 1694,
+      "first_sleep_epoch": 729,
+      "epochs_total": 2804,
+      "start_diff_min": 27.5
+    },
+    {
+      "participant": "SC402",
+      "night": 2,
+      "lights_off_epoch": 750.0,
+      "crop_start": 697,
+      "crop_stop": 1707,
+      "first_sleep_epoch": 757,
+      "epochs_total": 2756,
+      "start_diff_min": 26.5
+    },
+    {
+      "participant": "SC403",
+      "night": 1,
+      "lights_off_epoch": 864.0,
+      "crop_start": 811,
+      "crop_stop": 1763,
+      "first_sleep_epoch": 871,
+      "epochs_total": 2820,
+      "start_diff_min": 26.5
+    },
+    {
+      "participant": "SC403",
+      "night": 2,
+      "lights_off_epoch": 910.0,
+      "crop_start": 861,
+      "crop_stop": 1772,
+      "first_sleep_epoch": 921,
+      "epochs_total": 2732,
+      "start_diff_min": 24.5
+    },
+    {
+      "participant": "SC404",
+      "night": 1,
+      "lights_off_epoch": 764.0,
+      "crop_start": 752,
+      "crop_stop": 1988,
+      "first_sleep_epoch": 812,
+      "epochs_total": 2570,
+      "start_diff_min": 6.0
+    },
+    {
+      "participant": "SC404",
+      "night": 2,
+      "lights_off_epoch": 1022.0,
+      "crop_start": 1014,
+      "crop_stop": 2218,
+      "first_sleep_epoch": 1074,
+      "epochs_total": 2792,
+      "start_diff_min": 4.0
+    },
+    {
+      "participant": "SC405",
+      "night": 1,
+      "lights_off_epoch": 1074.0,
+      "crop_start": 1229,
+      "crop_stop": 1901,
+      "first_sleep_epoch": 1289,
+      "epochs_total": 2722,
+      "start_diff_min": -77.5
+    },
+    {
+      "participant": "SC405",
+      "night": 2,
+      "lights_off_epoch": 1066.0,
+      "crop_start": 1021,
+      "crop_stop": 2269,
+      "first_sleep_epoch": 1081,
+      "epochs_total": 2806,
+      "start_diff_min": 22.5
+    },
+    {
+      "participant": "SC406",
+      "night": 1,
+      "lights_off_epoch": 922.0,
+      "crop_start": 875,
+      "crop_stop": 1718,
+      "first_sleep_epoch": 935,
+      "epochs_total": 2770,
+      "start_diff_min": 23.5
+    },
+    {
+      "participant": "SC406",
+      "night": 2,
+      "lights_off_epoch": 818.0,
+      "crop_start": 787,
+      "crop_stop": 1803,
+      "first_sleep_epoch": 847,
+      "epochs_total": 2830,
+      "start_diff_min": 15.5
+    },
+    {
+      "participant": "SC407",
+      "night": 1,
+      "lights_off_epoch": 902.0,
+      "crop_start": 873,
+      "crop_stop": 1849,
+      "first_sleep_epoch": 933,
+      "epochs_total": 2810,
+      "start_diff_min": 14.5
+    },
+    {
+      "participant": "SC407",
+      "night": 2,
+      "lights_off_epoch": 912.0,
+      "crop_start": 580,
+      "crop_stop": 1853,
+      "first_sleep_epoch": 640,
+      "epochs_total": 2770,
+      "start_diff_min": 166.0
+    },
+    {
+      "participant": "SC408",
+      "night": 1,
+      "lights_off_epoch": 836.0,
+      "crop_start": 743,
+      "crop_stop": 1877,
+      "first_sleep_epoch": 803,
+      "epochs_total": 2796,
+      "start_diff_min": 46.5
+    },
+    {
+      "participant": "SC408",
+      "night": 2,
+      "lights_off_epoch": 828.0,
+      "crop_start": 785,
+      "crop_stop": 1839,
+      "first_sleep_epoch": 845,
+      "epochs_total": 2634,
+      "start_diff_min": 21.5
+    },
+    {
+      "participant": "SC409",
+      "night": 1,
+      "lights_off_epoch": 796.0,
+      "crop_start": 745,
+      "crop_stop": 1888,
+      "first_sleep_epoch": 805,
+      "epochs_total": 2732,
+      "start_diff_min": 25.5
+    },
+    {
+      "participant": "SC409",
+      "night": 2,
+      "lights_off_epoch": 896.0,
+      "crop_start": 837,
+      "crop_stop": 1953,
+      "first_sleep_epoch": 897,
+      "epochs_total": 2858,
+      "start_diff_min": 29.5
+    },
+    {
+      "participant": "SC420",
+      "night": 1,
+      "lights_off_epoch": 824.0,
+      "crop_start": 785,
+      "crop_stop": 1808,
+      "first_sleep_epoch": 845,
+      "epochs_total": 2804,
+      "start_diff_min": 19.5
+    },
+    {
+      "participant": "SC420",
+      "night": 2,
+      "lights_off_epoch": 852.0,
+      "crop_start": 807,
+      "crop_stop": 1828,
+      "first_sleep_epoch": 867,
+      "epochs_total": 2670,
+      "start_diff_min": 22.5
+    },
+    {
+      "participant": "SC421",
+      "night": 1,
+      "lights_off_epoch": 846.0,
+      "crop_start": 204,
+      "crop_stop": 1787,
+      "first_sleep_epoch": 264,
+      "epochs_total": 2810,
+      "start_diff_min": 321.0
+    },
+    {
+      "participant": "SC421",
+      "night": 2,
+      "lights_off_epoch": 912.0,
+      "crop_start": 945,
+      "crop_stop": 1753,
+      "first_sleep_epoch": 1005,
+      "epochs_total": 2694,
+      "start_diff_min": -16.5
+    },
+    {
+      "participant": "SC423",
+      "night": 1,
+      "lights_off_epoch": 1048.0,
+      "crop_start": 997,
+      "crop_stop": 1904,
+      "first_sleep_epoch": 1057,
+      "epochs_total": 2746,
+      "start_diff_min": 25.5
+    },
+    {
+      "participant": "SC423",
+      "night": 2,
+      "lights_off_epoch": 954.0,
+      "crop_start": 904,
+      "crop_stop": 2638,
+      "first_sleep_epoch": 964,
+      "epochs_total": 2640,
+      "start_diff_min": 25.0
+    },
+    {
+      "participant": "SC424",
+      "night": 1,
+      "lights_off_epoch": 876.0,
+      "crop_start": 185,
+      "crop_stop": 1860,
+      "first_sleep_epoch": 245,
+      "epochs_total": 2702,
+      "start_diff_min": 345.5
+    },
+    {
+      "participant": "SC424",
+      "night": 2,
+      "lights_off_epoch": 910.0,
+      "crop_start": 182,
+      "crop_stop": 1957,
+      "first_sleep_epoch": 242,
+      "epochs_total": 2710,
+      "start_diff_min": 364.0
+    },
+    {
+      "participant": "SC425",
+      "night": 1,
+      "lights_off_epoch": 1014.0,
+      "crop_start": 956,
+      "crop_stop": 1928,
+      "first_sleep_epoch": 1016,
+      "epochs_total": 2760,
+      "start_diff_min": 29.0
+    },
+    {
+      "participant": "SC425",
+      "night": 2,
+      "lights_off_epoch": 988.0,
+      "crop_start": 940,
+      "crop_stop": 1961,
+      "first_sleep_epoch": 1000,
+      "epochs_total": 2666,
+      "start_diff_min": 24.0
+    },
+    {
+      "participant": "SC426",
+      "night": 1,
+      "lights_off_epoch": 898.0,
+      "crop_start": 415,
+      "crop_stop": 2012,
+      "first_sleep_epoch": 475,
+      "epochs_total": 2800,
+      "start_diff_min": 241.5
+    },
+    {
+      "participant": "SC426",
+      "night": 2,
+      "lights_off_epoch": 980.0,
+      "crop_start": 954,
+      "crop_stop": 1934,
+      "first_sleep_epoch": 1014,
+      "epochs_total": 2720,
+      "start_diff_min": 13.0
+    },
+    {
+      "participant": "SC427",
+      "night": 1,
+      "lights_off_epoch": 982.0,
+      "crop_start": 945,
+      "crop_stop": 1997,
+      "first_sleep_epoch": 1005,
+      "epochs_total": 2440,
+      "start_diff_min": 18.5
+    },
+    {
+      "participant": "SC427",
+      "night": 2,
+      "lights_off_epoch": 1286.0,
+      "crop_start": 1291,
+      "crop_stop": 2381,
+      "first_sleep_epoch": 1351,
+      "epochs_total": 2870,
+      "start_diff_min": -2.5
+    },
+    {
+      "participant": "SC429",
+      "night": 1,
+      "lights_off_epoch": 872.0,
+      "crop_start": 821,
+      "crop_stop": 1952,
+      "first_sleep_epoch": 881,
+      "epochs_total": 2756,
+      "start_diff_min": 25.5
+    },
+    {
+      "participant": "SC429",
+      "night": 2,
+      "lights_off_epoch": 978.0,
+      "crop_start": 388,
+      "crop_stop": 1996,
+      "first_sleep_epoch": 448,
+      "epochs_total": 2810,
+      "start_diff_min": 295.0
+    },
+    {
+      "participant": "SC430",
+      "night": 1,
+      "lights_off_epoch": 930.0,
+      "crop_start": 878,
+      "crop_stop": 1809,
+      "first_sleep_epoch": 938,
+      "epochs_total": 2646,
+      "start_diff_min": 26.0
+    },
+    {
+      "participant": "SC430",
+      "night": 2,
+      "lights_off_epoch": 1102.0,
+      "crop_start": 1052,
+      "crop_stop": 1906,
+      "first_sleep_epoch": 1112,
+      "epochs_total": 2808,
+      "start_diff_min": 25.0
+    },
+    {
+      "participant": "SC432",
+      "night": 1,
+      "lights_off_epoch": 1006.0,
+      "crop_start": 361,
+      "crop_stop": 1922,
+      "first_sleep_epoch": 421,
+      "epochs_total": 2690,
+      "start_diff_min": 322.5
+    },
+    {
+      "participant": "SC432",
+      "night": 2,
+      "lights_off_epoch": 970.0,
+      "crop_start": 924,
+      "crop_stop": 1945,
+      "first_sleep_epoch": 984,
+      "epochs_total": 2616,
+      "start_diff_min": 23.0
+    },
+    {
+      "participant": "SC433",
+      "night": 1,
+      "lights_off_epoch": 926.0,
+      "crop_start": 886,
+      "crop_stop": 2775,
+      "first_sleep_epoch": 946,
+      "epochs_total": 2810,
+      "start_diff_min": 20.0
+    },
+    {
+      "participant": "SC433",
+      "night": 2,
+      "lights_off_epoch": 910.0,
+      "crop_start": 479,
+      "crop_stop": 1793,
+      "first_sleep_epoch": 539,
+      "epochs_total": 2760,
+      "start_diff_min": 215.5
+    },
+    {
+      "participant": "SC434",
+      "night": 1,
+      "lights_off_epoch": 806.0,
+      "crop_start": 264,
+      "crop_stop": 1765,
+      "first_sleep_epoch": 324,
+      "epochs_total": 2750,
+      "start_diff_min": 271.0
+    },
+    {
+      "participant": "SC434",
+      "night": 2,
+      "lights_off_epoch": 830.0,
+      "crop_start": 287,
+      "crop_stop": 1869,
+      "first_sleep_epoch": 347,
+      "epochs_total": 2790,
+      "start_diff_min": 271.5
+    },
+    {
+      "participant": "SC435",
+      "night": 1,
+      "lights_off_epoch": 964.0,
+      "crop_start": 912,
+      "crop_stop": 1888,
+      "first_sleep_epoch": 972,
+      "epochs_total": 2710,
+      "start_diff_min": 26.0
+    },
+    {
+      "participant": "SC435",
+      "night": 2,
+      "lights_off_epoch": 930.0,
+      "crop_start": 1038,
+      "crop_stop": 2003,
+      "first_sleep_epoch": 1098,
+      "epochs_total": 2532,
+      "start_diff_min": -54.0
+    },
+    {
+      "participant": "SC438",
+      "night": 1,
+      "lights_off_epoch": 924.0,
+      "crop_start": 147,
+      "crop_stop": 1923,
+      "first_sleep_epoch": 207,
+      "epochs_total": 2750,
+      "start_diff_min": 388.5
+    },
+    {
+      "participant": "SC438",
+      "night": 2,
+      "lights_off_epoch": 1064.0,
+      "crop_start": 115,
+      "crop_stop": 1986,
+      "first_sleep_epoch": 175,
+      "epochs_total": 2770,
+      "start_diff_min": 474.5
+    },
+    {
+      "participant": "SC441",
+      "night": 1,
+      "lights_off_epoch": 804.0,
+      "crop_start": 753,
+      "crop_stop": 1831,
+      "first_sleep_epoch": 813,
+      "epochs_total": 2728,
+      "start_diff_min": 25.5
+    },
+    {
+      "participant": "SC441",
+      "night": 2,
+      "lights_off_epoch": 840.0,
+      "crop_start": 826,
+      "crop_stop": 1750,
+      "first_sleep_epoch": 886,
+      "epochs_total": 2858,
+      "start_diff_min": 7.0
+    },
+    {
+      "participant": "SC442",
+      "night": 1,
+      "lights_off_epoch": 1074.0,
+      "crop_start": 1028,
+      "crop_stop": 1813,
+      "first_sleep_epoch": 1088,
+      "epochs_total": 2764,
+      "start_diff_min": 23.0
+    },
+    {
+      "participant": "SC442",
+      "night": 2,
+      "lights_off_epoch": 976.0,
+      "crop_start": 924,
+      "crop_stop": 1808,
+      "first_sleep_epoch": 984,
+      "epochs_total": 2682,
+      "start_diff_min": 26.0
+    },
+    {
+      "participant": "SC443",
+      "night": 1,
+      "lights_off_epoch": 1140.0,
+      "crop_start": 1129,
+      "crop_stop": 1828,
+      "first_sleep_epoch": 1189,
+      "epochs_total": 2810,
+      "start_diff_min": 5.5
+    },
+    {
+      "participant": "SC443",
+      "night": 2,
+      "lights_off_epoch": 1164.0,
+      "crop_start": 1114,
+      "crop_stop": 2076,
+      "first_sleep_epoch": 1174,
+      "epochs_total": 2780,
+      "start_diff_min": 25.0
+    },
+    {
+      "participant": "SC444",
+      "night": 1,
+      "lights_off_epoch": 916.0,
+      "crop_start": 910,
+      "crop_stop": 2105,
+      "first_sleep_epoch": 970,
+      "epochs_total": 2620,
+      "start_diff_min": 3.0
+    },
+    {
+      "participant": "SC444",
+      "night": 2,
+      "lights_off_epoch": 1044.0,
+      "crop_start": 998,
+      "crop_stop": 2090,
+      "first_sleep_epoch": 1058,
+      "epochs_total": 2778,
+      "start_diff_min": 23.0
+    },
+    {
+      "participant": "SC447",
+      "night": 1,
+      "lights_off_epoch": 842.0,
+      "crop_start": 706,
+      "crop_stop": 1894,
+      "first_sleep_epoch": 766,
+      "epochs_total": 2740,
+      "start_diff_min": 68.0
+    },
+    {
+      "participant": "SC447",
+      "night": 2,
+      "lights_off_epoch": 880.0,
+      "crop_start": 628,
+      "crop_stop": 2790,
+      "first_sleep_epoch": 688,
+      "epochs_total": 2790,
+      "start_diff_min": 126.0
+    },
+    {
+      "participant": "SC448",
+      "night": 1,
+      "lights_off_epoch": 898.0,
+      "crop_start": 853,
+      "crop_stop": 2880,
+      "first_sleep_epoch": 913,
+      "epochs_total": 2880,
+      "start_diff_min": 22.5
+    },
+    {
+      "participant": "SC448",
+      "night": 2,
+      "lights_off_epoch": 974.0,
+      "crop_start": 910,
+      "crop_stop": 2820,
+      "first_sleep_epoch": 970,
+      "epochs_total": 2880,
+      "start_diff_min": 32.0
+    },
+    {
+      "participant": "SC449",
+      "night": 1,
+      "lights_off_epoch": 982.0,
+      "crop_start": 932,
+      "crop_stop": 2033,
+      "first_sleep_epoch": 992,
+      "epochs_total": 2800,
+      "start_diff_min": 25.0
+    },
+    {
+      "participant": "SC449",
+      "night": 2,
+      "lights_off_epoch": 1106.0,
+      "crop_start": 1066,
+      "crop_stop": 2107,
+      "first_sleep_epoch": 1126,
+      "epochs_total": 2136,
+      "start_diff_min": 20.0
+    },
+    {
+      "participant": "SC450",
+      "night": 1,
+      "lights_off_epoch": 684.0,
+      "crop_start": 698,
+      "crop_stop": 2024,
+      "first_sleep_epoch": 758,
+      "epochs_total": 2750,
+      "start_diff_min": -7.0
+    },
+    {
+      "participant": "SC450",
+      "night": 2,
+      "lights_off_epoch": 920.0,
+      "crop_start": 899,
+      "crop_stop": 2002,
+      "first_sleep_epoch": 959,
+      "epochs_total": 2770,
+      "start_diff_min": 10.5
+    },
+    {
+      "participant": "SC452",
+      "night": 2,
+      "lights_off_epoch": 1052.0,
+      "crop_start": 1008,
+      "crop_stop": 2005,
+      "first_sleep_epoch": 1068,
+      "epochs_total": 2774,
+      "start_diff_min": 22.0
+    },
+    {
+      "participant": "SC453",
+      "night": 1,
+      "lights_off_epoch": 850.0,
+      "crop_start": 813,
+      "crop_stop": 1909,
+      "first_sleep_epoch": 873,
+      "epochs_total": 2602,
+      "start_diff_min": 18.5
+    },
+    {
+      "participant": "SC453",
+      "night": 2,
+      "lights_off_epoch": 1068.0,
+      "crop_start": 1016,
+      "crop_stop": 2072,
+      "first_sleep_epoch": 1076,
+      "epochs_total": 2744,
+      "start_diff_min": 26.0
+    },
+    {
+      "participant": "SC454",
+      "night": 1,
+      "lights_off_epoch": 880.0,
+      "crop_start": 473,
+      "crop_stop": 2190,
+      "first_sleep_epoch": 533,
+      "epochs_total": 2740,
+      "start_diff_min": 203.5
+    },
+    {
+      "participant": "SC454",
+      "night": 2,
+      "lights_off_epoch": 1020.0,
+      "crop_start": 1152,
+      "crop_stop": 2300,
+      "first_sleep_epoch": 1212,
+      "epochs_total": 2680,
+      "start_diff_min": -66.0
+    },
+    {
+      "participant": "SC455",
+      "night": 1,
+      "lights_off_epoch": 866.0,
+      "crop_start": 848,
+      "crop_stop": 1895,
+      "first_sleep_epoch": 908,
+      "epochs_total": 2772,
+      "start_diff_min": 9.0
+    },
+    {
+      "participant": "SC455",
+      "night": 2,
+      "lights_off_epoch": 908.0,
+      "crop_start": 770,
+      "crop_stop": 1860,
+      "first_sleep_epoch": 830,
+      "epochs_total": 2810,
+      "start_diff_min": 69.0
+    },
+    {
+      "participant": "SC456",
+      "night": 1,
+      "lights_off_epoch": 892.0,
+      "crop_start": 841,
+      "crop_stop": 2080,
+      "first_sleep_epoch": 901,
+      "epochs_total": 2704,
+      "start_diff_min": 25.5
+    },
+    {
+      "participant": "SC456",
+      "night": 2,
+      "lights_off_epoch": 1024.0,
+      "crop_start": 955,
+      "crop_stop": 2103,
+      "first_sleep_epoch": 1015,
+      "epochs_total": 2800,
+      "start_diff_min": 34.5
+    },
+    {
+      "participant": "SC457",
+      "night": 1,
+      "lights_off_epoch": 894.0,
+      "crop_start": 860,
+      "crop_stop": 2096,
+      "first_sleep_epoch": 920,
+      "epochs_total": 2850,
+      "start_diff_min": 17.0
+    },
+    {
+      "participant": "SC457",
+      "night": 2,
+      "lights_off_epoch": 992.0,
+      "crop_start": 958,
+      "crop_stop": 2060,
+      "first_sleep_epoch": 1018,
+      "epochs_total": 2880,
+      "start_diff_min": 17.0
+    },
+    {
+      "participant": "SC459",
+      "night": 1,
+      "lights_off_epoch": 950.0,
+      "crop_start": 912,
+      "crop_stop": 2753,
+      "first_sleep_epoch": 972,
+      "epochs_total": 2820,
+      "start_diff_min": 19.0
+    },
+    {
+      "participant": "SC459",
+      "night": 2,
+      "lights_off_epoch": 1038.0,
+      "crop_start": 809,
+      "crop_stop": 2040,
+      "first_sleep_epoch": 869,
+      "epochs_total": 2040,
+      "start_diff_min": 114.5
+    },
+    {
+      "participant": "SC460",
+      "night": 1,
+      "lights_off_epoch": 660.0,
+      "crop_start": 667,
+      "crop_stop": 2016,
+      "first_sleep_epoch": 727,
+      "epochs_total": 2730,
+      "start_diff_min": -3.5
+    },
+    {
+      "participant": "SC460",
+      "night": 2,
+      "lights_off_epoch": 960.0,
+      "crop_start": 41,
+      "crop_stop": 2084,
+      "first_sleep_epoch": 101,
+      "epochs_total": 2800,
+      "start_diff_min": 459.5
+    },
+    {
+      "participant": "SC461",
+      "night": 1,
+      "lights_off_epoch": 940.0,
+      "crop_start": 352,
+      "crop_stop": 2010,
+      "first_sleep_epoch": 412,
+      "epochs_total": 2650,
+      "start_diff_min": 294.0
+    },
+    {
+      "participant": "SC461",
+      "night": 2,
+      "lights_off_epoch": 1200.0,
+      "crop_start": 1028,
+      "crop_stop": 2090,
+      "first_sleep_epoch": 1088,
+      "epochs_total": 2730,
+      "start_diff_min": 86.0
+    },
+    {
+      "participant": "SC462",
+      "night": 1,
+      "lights_off_epoch": 548.0,
+      "crop_start": 452,
+      "crop_stop": 1897,
+      "first_sleep_epoch": 512,
+      "epochs_total": 2612,
+      "start_diff_min": 48.0
+    },
+    {
+      "participant": "SC462",
+      "night": 2,
+      "lights_off_epoch": 772.0,
+      "crop_start": 712,
+      "crop_stop": 2535,
+      "first_sleep_epoch": 772,
+      "epochs_total": 2856,
+      "start_diff_min": 30.0
+    },
+    {
+      "participant": "SC463",
+      "night": 1,
+      "lights_off_epoch": 1078.0,
+      "crop_start": 967,
+      "crop_stop": 2030,
+      "first_sleep_epoch": 1027,
+      "epochs_total": 2758,
+      "start_diff_min": 55.5
+    },
+    {
+      "participant": "SC463",
+      "night": 2,
+      "lights_off_epoch": 1088.0,
+      "crop_start": 987,
+      "crop_stop": 2094,
+      "first_sleep_epoch": 1047,
+      "epochs_total": 2848,
+      "start_diff_min": 50.5
+    },
+    {
+      "participant": "SC464",
+      "night": 1,
+      "lights_off_epoch": 800.0,
+      "crop_start": 767,
+      "crop_stop": 2038,
+      "first_sleep_epoch": 827,
+      "epochs_total": 2680,
+      "start_diff_min": 16.5
+    },
+    {
+      "participant": "SC464",
+      "night": 2,
+      "lights_off_epoch": 924.0,
+      "crop_start": 90,
+      "crop_stop": 2139,
+      "first_sleep_epoch": 150,
+      "epochs_total": 2790,
+      "start_diff_min": 417.0
+    },
+    {
+      "participant": "SC465",
+      "night": 1,
+      "lights_off_epoch": 1050.0,
+      "crop_start": 0,
+      "crop_stop": 2644,
+      "first_sleep_epoch": null,
+      "epochs_total": 2860,
+      "start_diff_min": 525.0
+    },
+    {
+      "participant": "SC465",
+      "night": 2,
+      "lights_off_epoch": 1000.0,
+      "crop_start": 278,
+      "crop_stop": 2209,
+      "first_sleep_epoch": 338,
+      "epochs_total": 2840,
+      "start_diff_min": 361.0
+    },
+    {
+      "participant": "SC466",
+      "night": 1,
+      "lights_off_epoch": 630.0,
+      "crop_start": 638,
+      "crop_stop": 2665,
+      "first_sleep_epoch": 698,
+      "epochs_total": 2740,
+      "start_diff_min": -4.0
+    },
+    {
+      "participant": "SC466",
+      "night": 2,
+      "lights_off_epoch": 822.0,
+      "crop_start": 804,
+      "crop_stop": 2798,
+      "first_sleep_epoch": 864,
+      "epochs_total": 2820,
+      "start_diff_min": 9.0
+    },
+    {
+      "participant": "SC467",
+      "night": 1,
+      "lights_off_epoch": 818.0,
+      "crop_start": 805,
+      "crop_stop": 2773,
+      "first_sleep_epoch": 865,
+      "epochs_total": 2780,
+      "start_diff_min": 6.5
+    },
+    {
+      "participant": "SC467",
+      "night": 2,
+      "lights_off_epoch": 994.0,
+      "crop_start": 1008,
+      "crop_stop": 2029,
+      "first_sleep_epoch": 1068,
+      "epochs_total": 2580,
+      "start_diff_min": -7.0
+    },
+    {
+      "participant": "SC471",
+      "night": 1,
+      "lights_off_epoch": 680.0,
+      "crop_start": 583,
+      "crop_stop": 1996,
+      "first_sleep_epoch": 643,
+      "epochs_total": 2730,
+      "start_diff_min": 48.5
+    },
+    {
+      "participant": "SC471",
+      "night": 2,
+      "lights_off_epoch": 1036.0,
+      "crop_start": 703,
+      "crop_stop": 1944,
+      "first_sleep_epoch": 763,
+      "epochs_total": 2820,
+      "start_diff_min": 166.5
+    },
+    {
+      "participant": "SC472",
+      "night": 1,
+      "lights_off_epoch": 962.0,
+      "crop_start": 933,
+      "crop_stop": 1964,
+      "first_sleep_epoch": 993,
+      "epochs_total": 2342,
+      "start_diff_min": 14.5
+    },
+    {
+      "participant": "SC472",
+      "night": 2,
+      "lights_off_epoch": 890.0,
+      "crop_start": 874,
+      "crop_stop": 2004,
+      "first_sleep_epoch": 934,
+      "epochs_total": 2746,
+      "start_diff_min": 8.0
+    },
+    {
+      "participant": "SC473",
+      "night": 1,
+      "lights_off_epoch": 910.0,
+      "crop_start": 113,
+      "crop_stop": 2780,
+      "first_sleep_epoch": 173,
+      "epochs_total": 2780,
+      "start_diff_min": 398.5
+    },
+    {
+      "participant": "SC473",
+      "night": 2,
+      "lights_off_epoch": 900.0,
+      "crop_start": 201,
+      "crop_stop": 2520,
+      "first_sleep_epoch": 261,
+      "epochs_total": 2520,
+      "start_diff_min": 349.5
+    },
+    {
+      "participant": "SC475",
+      "night": 1,
+      "lights_off_epoch": 846.0,
+      "crop_start": 636,
+      "crop_stop": 2680,
+      "first_sleep_epoch": 696,
+      "epochs_total": 2680,
+      "start_diff_min": 105.0
+    },
+    {
+      "participant": "SC475",
+      "night": 2,
+      "lights_off_epoch": 990.0,
+      "crop_start": 939,
+      "crop_stop": 1988,
+      "first_sleep_epoch": 999,
+      "epochs_total": 2470,
+      "start_diff_min": 25.5
+    },
+    {
+      "participant": "SC476",
+      "night": 1,
+      "lights_off_epoch": 826.0,
+      "crop_start": 483,
+      "crop_stop": 2186,
+      "first_sleep_epoch": 543,
+      "epochs_total": 2630,
+      "start_diff_min": 171.5
+    },
+    {
+      "participant": "SC476",
+      "night": 2,
+      "lights_off_epoch": 1288.0,
+      "crop_start": 0,
+      "crop_stop": 2810,
+      "first_sleep_epoch": null,
+      "epochs_total": 2810,
+      "start_diff_min": 644.0
+    },
+    {
+      "participant": "SC477",
+      "night": 1,
+      "lights_off_epoch": 952.0,
+      "crop_start": 942,
+      "crop_stop": 2267,
+      "first_sleep_epoch": 1002,
+      "epochs_total": 2756,
+      "start_diff_min": 5.0
+    },
+    {
+      "participant": "SC477",
+      "night": 2,
+      "lights_off_epoch": 1088.0,
+      "crop_start": 804,
+      "crop_stop": 2128,
+      "first_sleep_epoch": 864,
+      "epochs_total": 2242,
+      "start_diff_min": 142.0
+    },
+    {
+      "participant": "SC480",
+      "night": 1,
+      "lights_off_epoch": 930.0,
+      "crop_start": 966,
+      "crop_stop": 2207,
+      "first_sleep_epoch": 1026,
+      "epochs_total": 2774,
+      "start_diff_min": -18.0
+    },
+    {
+      "participant": "SC480",
+      "night": 2,
+      "lights_off_epoch": 1006.0,
+      "crop_start": 1014,
+      "crop_stop": 2243,
+      "first_sleep_epoch": 1074,
+      "epochs_total": 2810,
+      "start_diff_min": -4.0
+    },
+    {
+      "participant": "SC481",
+      "night": 1,
+      "lights_off_epoch": 806.0,
+      "crop_start": 540,
+      "crop_stop": 1833,
+      "first_sleep_epoch": 600,
+      "epochs_total": 2402,
+      "start_diff_min": 133.0
+    },
+    {
+      "participant": "SC481",
+      "night": 2,
+      "lights_off_epoch": 1150.0,
+      "crop_start": 1021,
+      "crop_stop": 2206,
+      "first_sleep_epoch": 1081,
+      "epochs_total": 2416,
+      "start_diff_min": 64.5
+    },
+    {
+      "participant": "SC482",
+      "night": 1,
+      "lights_off_epoch": 1040.0,
+      "crop_start": 309,
+      "crop_stop": 2014,
+      "first_sleep_epoch": 369,
+      "epochs_total": 2722,
+      "start_diff_min": 365.5
+    },
+    {
+      "participant": "SC482",
+      "night": 2,
+      "lights_off_epoch": 1090.0,
+      "crop_start": 744,
+      "crop_stop": 2110,
+      "first_sleep_epoch": 804,
+      "epochs_total": 2810,
+      "start_diff_min": 173.0
+    }
+  ]
+}

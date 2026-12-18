@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import datetime
 import json
 
 import plotly.graph_objects as go
@@ -17,7 +18,8 @@ from hypnotrust.studio.reliability import (
 from hypnotrust.studio.registry import REVIEW_STATES
 from hypnotrust.studio.signal_io import open_edf
 from hypnotrust.studio.temporal_v3 import (
-    V3_LOCKED_TEST, V3_RELEASE, is_v3_prediction, v3_status, v3_training_participants,
+    V3_LOCKED_TEST, V3_RELEASE, edf_start_clock, is_v3_prediction, lights_offsets, v3_status,
+    v3_training_participants,
 )
 from hypnotrust.studio.sleep import (
     MODEL_RELEASE,
@@ -77,6 +79,9 @@ def v3_segment_text(ui, v3_input: dict | None, duration: float) -> str:
         return ui.t("v3_segment_crop", start=clock(start), end=clock(end), total=clock(duration),
                     staged=v3_input["staged_epochs"], unscored=v3_input["excluded_unscored_epochs"],
                     outside=v3_input["not_staged_epochs"] - v3_input["excluded_unscored_epochs"])
+    if v3_input["mode"] == "lights_window":
+        return ui.t("v3_segment_lights", start=clock(start), end=clock(end), total=clock(duration),
+                    staged=v3_input["staged_epochs"])
     return ui.t("v3_segment_whole", staged=v3_input["staged_epochs"])
 
 
@@ -198,9 +203,26 @@ def sleep_page(ctx: UXContext) -> None:
             st.info(ui.t("incompatible_model_channels"))
         model = st.radio(ui.t("staging_model_choice"), STAGING_MODELS, horizontal=True,
                          format_func=lambda key: ui.t("staging_model_" + key), key="ux_staging_model")
+        lights = None
         if model == "t3":
             _v3_research_notes(ui)
             status = status if status != "model_available" else v3_status()
+            window_mode = st.radio(ui.t("v3_window_choice"), ("hypnogram", "lights"), horizontal=True,
+                                   format_func=lambda key: ui.t("v3_window_" + key), key="ux_v3_window")
+            if window_mode == "lights":
+                st.warning(ui.t("v3_lights_notice"))
+                begun = edf_start_clock(ui.raw(rec))
+                if begun is None:
+                    st.error(ui.t("v3_lights_invalid"))
+                    status = "v3_lights_invalid"
+                else:
+                    x, y, z = st.columns(3)
+                    x.metric(ui.t("v3_recording_start"), begun.strftime("%H:%M:%S"))
+                    off = y.time_input(ui.t("v3_lights_off"), datetime.time(23, 0), key="ux_v3_lights_off")
+                    on = z.time_input(ui.t("v3_lights_on"), datetime.time(7, 0), key="ux_v3_lights_on")
+                    lights = lights_offsets(begun, off, on)
+                    if lights[1] > float(rec["duration"]):
+                        lights = (lights[0], float(rec["duration"]))
         a, b, c = st.columns((1.5, 1.5, 1.2), vertical_alignment="bottom")
         fraction = a.slider(ui.t("review_fraction"), 0, 100, 20, step=5, key="ux_sleep_rev_frac") / 100
         calibration = model == "v2" and b.checkbox(ui.t("calibration"), key="ux_use_v3b")
@@ -218,9 +240,12 @@ def sleep_page(ctx: UXContext) -> None:
                     annotated = review.stages().get("annotated")
                     reference = annotated["epochs"] if annotated else None
                     settings["v3_reference"] = "annotations" if reference else "none"
+                    if lights is not None:
+                        settings["v3_reference"] = "lights"
+                        settings["v3_lights_s"] = list(lights)
                 with st.spinner(ui.t("processing")):
                     result = stage_record(ui.raw(rec), rec["channels"], fraction, calibration=calibration, model=model,
-                                          reference=reference)
+                                          reference=reference, lights=lights)
                 ui.registry.save_analysis(rec["id"], "staging", settings, result, uncertainty_events(result))
                 st.session_state["ux_sleep_source_" + rec["id"]] = "predicted"
                 st.success(ui.t("saved"))

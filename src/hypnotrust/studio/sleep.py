@@ -74,15 +74,19 @@ STAGING_MODELS = ("v2", "t3")  # frozen Temporal V2; frozen Temporal V3 research
 
 
 def stage_record(path: Path, channels: list[dict], review_fraction: float,
-                 *, calibration: bool = False, model: str = "v2", reference: list[dict] | None = None) -> dict:
-    """Stage one recording. ``reference`` (annotated epochs) lets V3 use the experiment's night crop."""
+                 *, calibration: bool = False, model: str = "v2", reference: list[dict] | None = None,
+                 lights: tuple[float, float] | None = None) -> dict:
+    """Stage one recording. ``reference`` (annotated epochs) lets V3 use the experiment's night crop;
+    ``lights`` (lights-off, lights-on in seconds from the start) selects the label-free lights window instead."""
+    if lights is not None and model != "t3":
+        raise ValueError("lights_only_for_v3")
     if model not in STAGING_MODELS:
         raise ValueError("unknown_staging_model")
     if model == "t3" and calibration:
         raise ValueError("calibration_not_for_v3")  # the V3b calibrator was fitted on Temporal V2 outputs
     key = "t3" if model == "t3" else "v3b" if calibration else "v2"
     result = stage_versions(path, channels, review_fraction, calibration=calibration, temporal_v3=model == "t3",
-                            v3_reference=reference)[key]
+                            v3_reference=None if lights is not None else reference, v3_lights=lights)[key]
     result.pop("probabilities")
     result.pop("stage_order")
     return result
@@ -90,7 +94,8 @@ def stage_record(path: Path, channels: list[dict], review_fraction: float,
 
 def stage_versions(path: Path, channels: list[dict], review_fraction: float, *,
                    calibration: bool = True, start: float = 0, end: float | None = None,
-                   temporal_v3: bool = False, v3_reference: list[dict] | None = None) -> dict:
+                   temporal_v3: bool = False, v3_reference: list[dict] | None = None,
+                   v3_lights: tuple[float, float] | None = None) -> dict:
     """Extract frozen features once, with separate raw and calibrated predictions.
 
     With ``temporal_v3`` the same features also feed the frozen Temporal V3 research
@@ -99,7 +104,8 @@ def stage_versions(path: Path, channels: list[dict], review_fraction: float, *,
     stages the whole recording and says so in ``v3_input``.
     """
     from .temporal_v3 import (
-        CROP_RULE, V3_RELEASE, WAKE_TRIM_EPOCHS, experiment_window, predict_v3, predict_v3_cropped,
+        CROP_RULE, LIGHTS_RULE, V3_RELEASE, WAKE_TRIM_EPOCHS, experiment_window, predict_v3, predict_v3_cropped,
+        predict_v3_lights,
         v3_artifact_hashes, v3_status,
     )
     from core.config import get_default_app_config, get_default_pipeline_config
@@ -146,7 +152,16 @@ def stage_versions(path: Path, channels: list[dict], review_fraction: float, *,
         # HMM decoding runs over the staged sequence before the requested window is
         # applied, like the frozen experiment; the window is applied afterwards.
         labels = _reference_labels(v3_reference, len(epoch_start))
-        if labels is not None and experiment_window(labels) is not None:
+        if v3_lights is not None:
+            lit = predict_v3_lights(result.epochs_df, float(v3_lights[0]), float(v3_lights[1]), config.stage_order)
+            probabilities["t3"], decoded["t3"], rows["t3"] = lit["probabilities"], lit["stages"], lit["rows"]
+            first, stop = lit["window"]
+            v3_input = {"mode": "lights_window", "rule": LIGHTS_RULE,
+                        "lights_s": [float(v3_lights[0]), float(v3_lights[1])],
+                        "window_s": [first * EPOCH_S, stop * EPOCH_S], "staged_epochs": len(lit["rows"]),
+                        "excluded_unscored_epochs": 0, "not_staged_epochs": len(epoch_start) - len(lit["rows"]),
+                        "validated": False}
+        elif labels is not None and experiment_window(labels) is not None:
             cropped = predict_v3_cropped(result.epochs_df, labels, config.stage_order)
             probabilities["t3"], decoded["t3"], rows["t3"] = cropped["probabilities"], cropped["stages"], cropped["rows"]
             first, stop = cropped["window"]
