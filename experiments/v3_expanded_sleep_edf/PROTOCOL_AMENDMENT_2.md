@@ -1,6 +1,10 @@
 # Protocol amendment 2 (DRAFT): label-free night window for Temporal V3
 
-Status: **draft, not approved, nothing run.** Written 2026-12-18 before any model run, at the owner's request
+Status: **end rule fixed by the owner on 2026-12-18 21:26 UTC (option a); fixed here before any model run:
+window = LightsOff to LightsOff + 9 h (clipped to the end of the record).** The 9 h value is the one put to the
+owner in the question; it was not tuned on any result.
+
+Earlier status: draft, nothing run. Written 2026-12-18 before any model run, at the owner's request
 ("Да давай", 2026-12-18 21:12 UTC) to plan a night window that does not use the expert hypnogram.
 Frozen V3 (`a8a57def…6484`), frozen V2, `LOCKED_SPLIT.json` and the published locked-test result (75.93 %,
 kappa 0.675) are unchanged.
