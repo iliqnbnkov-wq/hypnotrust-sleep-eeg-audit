@@ -1,0 +1,18 @@
+{
+ "order": [
+  "rf",
+  "hgb",
+  "hgb+hmm",
+  "cnn+hmm"
+ ],
+ "accuracy": {
+  "rf": 0.7676690706218533,
+  "hgb": 0.7844060416383182,
+  "hgb+hmm": 0.7982922846645802,
+  "cnn+hmm": 0.7901891413797796
+ },
+ "target": 0.8,
+ "selected_by_stop_rule": null,
+ "frozen_candidate": "hgb+hmm",
+ "rule": "first candidate with OOF accuracy >= target; otherwise the best of the four"
+}
