@@ -70,18 +70,31 @@ def model_artifact_hashes(*, calibration=False) -> dict:
     return artifacts
 
 
+STAGING_MODELS = ("v2", "t3")  # frozen Temporal V2; frozen Temporal V3 research model (hgb+hmm)
+
+
 def stage_record(path: Path, channels: list[dict], review_fraction: float,
-                 *, calibration: bool = False) -> dict:
-    key = "v3b" if calibration else "v2"
-    result = stage_versions(path, channels, review_fraction, calibration=calibration)[key]
+                 *, calibration: bool = False, model: str = "v2") -> dict:
+    if model not in STAGING_MODELS:
+        raise ValueError("unknown_staging_model")
+    if model == "t3" and calibration:
+        raise ValueError("calibration_not_for_v3")  # the V3b calibrator was fitted on Temporal V2 outputs
+    key = "t3" if model == "t3" else "v3b" if calibration else "v2"
+    result = stage_versions(path, channels, review_fraction, calibration=calibration, temporal_v3=model == "t3")[key]
     result.pop("probabilities")
     result.pop("stage_order")
     return result
 
 
 def stage_versions(path: Path, channels: list[dict], review_fraction: float, *,
-                   calibration: bool = True, start: float = 0, end: float | None = None) -> dict:
-    """Extract frozen features once, with separate raw and calibrated predictions."""
+                   calibration: bool = True, start: float = 0, end: float | None = None,
+                   temporal_v3: bool = False) -> dict:
+    """Extract frozen features once, with separate raw and calibrated predictions.
+
+    With ``temporal_v3`` the same features also feed the frozen Temporal V3 research
+    model (variant ``t3``): HMM-decoded stages over the whole recording.
+    """
+    from .temporal_v3 import V3_RELEASE, predict_v3, v3_artifact_hashes, v3_status
     from core.config import get_default_app_config, get_default_pipeline_config
     from core.pipeline import run_full_pipeline
     from core.prediction import load_model, predict_stages_from_probabilities
@@ -94,6 +107,8 @@ def stage_versions(path: Path, channels: list[dict], review_fraction: float, *,
     state = model_status(replace(get_default_app_config(), apply_calibration=calibration))
     if state != "model_available":
         raise ValueError(state)
+    if temporal_v3 and (v3_state := v3_status()) != "model_available":
+        raise ValueError(v3_state)
     if not inputs_supported(channels):
         raise ValueError("incompatible_model_channels")
     required = _required_labels(channels)
@@ -117,6 +132,11 @@ def stage_versions(path: Path, channels: list[dict], review_fraction: float, *,
                     probabilities["v3b"] = apply_calibrator(load_model(config.calibrator_path, calibration=True), result.probabilities)
     except InconsistentVersionWarning as error:
         raise ValueError("model_version_mismatch") from error
+    decoded = {}
+    if temporal_v3:
+        # HMM decoding runs on the whole recording, as in the frozen experiment; the
+        # requested window is applied afterwards, like for the other variants.
+        probabilities["t3"], decoded["t3"] = predict_v3(result.epochs_df, config.stage_order)
 
     epoch_start = np.arange(len(result.probabilities)) * EPOCH_S
     use = (epoch_start >= start) & (epoch_start + EPOCH_S <= (float("inf") if end is None else end))
@@ -126,7 +146,10 @@ def stage_versions(path: Path, channels: list[dict], review_fraction: float, *,
     variants = {}
     for key, matrix in probabilities.items():
         matrix = matrix[use]
-        predicted = predict_stages_from_probabilities(matrix, config.stage_order)
+        if key in decoded:
+            predicted = [stage for stage, keep in zip(decoded[key], use) if keep]
+        else:
+            predicted = predict_stages_from_probabilities(matrix, config.stage_order)
         uncertainty = compute_uncertainty_dataframe(matrix, predicted, config)
         queue = build_review_queue(uncertainty, predicted, review_fraction)
         review = set(queue.review_table["epoch"].tolist())
@@ -135,10 +158,19 @@ def stage_versions(path: Path, channels: list[dict], review_fraction: float, *,
              "entropy": float(row.entropy), "margin": float(row.margin), "review": int(row.epoch) in review}
             for time, row in zip(timeline, uncertainty.itertuples(index=False))
         ]
-        variants[key] = {"source": "predicted", "model": MODEL_RELEASE, "calibrated": key == "v3b",
-                         "artifact_verification": {"baseline": BASELINE, "manifest_blob": MANIFEST_BLOB,
-                                                   "field": "canonical_git_blob_sha256", "algorithm": "SHA-256"},
-                         "model_artifacts": model_artifact_hashes(calibration=key == "v3b"),
+        if key == "t3":
+            identity = {"model": V3_RELEASE, "model_artifacts": v3_artifact_hashes(),
+                        "artifact_verification": {"frozen_manifest": "experiments/v3_expanded_sleep_edf/"
+                                                  "results_locked_test/FROZEN_MODEL.json",
+                                                  "field": "model_sha256", "algorithm": "SHA-256"},
+                        "research_only": True,
+                        "confidence_definition": "max temperature-scaled HGB probability per epoch, before HMM decoding"}
+        else:
+            identity = {"model": MODEL_RELEASE,
+                        "artifact_verification": {"baseline": BASELINE, "manifest_blob": MANIFEST_BLOB,
+                                                  "field": "canonical_git_blob_sha256", "algorithm": "SHA-256"},
+                        "model_artifacts": model_artifact_hashes(calibration=key == "v3b")}
+        variants[key] = {"source": "predicted", "calibrated": key == "v3b", **identity,
                          "input_channels": required, "epochs": epochs, "stage_order": list(config.stage_order),
                          "probabilities": matrix.tolist(), "review_fraction": review_fraction,
                          "policy": config.uncertainty_policy,

@@ -6,8 +6,9 @@ Runs headless through the same backend calls the Workstation pages use, on
     hypnogram are found in --sleep-edf-dir with the SHA-256 the Studio manifest pins.
 
 Every step is timed. The run fails (exit code 1) if any step raises.
-Research tool only: nothing here is a clinical result, and the staging model shown is
-the frozen Temporal V2.
+Research tool only: nothing here is a clinical result. The saved staging is the frozen
+Temporal V2; the frozen Temporal V3 research model (hgb+hmm) is also timed on the
+synthetic record.
 
 Usage:
   python -P -E scripts/demo/workstation_demo.py --out <dir> [--sleep-edf-dir <dir>] [--root <registry dir>]
@@ -112,7 +113,11 @@ def synthetic_path(timer: Timer, registry: Registry, out: Path) -> dict:
                                "epoch_length_s": 30}, result, uncertainty_events(result))
         return len(result["epochs"])
 
+    def staging_v3():  # frozen Temporal V3 research model; timed only, the saved staging stays V2
+        return len(stage_record(path, record["channels"], 0.2, model="t3")["epochs"])
+
     flags = timer.run("synthetic", "analysis_quality", quality)
+    timer.run("synthetic", "analysis_staging_v3_research", staging_v3)
     epochs = timer.run("synthetic", "analysis_staging_v2", staging)
     summary = review_and_report(timer, registry, rid, "synthetic", out, record["duration"])
     return {"duration_s": record["duration"], "quality_flags": flags, "staged_epochs": epochs} | summary

@@ -16,8 +16,12 @@ from hypnotrust.studio.reliability import (
 )
 from hypnotrust.studio.registry import REVIEW_STATES
 from hypnotrust.studio.signal_io import open_edf
+from hypnotrust.studio.temporal_v3 import (
+    V3_LOCKED_TEST, V3_RELEASE, is_v3_prediction, v3_status, v3_training_participants,
+)
 from hypnotrust.studio.sleep import (
     MODEL_RELEASE,
+    STAGING_MODELS,
     inputs_supported,
     model_status,
     recording_annotations,
@@ -42,6 +46,20 @@ def _has_calibrator() -> bool:
     from core.config import DEFAULT_CALIBRATOR_PATH
 
     return DEFAULT_CALIBRATOR_PATH.is_file()
+
+
+def v3_notice_text(ui) -> str:
+    m = V3_LOCKED_TEST
+    return ui.t("v3_research_notice", participants=m["participants"], epochs=f"{m['epochs']:,}".replace(",", " "),
+                acc=f"{100 * m['accuracy']:.2f}%", lo=f"{100 * m['accuracy_ci95'][0]:.1f}",
+                hi=f"{100 * m['accuracy_ci95'][1]:.1f}%", kappa=f"{m['kappa']:.3f}",
+                v2acc=f"{100 * m['v2_accuracy']:.2f}%", v2kappa=f"{m['v2_kappa']:.3f}")
+
+
+def _v3_research_notes(ui) -> None:
+    st.warning(v3_notice_text(ui))
+    st.caption(ui.t("v3_training_notice", n=len(v3_training_participants())))
+    st.caption(ui.t("v3_method_notice"))
 
 
 def _hypnogram_single(ctx: UXContext, data: list[dict], title: str | None = None, *, dashed: bool = False) -> go.Figure:
@@ -154,17 +172,25 @@ def sleep_page(ctx: UXContext) -> None:
         st.caption(ui.t("in_sample_risk"))
         if not compatible:
             st.info(ui.t("incompatible_model_channels"))
+        model = st.radio(ui.t("staging_model_choice"), STAGING_MODELS, horizontal=True,
+                         format_func=lambda key: ui.t("staging_model_" + key), key="ux_staging_model")
+        if model == "t3":
+            _v3_research_notes(ui)
+            status = status if status != "model_available" else v3_status()
         a, b, c = st.columns((1.5, 1.5, 1.2), vertical_alignment="bottom")
         fraction = a.slider(ui.t("review_fraction"), 0, 100, 20, step=5, key="ux_sleep_rev_frac") / 100
-        calibration = b.checkbox(ui.t("calibration"), key="ux_use_v3b")
+        calibration = model == "v2" and b.checkbox(ui.t("calibration"), key="ux_use_v3b")
+        if model == "t3":
+            b.caption(ui.t("calibration_not_for_v3"))
         enabled = status == "model_available" and compatible and (not calibration or _has_calibrator())
         if calibration and not _has_calibrator():
             b.info(ui.t("calibrator_missing"))
         if c.button(ui.t("run_staging"), type="primary", disabled=not enabled, width="stretch", key="ux_run_staging"):
-            settings = {"calibration": calibration, "review_fraction": fraction, "recording_sha256": rec["digest"], "start": 0., "end": rec["duration"], "epoch_length_s": 30}
+            settings = {"calibration": calibration, "review_fraction": fraction, "recording_sha256": rec["digest"], "start": 0., "end": rec["duration"], "epoch_length_s": 30,
+                        "model": model}
             try:
                 with st.spinner(ui.t("processing")):
-                    result = stage_record(ui.raw(rec), rec["channels"], fraction, calibration=calibration)
+                    result = stage_record(ui.raw(rec), rec["channels"], fraction, calibration=calibration, model=model)
                 ui.registry.save_analysis(rec["id"], "staging", settings, result, uncertainty_events(result))
                 st.session_state["ux_sleep_source_" + rec["id"]] = "predicted"
                 st.success(ui.t("saved"))
@@ -179,6 +205,8 @@ def sleep_page(ctx: UXContext) -> None:
     predicted = stages.get("predicted")
     ref_epochs = annotated["epochs"] if annotated else []
     pred_epochs = predicted["epochs"] if predicted else []
+    if predicted and is_v3_prediction(predicted):
+        st.warning(f"{V3_RELEASE} · {v3_notice_text(ui)}")
 
     ctrl1, ctrl2 = st.columns((2.0, 1.5), vertical_alignment="center")
     source = ctrl1.segmented_control(
