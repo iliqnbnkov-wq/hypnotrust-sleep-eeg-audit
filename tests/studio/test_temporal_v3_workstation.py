@@ -165,3 +165,106 @@ def test_workstation_stages_with_v3_without_fitting(tmp_path, monkeypatch):
     assert is_v3_prediction({"provenance": {"model": V3_RELEASE}})
     expected = predict_v3(_synthetic_features(path, rec["channels"]), V3_STAGES)[1]
     assert [epoch["stage"] for epoch in v3["epochs"]] == expected
+
+
+def _experiment_window(labels, trim):
+    """The cropping lines of scripts/v3_expanded/extract_features.py::extract_one, verbatim in logic."""
+    labels = np.array([lab if lab is not None else "" for lab in labels], dtype=object)
+    sleep_idx = np.flatnonzero(np.isin(labels, ["N1", "N2", "N3", "REM"]))
+    return max(0, sleep_idx[0] - trim), min(len(labels), sleep_idx[-1] + trim + 1)
+
+
+def test_crop_window_matches_the_experiment_rule():
+    from hypnotrust.studio.temporal_v3 import WAKE_TRIM_EPOCHS, experiment_window
+
+    assert WAKE_TRIM_EPOCHS == 60
+    rng = np.random.default_rng(3)
+    for _ in range(200):
+        n = int(rng.integers(5, 400))
+        labels = list(rng.choice(["Wake", "N1", "N2", "N3", "REM", "", None], size=n,
+                                 p=[0.6, 0.05, 0.15, 0.05, 0.05, 0.05, 0.05]))
+        if not any(label in ("N1", "N2", "N3", "REM") for label in labels):
+            assert experiment_window(labels) is None
+            continue
+        assert experiment_window(labels) == _experiment_window(labels, 60)
+
+
+def test_unstaged_intervals_and_segment_text():
+    from hypnotrust.studio.i18n import translate
+    from hypnotrust.studio.ux.pages_analysis import unstaged_intervals, v3_segment_text
+
+    epochs = [{"start": s} for s in (60, 90, 150)]
+    assert unstaged_intervals(epochs, 240) == [(0.0, 60.0), (120.0, 150.0), (180.0, 240.0)]
+    assert unstaged_intervals([{"start": 0}, {"start": 30}], 60) == []
+    ui = SimpleNamespace(t=lambda key, **v: translate("bg", key, **v))
+    crop = {"mode": "experiment_crop", "window_s": [28830, 54060], "staged_epochs": 841,
+            "excluded_unscored_epochs": 2, "not_staged_epochs": 1811}
+    text = v3_segment_text(ui, crop, 79500)
+    assert "8:00–15:01" in text and "841" in text and "1809" in text and "2 неоценени" in text
+    assert "целия запис" in v3_segment_text(ui, {"mode": "whole_record", "window_s": [0, 360], "staged_epochs": 12}, 360)
+    assert v3_segment_text(ui, None, 360) == translate("bg", "v3_segment_unknown")
+
+
+@RUNTIME
+def test_cropped_v3_rebuilds_context_inside_the_window_and_drops_unscored(tmp_path, monkeypatch):
+    from hypnotrust.constants import BASELINE_FEATURE_COLUMNS, METADATA_COLUMNS
+    from hypnotrust.temporal import build_temporal_feature_dataframe
+
+    monkeypatch.setenv("_MNE_FAKE_HOME_DIR", str(tmp_path))
+    monkeypatch.setattr(temporal_v3, "WAKE_TRIM_EPOCHS", 2)
+    path, rec = _record(tmp_path)
+    features = _synthetic_features(path, rec["channels"])
+    labels = ["Wake"] * 5 + ["N2", "", "N3"] + ["Wake"] * 4
+    out = temporal_v3.predict_v3_cropped(features, labels, V3_STAGES)
+    assert out["window"] == (3, 10) and out["excluded_unscored"] == 1
+    assert out["rows"].tolist() == [3, 4, 5, 7, 8, 9]
+    # Experiment path: baseline -> crop -> temporal context -> drop unscored -> V3.
+    baseline = features.loc[:, list(METADATA_COLUMNS)].copy()
+    for name in BASELINE_FEATURE_COLUMNS:
+        baseline[name] = features[f"t0__{name}"].to_numpy()
+    window = build_temporal_feature_dataframe(baseline.iloc[3:10].reset_index(drop=True))
+    window = window[[label != "" for label in labels[3:10]]].reset_index(drop=True)
+    proba, stages = predict_v3(window, V3_STAGES)
+    assert np.allclose(out["probabilities"], proba) and out["stages"] == stages
+    # Edge context differs from the whole-record table, as it did in the experiment.
+    assert not np.allclose(window["t-2__" + BASELINE_FEATURE_COLUMNS[0]].iloc[0],
+                           features["t-2__" + BASELINE_FEATURE_COLUMNS[0]].iloc[3])
+
+
+@RUNTIME
+def test_workstation_v3_uses_the_crop_with_a_hypnogram_and_leaves_v2_unchanged(tmp_path, monkeypatch):
+    from hypnotrust.studio.review_backend import ReviewBackend
+    from hypnotrust.studio.sleep import uncertainty_events
+
+    monkeypatch.setenv("_MNE_FAKE_HOME_DIR", str(tmp_path))
+    monkeypatch.setattr(temporal_v3, "WAKE_TRIM_EPOCHS", 2)
+    registry = Registry(tmp_path / "registry")
+    person = registry.register("R1")
+    rid = registry.import_recording(person, "synthetic.edf", synthetic_edf(), "synthetic")
+    rec, path = registry.recording(rid), registry.raw_path(rid)
+    stages = ["Wake"] * 5 + ["N2", "Unknown", "N3"] + ["Wake"] * 4
+    reference = [{"start": 30 * i, "stage": s} for i, s in enumerate(stages)]
+    v2_plain = stage_record(path, rec["channels"], 0.2)
+    v2_with_reference = stage_record(path, rec["channels"], 0.2, reference=reference)
+    # A reference never changes V2 (two V2 runs can differ in the last float bit, so compare with tolerance).
+    assert "v3_input" not in v2_plain and "v3_input" not in v2_with_reference
+    assert set(v2_with_reference) == set(v2_plain)
+    assert [(e["start"], e["stage"], e["review"]) for e in v2_with_reference["epochs"]] == \
+        [(e["start"], e["stage"], e["review"]) for e in v2_plain["epochs"]]
+    assert [e["confidence"] for e in v2_with_reference["epochs"]] == \
+        pytest.approx([e["confidence"] for e in v2_plain["epochs"]], abs=1e-12)
+    v3 = stage_record(path, rec["channels"], 0.2, model="t3", reference=reference)
+    assert [e["start"] for e in v3["epochs"]] == [90, 120, 150, 210, 240, 270]
+    assert {k: v for k, v in v3["v3_input"].items() if k != "rule"} == {
+        "mode": "experiment_crop", "wake_trim_epochs": 2, "window_s": [90, 300],
+        "staged_epochs": 6, "excluded_unscored_epochs": 1, "not_staged_epochs": 6}
+    whole = stage_record(path, rec["channels"], 0.2, model="t3")
+    assert whole["v3_input"]["mode"] == "whole_record" and len(whole["epochs"]) == 12
+    no_sleep = stage_record(path, rec["channels"], 0.2, model="t3", reference=[{"start": 0, "stage": "Wake"}])
+    assert no_sleep["v3_input"]["mode"] == "whole_record"
+    registry.save_analysis(rid, "staging", {"model": "t3", "recording_sha256": rec["digest"], "start": 0.0,
+                                            "end": rec["duration"], "epoch_length_s": 30}, v3, uncertainty_events(v3))
+    backend = ReviewBackend(registry)
+    prediction = backend.hypnograms(backend.context(rid))["prediction"]
+    assert prediction["provenance"]["v3_input"]["window_s"] == [90, 300]
+    assert [e["start"] for e in prediction["epochs"]] == [90, 120, 150, 210, 240, 270]

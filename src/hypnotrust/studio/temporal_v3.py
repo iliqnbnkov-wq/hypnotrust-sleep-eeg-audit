@@ -121,6 +121,54 @@ def viterbi_decode(proba: np.ndarray, prior: np.ndarray, trans: np.ndarray) -> n
     return path
 
 
+# Night cropping of the V3 experiment (scripts/v3_expanded/extract_features.py):
+# keep 30 minutes of wake before the first and after the last scored sleep epoch;
+# epochs without a recognised stage are dropped after the temporal context is built.
+WAKE_TRIM_EPOCHS = 60
+SLEEP_LABELS = ("N1", "N2", "N3", "REM")
+CROP_RULE = ("experiment night crop: reference hypnogram, first/last N1-REM epoch ± 60 epochs (30 min); "
+             "unscored epochs dropped after temporal context")
+
+
+def experiment_window(labels) -> tuple[int, int] | None:
+    """The experiment's window [start, stop) over epoch indices, or None without scored sleep."""
+    labels = np.array([label if label is not None else "" for label in labels], dtype=object)
+    sleep_idx = np.flatnonzero(np.isin(labels, SLEEP_LABELS))
+    if not len(sleep_idx):
+        return None
+    return int(max(0, sleep_idx[0] - WAKE_TRIM_EPOCHS)), int(min(len(labels), sleep_idx[-1] + WAKE_TRIM_EPOCHS + 1))
+
+
+def predict_v3_cropped(temporal_df, labels, stage_order) -> dict:
+    """Stage only the experiment's window, rebuilding temporal context inside it as the experiment did.
+
+    ``temporal_df`` is the whole-record Temporal V2 feature table (one row per epoch,
+    in order); ``labels`` holds one reference stage per epoch ("" or None if unscored).
+    Returns the absolute epoch rows that were staged, their probabilities and stages.
+    """
+    from hypnotrust.constants import BASELINE_FEATURE_COLUMNS, METADATA_COLUMNS
+    from hypnotrust.temporal import build_temporal_feature_dataframe
+
+    n = len(temporal_df)
+    labels = [(labels[i] if i < len(labels) and labels[i] in V3_STAGES else "") for i in range(n)]
+    window = experiment_window(labels)
+    if window is None:
+        raise ValueError("v3_no_reference_sleep")
+    start, stop = window
+    baseline = temporal_df.loc[:, list(METADATA_COLUMNS)].copy()
+    for name in BASELINE_FEATURE_COLUMNS:
+        baseline[name] = temporal_df[f"t0__{name}"].to_numpy()
+    part = baseline.iloc[start:stop].reset_index(drop=True)
+    part["Epoch"] = np.arange(start, stop)
+    temporal = build_temporal_feature_dataframe(part)
+    scored = np.array([labels[i] != "" for i in range(start, stop)])
+    temporal = temporal[scored].reset_index(drop=True)
+    proba, stages = predict_v3(temporal, stage_order)
+    rows = np.arange(start, stop)[scored]
+    return {"rows": rows, "probabilities": proba, "stages": stages, "window": (start, stop),
+            "excluded_unscored": int((~scored).sum())}
+
+
 def predict_v3(feature_df, stage_order) -> tuple[np.ndarray, list[str]]:
     """Probabilities (columns in ``stage_order``) and HMM-decoded stages for one recording."""
     from hypnotrust.temporal import TEMPORAL_FEATURE_COLUMNS

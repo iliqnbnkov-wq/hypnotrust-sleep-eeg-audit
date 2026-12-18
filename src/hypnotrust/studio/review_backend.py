@@ -94,7 +94,8 @@ class ReviewBackend:
             entry = db.execute("""
                 SELECT created,json_extract(result,'$.provenance') provenance,
                     json_extract(result,'$.model') model,json_extract(result,'$.policy') policy,
-                    json_extract(result,'$.model_artifacts') artifacts
+                    json_extract(result,'$.model_artifacts') artifacts,
+                    json_extract(result,'$.v3_input') v3_input
                 FROM analyses
                 WHERE id=? AND recording=? AND kind='staging' AND status='complete'
             """, (revision, record["id"])).fetchone()
@@ -113,6 +114,8 @@ class ReviewBackend:
             details["policy"] = entry["policy"]
         if entry["artifacts"] is not None:
             details["model_artifacts"] = json.loads(entry["artifacts"])
+        if entry["v3_input"] is not None:  # which segment the Temporal V3 research model staged
+            details["v3_input"] = json.loads(entry["v3_input"])
         return {"source": "predicted", "epochs": epochs, "provenance": details | {
                 "origin": "saved_staging", "revision": revision, "created": entry["created"]}}
 

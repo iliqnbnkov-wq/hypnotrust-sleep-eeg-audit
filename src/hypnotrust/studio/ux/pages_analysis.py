@@ -56,6 +56,30 @@ def v3_notice_text(ui) -> str:
                 v2acc=f"{100 * m['v2_accuracy']:.2f}%", v2kappa=f"{m['v2_kappa']:.3f}")
 
 
+def unstaged_intervals(epochs: list[dict], duration: float, epoch_s: int = 30) -> list[tuple[float, float]]:
+    """Spans of the recording without a predicted epoch (outside the V3 crop or unscored)."""
+    gaps, cursor = [], 0.0
+    for epoch in sorted(epochs, key=lambda e: e["start"]):
+        if epoch["start"] > cursor:
+            gaps.append((cursor, float(epoch["start"])))
+        cursor = max(cursor, float(epoch["start"] + epoch_s))
+    if duration - cursor >= epoch_s:
+        gaps.append((cursor, float(duration)))
+    return gaps
+
+
+def v3_segment_text(ui, v3_input: dict | None, duration: float) -> str:
+    if not v3_input:
+        return ui.t("v3_segment_unknown")
+    start, end = v3_input["window_s"]
+    clock = lambda s: f"{int(s // 3600)}:{int(s % 3600 // 60):02d}"
+    if v3_input["mode"] == "experiment_crop":
+        return ui.t("v3_segment_crop", start=clock(start), end=clock(end), total=clock(duration),
+                    staged=v3_input["staged_epochs"], unscored=v3_input["excluded_unscored_epochs"],
+                    outside=v3_input["not_staged_epochs"] - v3_input["excluded_unscored_epochs"])
+    return ui.t("v3_segment_whole", staged=v3_input["staged_epochs"])
+
+
 def _v3_research_notes(ui) -> None:
     st.warning(v3_notice_text(ui))
     st.caption(ui.t("v3_training_notice", n=len(v3_training_participants())))
@@ -189,8 +213,14 @@ def sleep_page(ctx: UXContext) -> None:
             settings = {"calibration": calibration, "review_fraction": fraction, "recording_sha256": rec["digest"], "start": 0., "end": rec["duration"], "epoch_length_s": 30,
                         "model": model}
             try:
+                reference = None
+                if model == "t3":
+                    annotated = review.stages().get("annotated")
+                    reference = annotated["epochs"] if annotated else None
+                    settings["v3_reference"] = "annotations" if reference else "none"
                 with st.spinner(ui.t("processing")):
-                    result = stage_record(ui.raw(rec), rec["channels"], fraction, calibration=calibration, model=model)
+                    result = stage_record(ui.raw(rec), rec["channels"], fraction, calibration=calibration, model=model,
+                                          reference=reference)
                 ui.registry.save_analysis(rec["id"], "staging", settings, result, uncertainty_events(result))
                 st.session_state["ux_sleep_source_" + rec["id"]] = "predicted"
                 st.success(ui.t("saved"))
@@ -205,8 +235,11 @@ def sleep_page(ctx: UXContext) -> None:
     predicted = stages.get("predicted")
     ref_epochs = annotated["epochs"] if annotated else []
     pred_epochs = predicted["epochs"] if predicted else []
+    v3_gaps = []
     if predicted and is_v3_prediction(predicted):
         st.warning(f"{V3_RELEASE} · {v3_notice_text(ui)}")
+        st.caption(v3_segment_text(ui, predicted["provenance"].get("v3_input"), rec["duration"]))
+        v3_gaps = unstaged_intervals(pred_epochs, rec["duration"])
 
     ctrl1, ctrl2 = st.columns((2.0, 1.5), vertical_alignment="center")
     source = ctrl1.segmented_control(
@@ -238,6 +271,11 @@ def sleep_page(ctx: UXContext) -> None:
         x0=window.start, x1=window.end, fillcolor=ctx.tokens.accent,
         opacity=0.20, line_color=ctx.tokens.accent, line_width=1,
     )
+    if source != "annotated":
+        for number, (gap_start, gap_end) in enumerate(v3_gaps):
+            fig.add_vrect(x0=gap_start, x1=gap_end, fillcolor="gray", opacity=0.25, line_width=0,
+                          annotation_text=ui.t("v3_not_staged") if number == 0 or gap_end - gap_start >= 1800 else None,
+                          annotation_position="top left", annotation_font_size=10)
     ux_plot(ui, fig, "ux_hypnogram_dual" if dual else "ux_hypnogram", export=True, fixed_axes=True)
 
     by_start = {epoch["start"]: epoch for epoch in data}
