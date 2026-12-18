@@ -30,7 +30,9 @@ real use. The 75.93 % holds only for that hypnogram-derived input.
 2. Window end: **open question for the owner** (Sleep-EDF has no lights-on). Options:
    - (a) fixed time in bed after lights-off (e.g. 9 h), chosen before any run;
    - (b) a signal-only end-of-night detector, specified and frozen before any run;
-   - (c) a lights-on proxy from the event-marker channel, only if it is shown to encode lights-on.
+   - (c) a lights-on proxy from the event-marker channel. A first look at 8 development nights (SC400–SC403)
+     found a continuously varying 1 Hz signal with hundreds of jumps per night and no discrete code at either
+     lights-off or the end of the night, so (c) is not supported without further documentation.
 3. Temporal context rebuilt inside the window; epochs without a scored stage are excluded from scoring only
    (not from the model input), so the input never depends on the hypnogram.
 4. Evaluation: subject-wise 5-fold CV on the 56 development participants with the frozen V3 recipe refitted per
