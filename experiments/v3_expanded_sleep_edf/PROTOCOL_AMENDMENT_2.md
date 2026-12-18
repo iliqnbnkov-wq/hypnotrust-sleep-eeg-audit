@@ -52,3 +52,20 @@ The Sleep Architecture page offers, for V3 only, "Lights-off to lights-on · not
 "Experiment crop (expert hypnogram) · tested". The user enters lights-off and lights-on clock times; the recording
 start comes from the EDF header. Provenance records `v3_input.mode = "lights_window"`, the times, the window and
 `validated: false`.
+
+## Result (development CV, run once on 2026-12-18 after the rule was fixed)
+
+`scripts/v3_expanded/cv_lights_window.py ... 9` → `CV_LIGHTS_9H.json`. Same five folds as the original V3 CV;
+fold models refitted with the frozen recipe on training participants' experiment windows; not saved.
+
+| Window given to the model | Scored epochs | Accuracy [95% CI] | Kappa [95% CI] | Macro-F1 |
+|---|---|---|---|---|
+| Experiment crop (expert hypnogram) | 146,980 | 0.7983 [0.777–0.818] | 0.722 [0.695–0.748] | 0.731 |
+| Lights-off + 9 h (no hypnogram) | 119,502 | 0.7760 [0.752–0.798] | 0.696 [0.665–0.725] | 0.727 |
+
+- The experiment arm reproduces the original CV exactly (0.79829, kappa 0.7221), so the pipeline is unchanged.
+- The lights window is 2.2 points lower in accuracy. Per-stage F1 for N1–REM is similar (lights vs hypnogram crop: N1 0.456 vs 0.454,
+  N2 0.825 vs 0.819, N3 0.678 vs 0.676, REM 0.804 vs 0.794); the difference comes mainly from Wake
+  (F1 0.873 vs 0.914), with about 23,000 fewer easy wake epochs and different epochs scored in each window.
+- This is a development-CV estimate (participants never in their own fold's training), not a locked-test result.
+  The locked test was not used. The secondary set was not used.

@@ -100,3 +100,13 @@ def test_lights_off_table_matches_the_published_subject_list():
     summary = json.loads((ROOT / "experiments/v3_expanded_sleep_edf/LIGHTS_WINDOW_DEVELOPMENT.json")
                          .read_text(encoding="utf-8"))["summary"]
     assert summary["participants"] == 56 and summary["lights_on_available"] is False
+
+
+def test_lights_notice_numbers_equal_the_amendment_2_cv_result():
+    windows = json.loads((ROOT / "experiments/v3_expanded_sleep_edf/CV_LIGHTS_9H.json").read_text(encoding="utf-8"))["windows"]
+    lights, crop = windows["lights"], windows["experiment"]
+    assert lights["participants"] == crop["participants"] == 56
+    en, bg = MESSAGES["v3_lights_notice"]
+    assert f"accuracy {100 * lights['accuracy']:.1f}%" in en and f"kappa {lights['kappa']:.2f}" in en
+    assert f"versus {100 * crop['accuracy']:.1f}%" in en
+    assert f"точност {100 * lights['accuracy']:.1f}%".replace(".", ",") in bg
