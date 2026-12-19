@@ -39,7 +39,8 @@ def test_channel_cards_use_the_header_rate_and_mark_low_rate_channels():
     fpz = describe_channel({"label": "EEG Fpz-Cz", "kind": "EEG", "fs": 100.0, "unit": "uV"})
     assert fpz["bipolar"] and fpz["electrodes"] == ["Fpz", "Cz"] and fpz["band_powers"]
     assert {"sm_feature_slow_waves", "sm_feature_k_complexes"} <= set(fpz["features"])
-    assert describe_channel({"label": "EEG Pz-Oz", "kind": "EEG", "fs": 100.0})["features"] == ["sm_feature_alpha"]
+    assert describe_channel({"label": "EEG Pz-Oz", "kind": "EEG", "fs": 100.0})["features"] == [
+        "sm_feature_alpha", "sm_feature_spindles"]
     emg = describe_channel({"label": "EMG submental", "kind": "EMG", "fs": 1.0, "unit": "uV"})
     assert emg["measures"] == "sm_measures_emg_envelope" and not emg["band_powers"]
     assert emg["band_note"] == "sm_band_low_rate" and emg["fs"] == 1.0

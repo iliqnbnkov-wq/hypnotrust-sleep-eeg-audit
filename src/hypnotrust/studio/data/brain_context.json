@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "electrodes": {
+    "Fpz": {"cortex": [["frontal_pole", 100]], "brodmann": "BA10",
+            "mni_mean": [-0.29, 69.71, 13.71], "mni_sd": [4.56, 2.39, 7.35]},
+    "Cz":  {"cortex": [["precentral_gyrus", 87], ["postcentral_gyrus", 13]], "brodmann": "BA4",
+            "mni_mean": [-0.47, -24.64, 80.16], "mni_sd": [3.61, 6.88, 3.89]},
+    "Pz":  {"cortex": [["precuneus", 60], ["superior_lateral_occipital", 33], ["superior_parietal_lobule", 7]], "brodmann": "BA7",
+            "mni_mean": [-1.94, -69.12, 66.04], "mni_sd": [5.31, 7.17, 4.54]},
+    "Oz":  {"cortex": [["occipital_pole", 100]], "brodmann": "BA18",
+            "mni_mean": [-2.49, -102.67, 9.10], "mni_sd": [4.97, 3.09, 10.31]}
+  },
+  "electrode_sources": ["scrivener2022", "okamoto2004", "koessler2009"],
+  "features": {
+    "slow_waves":    {"freq_hz": [0.5, 2], "stages": ["N3", "N2"], "band": "delta", "best_channels": ["Fpz-Cz"],
+      "structures": [
+        {"id": "neocortex_frontal", "role": "generator", "evidence": "established", "sources": ["steriade1993", "massimini2004"]},
+        {"id": "cingulate_precuneus", "role": "propagation", "evidence": "probable", "sources": ["murphy2009"]}]},
+    "k_complexes":   {"freq_hz": null, "stages": ["N2"], "band": "delta", "best_channels": ["Fpz-Cz"],
+      "structures": [{"id": "neocortex_widespread", "role": "generator", "evidence": "established", "sources": ["cash2009"]}]},
+    "spindles_slow": {"freq_hz": [9, 12], "stages": ["N2"], "band": "alpha_sigma_edge", "best_channels": ["Fpz-Cz"],
+      "structures": [
+        {"id": "thalamic_reticular_nucleus", "role": "pacemaker", "evidence": "established",
+         "sources": ["steriade1985", "fernandez2020", "andrillon2011", "makmccully2017"]},
+        {"id": "prefrontal_ba9_10", "role": "cortical_source", "evidence": "probable", "sources": ["anderer2001", "schabus2007"]},
+        {"id": "mediodorsal_nucleus", "role": "relay", "evidence": "probable", "sources": ["anderer2001"]}]},
+    "spindles_fast": {"freq_hz": [13, 15], "stages": ["N2"], "band": "sigma", "best_channels": ["Pz-Oz", "Fpz-Cz"],
+      "structures": [
+        {"id": "thalamic_reticular_nucleus", "role": "pacemaker", "evidence": "established",
+         "sources": ["steriade1985", "fernandez2020", "andrillon2011", "makmccully2017"]},
+        {"id": "precuneus", "role": "cortical_source", "evidence": "probable", "sources": ["anderer2001"]},
+        {"id": "sensorimotor_mesial_frontal_hippocampus", "role": "co_activated", "evidence": "probable", "sources": ["schabus2007"]},
+        {"id": "lateral_posterior_dorsal_intralaminar", "role": "relay", "evidence": "probable", "sources": ["anderer2001"]}]},
+    "alpha":         {"freq_hz": [8, 12], "stages": ["W"], "band": "alpha", "best_channels": ["Pz-Oz"],
+      "structures": [
+        {"id": "occipital_parietal_cortex", "role": "generator", "evidence": "established", "sources": ["halgren2019"]},
+        {"id": "pulvinar_lgn", "role": "pacemaker_disputed", "evidence": "disputed", "sources": ["hughes2005", "halgren2019"]}]},
+    "sawtooth":      {"freq_hz": [2, 3], "stages": ["R"], "band": "delta_theta", "best_channels": ["Fpz-Cz"],
+      "structures": [
+        {"id": "neocortex_frontocentral", "role": "generator", "evidence": "established", "sources": ["bernardi2019", "schiller2023"]},
+        {"id": "pontine_tegmentum_pgo", "role": "trigger", "evidence": "probable", "sources": ["bernardi2019", "lim2007"]}]},
+    "rem_eye_movements": {"freq_hz": null, "stages": ["R"], "band": null, "best_channels": ["EOG"], "non_brain_signal": true,
+      "structures": [{"id": "pons_rem_switch", "role": "state_control", "evidence": "established", "sources": ["lu2006", "peever2017"]}]},
+    "atonia":        {"freq_hz": null, "stages": ["R"], "band": null, "best_channels": ["EMG"], "non_brain_signal": true,
+      "structures": [{"id": "sld_vmm_motoneurons", "role": "inhibition_path", "evidence": "established", "sources": ["chen2013", "peever2017"]}]}
+  },
+  "not_inferable": ["which_electrode", "which_nucleus", "source_map", "individual_anatomy", "dysfunction"],
+  "sources": {
+    "okamoto2004":  {"doi": "10.1016/j.neuroimage.2003.08.026", "pmid": "14741647", "cite": "Okamoto et al. NeuroImage 2004"},
+    "koessler2009": {"doi": "10.1016/j.neuroimage.2009.02.006", "pmid": "19233295", "cite": "Koessler et al. NeuroImage 2009"},
+    "scrivener2022":{"doi": "10.1002/brb3.2476", "pmid": "35040596", "cite": "Scrivener & Reader, Brain Behav 2022"},
+    "steriade1993": {"pmid": "8340806", "cite": "Steriade et al. J Neurosci 1993"},
+    "massimini2004":{"doi": "10.1523/JNEUROSCI.1318-04.2004", "pmid": "15295020", "cite": "Massimini et al. J Neurosci 2004"},
+    "murphy2009":   {"doi": "10.1073/pnas.0807933106", "pmid": "19164756", "cite": "Murphy et al. PNAS 2009"},
+    "cash2009":     {"doi": "10.1126/science.1169626", "pmid": "19461004", "cite": "Cash et al. Science 2009"},
+    "steriade1985": {"pmid": "4087044", "cite": "Steriade et al. J Neurophysiol 1985"},
+    "fernandez2020":{"pmid": "31804897", "cite": "Fernandez & Lüthi, Physiol Rev 2020"},
+    "anderer2001":  {"doi": "10.1016/s0306-4522(01)00028-8", "pmid": "11274780", "cite": "Anderer et al. Neuroscience 2001"},
+    "schabus2007":  {"doi": "10.1073/pnas.0703084104", "pmid": "17670944", "cite": "Schabus et al. PNAS 2007"},
+    "andrillon2011":{"doi": "10.1523/JNEUROSCI.2604-11.2011", "pmid": "22159098", "cite": "Andrillon et al. J Neurosci 2011"},
+    "makmccully2017":{"doi": "10.1038/ncomms15499", "pmid": "28541306", "cite": "Mak-McCully et al. Nat Commun 2017"},
+    "halgren2019":  {"doi": "10.1073/pnas.1913092116", "pmid": "31685634", "cite": "Halgren et al. PNAS 2019"},
+    "hughes2005":   {"pmid": "16061522", "cite": "Hughes & Crunelli, Neuroscientist 2005"},
+    "bernardi2019": {"doi": "10.1523/JNEUROSCI.2298-18.2019", "pmid": "30737310", "cite": "Bernardi et al. J Neurosci 2019"},
+    "schiller2023": {"doi": "10.1093/sleep/zsac250", "pmid": "36242588", "cite": "Schiller et al. Sleep 2023"},
+    "lim2007":      {"doi": "10.1093/sleep/30.7.823", "pmid": "17682651", "cite": "Lim et al. Sleep 2007"},
+    "lu2006":       {"pmid": "16688184", "cite": "Lu et al. Nature 2006"},
+    "peever2017":   {"pmid": "29161567", "cite": "Peever & Fuller, Curr Biol 2017"},
+    "chen2013":     {"doi": "10.1016/j.conb.2013.02.019", "pmid": "23518139", "cite": "Chen et al. Curr Opin Neurobiol 2013"},
+    "michel2004":   {"pmid": "15351361", "cite": "Michel et al. Clin Neurophysiol 2004"},
+    "tao2005":      {"doi": "10.1111/j.1528-1167.2005.11404.x", "pmid": "15857432", "cite": "Tao et al. Epilepsia 2005"}
+  }
+}

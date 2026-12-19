@@ -70,6 +70,8 @@ def describe_channel(channel: dict) -> dict:
             features += ["sm_feature_spindles", "sm_feature_k_complexes"]
         if regions & {"O", "P"}:
             features += ["sm_feature_alpha"]
+        if "P" in regions:  # fast spindles are centro-parietal
+            features += ["sm_feature_spindles"]
         measures = "sm_measures_eeg_bipolar" if len(sites) == 2 else "sm_measures_eeg"
     elif kind == "EOG":
         features, measures = ["sm_feature_rem", "sm_feature_sem", "sm_feature_blinks"], "sm_measures_eog"

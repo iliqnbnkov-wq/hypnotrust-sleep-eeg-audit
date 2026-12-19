@@ -2,9 +2,13 @@
 
 from __future__ import annotations
 
+import textwrap
+
 import plotly.graph_objects as go
 import streamlit as st
 
+from hypnotrust.studio.brain_context import (EVIDENCE, STRUCTURE_REGIONS, electrode_info, epoch_hints,
+                                              features_for_channel, load as load_brain, source_link)
 from hypnotrust.studio.signal_io import open_edf
 from hypnotrust.studio.signal_map import BANDS, EPOCH_S, ON_SCALP, POSITIONS, describe_channel, epoch_snapshot
 from .shell import UXContext
@@ -40,13 +44,28 @@ def head_figure(ctx: UXContext, cards: list[dict]) -> go.Figure:
             text=card["electrodes"], textposition="top center",
             line=dict(color=color, width=3), marker=dict(size=15, color=color, line=dict(color="white", width=1)),
             textfont=dict(size=11, color=color), name=f"{card['label']} · {card['fs']:g} Hz",
-            hovertemplate=f"{card['label']}<br>{ui.t('sm_' + ('pair' if card['bipolar'] else 'single'))}<extra></extra>"))
+            hovertext=[_electrode_hover(ui, card, name) for name in card["electrodes"]],
+            hovertemplate="%{hovertext}<extra></extra>"))
     fig.update_xaxes(visible=False, range=[-1.45, 1.45], scaleanchor="y", scaleratio=1)
     fig.update_yaxes(visible=False, range=[-1.2, 1.65])
     fig.update_layout(height=430, margin=dict(l=0, r=0, t=10, b=0), paper_bgcolor="rgba(0,0,0,0)",
                       plot_bgcolor="rgba(0,0,0,0)", legend=dict(orientation="h", y=-0.02, font=dict(size=11)),
                       font=dict(color=tk.ink))
     return fig
+
+
+def _electrode_hover(ui, card: dict, site: str) -> str:
+    """Channel, montage note and the literature's cortex under the site (adult averages), wrapped for hover."""
+    lines = [card["label"], ui.t("sm_" + ("pair" if card["bipolar"] else "single"))]
+    if info := electrode_info(site):
+        data = load_brain()
+        cortex = ", ".join(f"{ui.t(f'sm_brain_s_{name}')} {share}%" for name, share in info["cortex"])
+        spread = sum(info["mni_sd"]) / len(info["mni_sd"])
+        lines.append(ui.t("sm_brain_hover", site=site, cortex=cortex, brodmann=info["brodmann"], sd=f"{spread:.0f}",
+                          cite=data["sources"][data["electrode_sources"][0]]["cite"]))
+        if card["bipolar"]:
+            lines.append(ui.t("sm_brain_pair_two_areas"))
+    return "<br>".join(textwrap.fill(line, 70).replace("\n", "<br>") for line in lines)
 
 
 def _stage_at(series: dict | None, start: float) -> str | None:
@@ -132,6 +151,7 @@ def signal_map_page(ctx: UXContext) -> None:
                           yaxis_title="%", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                           font=dict(color=ctx.tokens.ink), legend=dict(orientation="h"))
         ux_plot(ui, fig, "sm_bands", export=True)
+    _brain_section(ctx, rec, cards, rows, stages.get("annotated") or stages.get("predicted"))
     _reliance_section(ctx, rec, index)
 
 
@@ -189,3 +209,118 @@ def _reliance_section(ctx: UXContext, rec: dict, index: int) -> None:
                          ui.t("sm_rel_top"): "★" if g == top and shifts[g] > 0.05 else ""})
     st.dataframe(rows, hide_index=True, width="stretch")
     st.caption(ui.t("sm_rel_limits"))
+
+
+# Schematic sagittal view (face to the left), arbitrary units; shapes only, never intensity.
+BRAIN_REGIONS: dict[str, tuple[float, float, float, float]] = {  # region: (x, y, rx, ry)
+    "prefrontal": (1.5, 5.6, 1.0, 1.1), "motor": (4.8, 7.8, 0.9, 0.55), "precuneus": (7.0, 6.9, 1.0, 0.75),
+    "occipital": (8.9, 5.0, 0.75, 1.0), "cingulate": (4.9, 6.15, 2.2, 0.32), "hippocampus": (5.9, 3.75, 0.8, 0.3),
+    "pons": (5.75, 2.25, 0.55, 0.45), "medulla": (6.0, 1.05, 0.32, 0.55),
+}
+THALAMUS = {"TRN": (3.6, 4.15), "MD": (4.2, 4.75), "LP/LD/CL": (4.8, 5.55), "Pulv": (5.6, 6.15), "LGN": (6.2, 6.75)}
+THALAMUS_Y = (4.45, 5.35)
+EVIDENCE_STYLE = {"established": (0.85, "solid"), "probable": (0.4, "dash"), "disputed": (0.0, "dot")}
+
+
+def brain_figure(ctx: UXContext, feature: dict) -> go.Figure:
+    tk, ui = ctx.tokens, ctx.ui
+    accent = tk.palette[0] if tk.palette else PAIR_COLORS[0]
+    marked: dict[str, str] = {}
+    for structure in feature["structures"]:
+        for region in STRUCTURE_REGIONS[structure["id"]]:
+            current = marked.get(region)
+            if current is None or EVIDENCE.index(structure["evidence"]) < EVIDENCE.index(current):
+                marked[region] = structure["evidence"]
+    fig = go.Figure()
+    fig.add_shape(type="path", line=dict(color=tk.ink_muted, width=1.5),
+                  path="M 0.4 5.2 C 0.4 8.6, 4 9.4, 6.5 8.9 C 9.2 8.4, 10.1 6.4, 9.7 4.2 C 9.4 3.0, 8.2 2.9, 7.1 3.1 "
+                       "C 6.6 3.2, 6.4 3.0, 6.3 2.6 L 6.3 0.2 L 5.7 0.2 L 5.5 2.0 C 4.5 3.2, 2.5 3.0, 1.2 3.6 C 0.6 3.9, 0.4 4.5, 0.4 5.2 Z")
+    fig.add_shape(type="path", line=dict(color=tk.ink_muted, width=1.2),
+                  path="M 7.4 3.1 C 8.4 2.6, 9.4 2.9, 9.5 3.6")  # cerebellum outline
+    labels = []
+    for name, (x, y, rx, ry) in BRAIN_REGIONS.items():
+        opacity, dash = EVIDENCE_STYLE.get(marked.get(name), (0.0, "solid"))
+        on = name in marked
+        filled = on and opacity > 0
+        fig.add_shape(type="circle", x0=x - rx, x1=x + rx, y0=y - ry, y1=y + ry,
+                      fillcolor=accent if filled else "rgba(0,0,0,0)", opacity=0.25 + 0.6 * opacity if filled else 1,
+                      line=dict(color=accent if on else tk.ink_muted, width=2.5 if on else 1, dash=dash if on else "solid"))
+        labels.append((x, y + ry + 0.25 if name not in ("cingulate", "pons", "medulla", "hippocampus") else y,
+                       ui.t(f"sm_brain_r_{name}"), on))
+    for sub, (x0, x1) in THALAMUS.items():
+        region = "thalamus:" + sub
+        on = region in marked
+        opacity, dash = EVIDENCE_STYLE.get(marked.get(region), (0.0, "solid"))
+        fig.add_shape(type="rect", x0=x0, x1=x1, y0=THALAMUS_Y[0], y1=THALAMUS_Y[1],
+                      fillcolor=accent if on and opacity else "rgba(0,0,0,0)", opacity=(0.25 + 0.6 * opacity) if on and opacity else 1,
+                      line=dict(color=accent if on else tk.ink_muted, width=2.5 if on else 1, dash=dash if on else "solid"))
+        labels.append(((x0 + x1) / 2, (THALAMUS_Y[0] + THALAMUS_Y[1]) / 2, sub, on, True))
+    labels.append((5.15, THALAMUS_Y[0] - 0.25, ui.t("sm_brain_r_thalamus"), any(k.startswith("thalamus:") for k in marked)))
+    fig.add_trace(go.Scatter(x=[l[0] for l in labels], y=[l[1] for l in labels], text=[l[2] for l in labels],
+                             mode="text", hoverinfo="skip", showlegend=False,
+                             textfont=dict(size=[(9 if l[3] else 8) if len(l) > 4 else (12 if l[3] else 10) for l in labels],
+                                           color=[tk.ink if l[3] else tk.ink_muted for l in labels])))
+    fig.add_annotation(x=0.5, y=9.6, text="← " + ui.t("sm_brain_front"), showarrow=False, font=dict(color=tk.ink_muted, size=11))
+    fig.add_annotation(x=9.6, y=9.6, text=ui.t("sm_brain_back") + " →", showarrow=False, font=dict(color=tk.ink_muted, size=11))
+    for level, (opacity, dash) in EVIDENCE_STYLE.items():  # legend entries for the three evidence levels
+        fig.add_trace(go.Scatter(x=[None], y=[None], mode="markers", name=ui.t(f"sm_brain_ev_{level}"),
+                                 marker=dict(symbol="square", size=14, color=accent if opacity else "rgba(0,0,0,0)",
+                                             opacity=0.25 + 0.6 * opacity if opacity else 1.0,
+                                             line=dict(color=accent, width=2))))
+    fig.update_xaxes(visible=False, range=[-0.9, 10.6], scaleanchor="y", scaleratio=1)
+    fig.update_yaxes(visible=False, range=[-0.2, 10.0])
+    fig.update_layout(height=420, margin=dict(l=0, r=0, t=10, b=0), paper_bgcolor="rgba(0,0,0,0)",
+                      plot_bgcolor="rgba(0,0,0,0)", font=dict(color=tk.ink), legend=dict(orientation="h", y=-0.02))
+    return fig
+
+
+def _brain_section(ctx: UXContext, rec: dict, cards: list[dict], rows: list[dict], stage: str | None) -> None:
+    """Literature background: structures linked to each sleep feature (not a measurement of this recording)."""
+    ui = ctx.ui
+    data = load_brain()
+    st.subheader(ui.t("sm_brain_title"))
+    st.caption(ui.t("sm_brain_intro"))
+    by_label = {card["label"]: card for card in cards}
+    hints = [hint for row in rows if row["label"] in by_label
+             for hint in epoch_hints(row, stage, by_label[row["label"]])]
+    recorded = [name for card in cards for name in features_for_channel(card)]
+    options = [name for name in data["features"] if name in recorded] or list(data["features"])
+    key = "brain_feature_" + rec["id"]
+    default = hints[0]["feature"] if hints and hints[0]["feature"] in options else \
+        ("slow_waves" if "slow_waves" in options else options[0])
+    if st.session_state.get(key) not in options:
+        st.session_state[key] = default
+    left, right = st.columns((1.2, 1), gap="medium")
+    with right:
+        name = st.selectbox(ui.t("sm_brain_feature"), options, key=key, format_func=lambda f: ui.t(f"sm_brain_f_{f}"))
+        feature = data["features"][name]
+        if hint := next((h for h in hints if h["feature"] == name), None):
+            st.info(ui.t("sm_brain_epoch_hint", band=hint["band"], share=hint["share"], channel=hint["channel"],
+                         feature=ui.t(f"sm_brain_f_{name}")))
+        freq = "–".join(f"{v:g}" for v in feature["freq_hz"]) + " Hz" if feature["freq_hz"] else "—"
+        st.markdown(f"**{ui.t('sm_brain_freq')}:** {freq} · **{ui.t('sm_brain_stages')}:** "
+                    f"{', '.join(feature['stages'])} · **{ui.t('sm_brain_best_channel')}:** {', '.join(feature['best_channels'])}")
+        if feature.get("non_brain_signal"):
+            st.warning(ui.t("sm_brain_non_brain"))
+        st.markdown(f"**{ui.t('sm_brain_structures')}**")
+        for structure in feature["structures"]:
+            links = ", ".join(f"[{data['sources'][s]['cite']}]({source_link(s)})" for s in structure["sources"])
+            label = ui.t(f"sm_brain_s_{structure['id']}")
+            role = ui.t(f"sm_brain_role_{structure['role']}")
+            level = ui.t(f"sm_brain_ev_{structure['evidence']}")
+            st.markdown(f"- **{label}**: {role} · `{level}`  \n  {links}")
+    with left:
+        ux_plot(ui, brain_figure(ctx, feature), "brain_schematic", export=True, fixed_axes=True)
+        st.caption(ui.t("sm_brain_ev_legend"))
+    with st.expander(ui.t("sm_brain_electrodes_title")):
+        sites = [s for card in cards for s in card["electrodes"] if electrode_info(s)]
+        st.dataframe([{ui.t("sm_sites"): s, "Brodmann": electrode_info(s)["brodmann"],
+                       ui.t("sm_brain_structures"): ", ".join(f"{ui.t(f'sm_brain_s_{n}')} {p}%" for n, p in electrode_info(s)["cortex"]),
+                       "MNI x, y, z (mm)": ", ".join(f"{v:.1f}" for v in electrode_info(s)["mni_mean"]),
+                       "± SD (mm)": ", ".join(f"{v:.1f}" for v in electrode_info(s)["mni_sd"])}
+                      for s in dict.fromkeys(sites)], hide_index=True, width="stretch")
+        st.caption(" · ".join(f"[{data['sources'][s]['cite']}]({source_link(s)})" for s in data["electrode_sources"]))
+    with st.container(border=True):
+        st.markdown(f"**{ui.t('sm_brain_not_inferable_title')}**")
+        st.markdown("\n".join(f"- {ui.t(f'sm_brain_ni_{item}')}" for item in data["not_inferable"]))
+    st.caption(ui.t("sm_brain_disclaimer"))
