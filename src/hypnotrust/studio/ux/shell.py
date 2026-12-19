@@ -213,6 +213,17 @@ def render_mode_bar(ctx: UXContext) -> None:
             icon=":material/close_fullscreen:" if focused else ":material/open_in_full:",
             on_click=lambda: st.session_state.__setitem__("ux_focus", not focused),
         )
+    # The pages of the current mode, so they stay reachable when the sidebar is collapsed.
+    st.session_state["ux_page_control"] = ctx.page
+    st.segmented_control(
+        ctx.t("ux_mode_" + mode), NAVIGATION[mode], format_func=ctx.t, key="ux_page_control",
+        on_change=_change_subpage, label_visibility="collapsed",
+    )
+
+
+def _change_subpage() -> None:
+    if page := st.session_state["ux_page_control"]:
+        _change_page(page)
 
 
 
