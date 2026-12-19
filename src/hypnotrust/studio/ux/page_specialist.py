@@ -8,6 +8,7 @@ from hypnotrust.studio.report import render_report
 from hypnotrust.studio.review_budget import ReviewBudget
 from hypnotrust.studio.review_contracts import ReportSelection
 from hypnotrust.studio.review_engine import LANES, REVIEW_STATES
+from hypnotrust.studio.review_store import CORRECTABLE_STAGES
 from hypnotrust.studio.review_explanation import describe_evidence, describe_priority
 from hypnotrust.studio.ui_common import OPERATION_ERRORS
 
@@ -43,7 +44,7 @@ def _save_decision(review: WorkstationReview, group_id: str, prefix: str, expect
         review.backend.decide(
             review.context, group_id, st.session_state[prefix + "_status"], expected_revision=expected,
             notes=st.session_state[prefix + "_notes"], correction=st.session_state[prefix + "_correction"],
-            require_current_evidence=True,
+            require_current_evidence=True, corrected_stage=st.session_state.get(prefix + "_stage") or None,
         )
     except OPERATION_ERRORS as error:
         if isinstance(error, ValueError) and str(error) == "review_context_stale":
@@ -52,6 +53,14 @@ def _save_decision(review: WorkstationReview, group_id: str, prefix: str, expect
             st.session_state[prefix + "_feedback"] = error
     else:
         st.session_state[prefix + "_feedback"] = "saved"
+
+
+def _model_stages(review: WorkstationReview, group: dict) -> list[str]:
+    try:
+        series = review.backend.hypnograms(review.context, group["start"], group["end"])["prediction"]
+    except OPERATION_ERRORS:
+        return []
+    return sorted({epoch["stage"] for epoch in (series or {}).get("epochs", [])})
 
 
 def _decision_form(ctx: UXContext, review: WorkstationReview, group: dict, history: list[dict]) -> None:
@@ -73,6 +82,16 @@ def _decision_form(ctx: UXContext, review: WorkstationReview, group: dict, histo
         st.text_area(ui.t("review_notes"), value=stored.get("notes", ""), max_chars=4000, key=prefix + "_notes")
         st.text_area(ui.t("review_correction"), value=stored.get("correction", ""), max_chars=4000,
                      key=prefix + "_correction")
+        if "stage_uncertainty" in group.get("categories", ()):
+            # Structured correction for stage-uncertainty groups: the expert's stage for these epochs.
+            model_stages = _model_stages(review, group)
+            if model_stages:
+                st.caption(f"{ui.t('review_model_stages')}: {', '.join(ui.t(s) for s in model_stages)}")
+            options = ("", *CORRECTABLE_STAGES)
+            current = stored.get("corrected_stage") or ""
+            st.selectbox(ui.t("review_corrected_stage"), options, index=options.index(current),
+                         format_func=lambda s: ui.t(s) if s else ui.t("review_corrected_stage_none"),
+                         help=ui.t("review_corrected_stage_help"), key=prefix + "_stage")
         st.form_submit_button(
             ui.t("review_save_group"), type="primary", on_click=_save_decision,
             args=(review, group["id"], prefix, expected),
@@ -84,6 +103,7 @@ def _decision_form(ctx: UXContext, review: WorkstationReview, group: dict, histo
                 ui.t("ht007_revision"): row["id"], ui.t("created"): row["created"],
                 ui.t("review_status"): ui.t("review_state_" + row["status"]),
                 ui.t("review_notes"): row["notes"], ui.t("review_correction"): row["correction"],
+                ui.t("review_corrected_stage"): ui.t(row["corrected_stage"]) if row.get("corrected_stage") else "—",
             } for row in history])
 
 

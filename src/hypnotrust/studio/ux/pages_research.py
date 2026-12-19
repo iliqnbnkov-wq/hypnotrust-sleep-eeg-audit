@@ -14,6 +14,7 @@ import streamlit as st
 from hypnotrust.studio.i18n import translate
 from hypnotrust.studio.research import cognitive_features, coherence, participant_summary, participant_trajectory
 from hypnotrust.studio.review_contracts import ReportSnapshot
+from hypnotrust.studio.report_limits import report_limits_text
 from hypnotrust.studio.review_report import stage_label
 from hypnotrust.studio.signal_io import open_edf, read_window
 from hypnotrust.studio.sleep import delta_trajectories, recording_annotations, stage_summary
@@ -568,10 +569,12 @@ def report_page(ctx: UXContext) -> None:
         show_ev = sc4.checkbox(ui.t("ux_sec_evidence"), value=True, key="ux_rep_s_ev")
         show_lim = sc5.checkbox(ui.t("ux_sec_limits"), value=True, key="ux_rep_s_lim")
 
-    m1, m2, m3 = st.columns(3)
+    corrections = prepared.get("stage_corrections")
+    m1, m2, m3, m4 = st.columns(4)
     m1.metric(ui.t("ux_coverage"), f"{prepared['coverage']['coverage_percent']:.1f}%")
     m2.metric(ui.t("flag_count"), len(prepared["findings"]))
     m3.metric(t("missing_information"), len(prepared["missing"]))
+    m4.metric(t("report_changed_epochs"), corrections["changed_epochs"] if corrections else 0)
 
     st.subheader(ui.t("ux_report_preview"))
     with st.container(border=True):
@@ -580,14 +583,16 @@ def report_page(ctx: UXContext) -> None:
             st.caption(f"{t('missing_information')}: {', '.join(t(k) for k in prepared['missing']) or '—'}")
         if show_hyp:
             stages = prepared["stages"]
-            role = "annotated" if "annotated" in stages else "predicted"
-            if series := stages.get(role):
+            if not stages:
+                st.caption(t("no_annotations"))
+            for role, series in stages.items():
                 epochs = [{"start": start + 30 * i, "stage": stage} for start, end, stage in series["hypnogram"]
                           for i in range(round((end - start) / 30))]
                 ux_plot(ui, _hypnogram_single(ctx, epochs, stage_label(role, series, language),
-                                             dashed=role == "predicted"), "ux_rep_hyp_preview")
-            else:
-                st.caption(t("no_annotations"))
+                                             dashed=role == "predicted"), "ux_rep_hyp_preview_" + role)
+            if corrections:
+                st.caption(translate(language, "report_stage_corrections_note", groups=corrections["groups"],
+                                     epochs=corrections["epochs"], changed=corrections["changed_epochs"]))
         if show_fnd and prepared["findings"]:
             paginated_table(ui, prepared["findings"][:50], "ux_rep_fnd_tbl", default_page_size=15)
         if show_ev and prepared["selected_evidence"]:
@@ -599,7 +604,7 @@ def report_page(ctx: UXContext) -> None:
                     ux_plot(ui, ux_plot_layout(fig, ui.t("elapsed"), tr["unit"], height=200, tokens=tk, show_legend=False), f"ux_rep_ev_{idx}")
         if show_lim:
             st.subheader(t("scientific_limits"))
-            st.write(t("report_limits"))
+            st.write(report_limits_text(prepared, language))
 
 
 def settings_page(ctx: UXContext) -> None:

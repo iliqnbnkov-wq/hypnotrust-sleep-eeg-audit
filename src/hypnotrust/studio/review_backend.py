@@ -183,12 +183,12 @@ class ReviewBackend:
 
     def decide(self, context: RecordingContext, identifier: str, status: ReviewState, *, expected_revision: int | None,
                notes: str = "", correction: str = "", grouping: GroupPolicy = GroupPolicy(),
-               require_current_evidence: bool = False) -> int:
+               require_current_evidence: bool = False, corrected_stage: str | None = None) -> int:
         record = self._bound_recording(context)
         group = self._group(record, context["evidence_revisions"], identifier, grouping)
         expected_evidence = context["evidence_revisions"] if require_current_evidence else None
         return save_group_review(self.registry, group, status, notes, correction, expected_revision=expected_revision,
-                                 expected_evidence=expected_evidence)
+                                 expected_evidence=expected_evidence, corrected_stage=corrected_stage)
 
     def prepare_report(self, context: RecordingContext, *, selection: ReportSelection | None = None,
                        snapshot: ReportSnapshot | None = None) -> dict:

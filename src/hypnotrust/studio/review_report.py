@@ -27,6 +27,12 @@ def stage_provenance_text(provenance: dict, language: str) -> str:
         lines.append(f"{translate(language, 'report_stage_revision')} {revision}")
     if digest := provenance.get("sha256"):
         lines.append(f"SHA-256 {digest}")
+    if provenance.get("research_only"):
+        lines.append(translate(language, "report_research_model"))
+    if v3_input := provenance.get("v3_input"):
+        start, end = v3_input["window_s"]
+        lines.append(translate(language, "report_v3_window_" + v3_input["mode"], start=f"{start:.0f}",
+                               end=f"{end:.0f}", staged=v3_input["staged_epochs"]))
     return "\n".join(lines)
 
 

@@ -18,6 +18,7 @@ from .i18n import translate
 from .report_figures import hypnogram, pdf_report, png, wave
 from .report_integrity import PROVENANCE_SCHEMA, REPORT_SCHEMA, canonical_report_id, verify_report_integrity
 from .review_capabilities import assess_capabilities
+from .report_limits import report_limits_text
 from .review_report import evidence_explanation, report_review, review_summary_fields, stage_label, stage_provenance_text
 from .signal_io import open_edf, read_window
 from .sleep import stage_summary
@@ -44,6 +45,44 @@ def _stage_intervals(epochs: list[dict]) -> list[list]:
         else:
             intervals.append([start, start + 30, stage])
     return intervals
+
+
+def stage_corrections(predictions: dict | None, groups: list[dict]) -> tuple[dict | None, dict | None]:
+    """Apply the latest expert stage per reviewed stage-uncertainty group to the predicted epochs.
+
+    Returns a summary (one item per corrected group) and the expert-corrected stage series, or
+    (None, None) when no group in the report scope carries a stage correction. The model's own
+    prediction is never changed; the corrected series is a separate, labelled source.
+    """
+    if not predictions or not predictions.get("epochs"):
+        return None, None
+    model = {row["start"]: row["stage"] for row in predictions["epochs"]}
+    current = dict(model)
+    items = []
+    for group in sorted(groups, key=lambda g: (g["start"], g["id"])):
+        human = group.get("human_review") or {}
+        stage = human.get("corrected_stage")
+        if not stage:
+            continue
+        starts = sorted(s for s in model if s < group["end"] and s + 30 > group["start"])
+        for start in starts:
+            current[start] = stage
+        items.append({"group": group["id"], "start": group["start"], "end": group["end"],
+                      "model_stages": sorted({model[s] for s in starts}), "corrected_stage": stage,
+                      "epochs": len(starts), "changed_epochs": sum(model[s] != stage for s in starts),
+                      "decision": human.get("status"), "decision_revision": human.get("revision")})
+    if not items:
+        return None, None
+    corrected_epochs = [{"start": start, "stage": current[start]} for start in sorted(current)]
+    summary = {"definition": "latest expert stage per reviewed stage-uncertainty group, applied to every predicted "
+                             "30 s epoch the group intersects; the model prediction itself is unchanged",
+               "groups": len(items), "epochs": sum(i["epochs"] for i in items),
+               "changed_epochs": sum(i["changed_epochs"] for i in items), "items": items}
+    series = {"source": "corrected", "epochs": corrected_epochs,
+              "provenance": {"origin": "expert_stage_corrections",
+                             "revision": max(i["decision_revision"] or 0 for i in items),
+                             "model_revision": predictions["provenance"]["revision"]}}
+    return summary, series
 
 
 def _selected_evidence(registry, recording, findings, order) -> tuple[list[dict], str | None]:
@@ -101,13 +140,16 @@ def build_report(registry, recording: dict, annotated: dict | None = None, *, re
     predictions = staging["result"] if staging else None
     if predictions:
         provenance = predictions.get("provenance") or {}
-        predictions = predictions | {"provenance": provenance | {
+        # Name the model and, for the Temporal V3 research model, its status and the staged window.
+        model = {key: predictions[key] for key in ("model", "research_only", "v3_input") if key in predictions}
+        predictions = predictions | {"provenance": provenance | model | {
             "origin": provenance.get("origin") or "saved_staging",
             "revision": staging["id"],
             "created": staging["created"],
         }}
+    corrections, corrected = stage_corrections(predictions, review["groups"])
     summaries = {}
-    for value in (annotated, predictions):
+    for value in (annotated, predictions, corrected):
         if value and value["epochs"]:
             durations, transitions = stage_summary(value["epochs"])
             summaries[value["source"]] = {"durations": durations, "transitions": transitions,
@@ -148,7 +190,7 @@ def build_report(registry, recording: dict, annotated: dict | None = None, *, re
         "schema": SCHEMA_VERSION,
         "recording": provenance,
         "fitting_membership": fitting_membership(recording["digest"]),
-        "stages": summaries, "uncertainty": uncertainty, "analyses": evidence,
+        "stages": summaries, "stage_corrections": corrections, "uncertainty": uncertainty, "analyses": evidence,
         "coverage": _coverage(analysis, recording),
         "capabilities": assess_capabilities(registry, recording, revisions=revisions),
         "review": review,
@@ -203,7 +245,7 @@ def json_report(report: dict, language: str, *, expected_report_id: str | None =
         "language": language,
         "findings": [row | {"explanation": evidence_explanation(row, groups, language) or explanation(row, language)}
                      for row in report["findings"]],
-        "limitations": translate(language, "report_limits"),
+        "limitations": report_limits_text(report, language),
         "review_actions": [translate(language, "inspect_flags"), translate(language, "finish_missing")],
     }, indent=2, ensure_ascii=False, allow_nan=False).encode("utf-8")
 
@@ -239,9 +281,10 @@ def findings_csv(report: dict, language: str, *, expected_report_id: str | None 
         "report_review_mode": t("report_" + report["report_provenance"]["mode"]),
         "report_export_provenance": report["report_provenance"],
         "missing_information": ", ".join(t(reason) for reason in report["missing"]),
-        "scientific_limits": t("report_limits"),
+        "scientific_limits": report_limits_text(report, language),
     }
-    group_fields = ("review_group", "review_rank", "review_group_decision", "review_group_notes", "review_correction")
+    group_fields = ("review_group", "review_rank", "review_group_decision", "review_group_notes", "review_correction",
+                    "review_corrected_stage")
     fields = ("review_row_type", *EVENT_FIELDS, *group_fields, *summary)
     writer.writerow([t(k) for k in fields])
     header = summary | {"review_row_type": t("review_summary_row"), "recording": report["recording"]["id"],
@@ -259,7 +302,8 @@ def findings_csv(report: dict, language: str, *, expected_report_id: str | None 
             human = group["human_review"] or {}
             row.update(review_rank=group["priority"]["value"], review_group_notes=human.get("notes"),
                        review_group_decision=t("review_state_" + group["review_status"]),
-                       review_correction=human.get("correction"))
+                       review_correction=human.get("correction"),
+                       review_corrected_stage=t(human["corrected_stage"]) if human.get("corrected_stage") else None)
         writer.writerow([_safe_csv_cell(row.get(k)) for k in fields])
     return stream.getvalue().encode("utf-8-sig")
 
@@ -348,10 +392,12 @@ def html_report(report: dict, language: str, *, expected_report_id: str | None =
     if groups:
         body.append("<details><summary>" + shown(t("review_selected_groups")) + "</summary>" +
                     table(("id", "start", "end", "review_lane", "review_rank", "review_group_decision", "review_group_notes",
-                           "review_correction"),
+                           "review_correction", "review_corrected_stage"),
                           [(g["id"], g["start"], g["end"], t("review_lane_" + g["lane"]), g["priority"]["value"],
                             t("review_state_" + g["review_status"]), (g["human_review"] or {}).get("notes"),
-                            (g["human_review"] or {}).get("correction")) for g in groups.values()]) + "</details>")
+                            (g["human_review"] or {}).get("correction"),
+                            t(stage) if (stage := (g["human_review"] or {}).get("corrected_stage")) else None)
+                           for g in groups.values()]) + "</details>")
     body.append(f"<details><summary>{shown(t('review_method_configuration'))}</summary>"
                 f"<pre>{shown({key: review[key] for key in ('grouping','prioritization','source_revisions','filters')})}</pre></details>")
     for kind, evidence in report["analyses"].items():
@@ -387,6 +433,15 @@ def html_report(report: dict, language: str, *, expected_report_id: str | None =
                 body.append(f"<pre>{shown(stage_provenance_text(value['provenance'], language))}</pre>")
             body.append(table(("stage", "seconds", "percent"),
                               [(t(r["stage"]), r["seconds"], r["percent"]) for r in value["durations"]]))
+    if corrections := report.get("stage_corrections"):
+        body.append(f"<h2>{shown(t('report_stage_corrections'))}</h2><p>"
+                    f"{shown(t('report_stage_corrections_note', groups=corrections['groups'], epochs=corrections['epochs'], changed=corrections['changed_epochs']))}</p>")
+        body.append(table(("start", "end", "report_model_stage", "review_corrected_stage", "report_corrected_epochs",
+                           "report_changed_epochs", "review_group_decision"),
+                          [(i["start"], i["end"], ", ".join(t(s) for s in i["model_stages"]), t(i["corrected_stage"]),
+                            i["epochs"], i["changed_epochs"],
+                            t("review_state_" + i["decision"]) if i["decision"] else None)
+                           for i in corrections["items"]]))
     if report["uncertainty"]:
         present = report["uncertainty"]
         body.append(f"<h2>{shown(t('uncertainty'))}</h2>")
@@ -411,7 +466,7 @@ def html_report(report: dict, language: str, *, expected_report_id: str | None =
         body.append(f"<p>{shown(t('no_events'))}</p>")
     body.extend([
         f"<h2>{shown(t('missing_information'))}</h2><p>{shown(', '.join(t(k) for k in report['missing']) or '—')}</p>",
-        f"<h2>{shown(t('scientific_limits'))}</h2><p>{shown(t('report_limits'))}</p>",
+        f"<h2>{shown(t('scientific_limits'))}</h2><p>{shown(report_limits_text(report, language))}</p>",
         f"<h2>{shown(t('next_actions'))}</h2><ul><li>{shown(t('inspect_flags'))}</li><li>{shown(t('finish_missing'))}</li></ul>",
     ])
     style = """body{font:15px system-ui;color:#172d39;max-width:1050px;margin:40px auto;padding:0 20px}

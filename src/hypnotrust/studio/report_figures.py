@@ -70,6 +70,7 @@ def pdf_report(report: dict, language: str, *, reproducible: bool = False,
 
     from .findings import explanation
     from .i18n import translate
+    from .report_limits import report_limits_text
     from .review_report import evidence_explanation, review_summary_fields, stage_label, stage_provenance_text
 
     def t(key):
@@ -126,7 +127,7 @@ def pdf_report(report: dict, language: str, *, reproducible: bool = False,
                                         for ch in recording["channels"][:12]) or "—"),
             (t("missing_kinds"), ", ".join(t(k) for k in report["unavailable_channels"]) or "—"),
             (t("missing_information"), ", ".join(t(key) for key in report["missing"]) or "—"),
-            (t("scientific_limits"), t("report_limits")),
+            (t("scientific_limits"), report_limits_text(report, language)),
         ]
         for label, value in lines:
             y = flow(details, label, value, y)
@@ -160,15 +161,17 @@ def pdf_report(report: dict, language: str, *, reproducible: bool = False,
 
         if report["stages"]:
             stage_page = page("hypnogram")
+            # Up to three series (reference, model, expert-corrected) share the page.
+            step, height = (0.39, 0.175) if len(report["stages"]) <= 2 else (0.27, 0.13)
             for i, (source, data) in enumerate(report["stages"].items()):
-                upper = 0.86 - 0.39 * i
+                upper = 0.86 - step * i
                 stage_page.text(0.08, upper, stage_label(source, data, language), fontsize=12,
                                 color=TEAL, weight="bold", parse_math=False)
-                hypnogram(stage_page.add_axes((0.16, upper - 0.20, 0.72, 0.175)),
+                hypnogram(stage_page.add_axes((0.16, upper - height - 0.025, 0.72, height)),
                          data["hypnogram"], t("elapsed"), language)
                 line = "   |   ".join(f"{t(row['stage'])} {row['seconds'] / 60:.1f} {t('minutes_short')}"
                                      for row in data["durations"])
-                flow(stage_page, t("sleep"), line, upper - 0.255)
+                flow(stage_page, t("sleep"), line, upper - height - 0.08)
             document.savefig(stage_page)
 
         analysis = page("quality")
@@ -203,6 +206,10 @@ def pdf_report(report: dict, language: str, *, reproducible: bool = False,
                     text.append(t("report_welch_method"))
             if text:
                 y = flow(analysis, t("uncertainty" if kind == "staging" else kind), "\n".join(text[:8]), y)
+        if corrections := report.get("stage_corrections"):
+            y = flow(analysis, t("report_stage_corrections"),
+                     translate(language, "report_stage_corrections_note", groups=corrections["groups"], epochs=corrections["epochs"],
+                                                              changed=corrections["changed_epochs"]), y)
         y = flow(analysis, t("next_actions"), t("inspect_flags") + " " + t("finish_missing"), y)
         flow(analysis, t("findings"), " · ".join(f"{t(k)} {v}" for k, v in report["finding_counts"].items()), y)
         document.savefig(analysis)
@@ -218,6 +225,8 @@ def pdf_report(report: dict, language: str, *, reproducible: bool = False,
                     for field, key in (("notes", "review_group_notes"), ("correction", "review_correction")):
                         if human.get(field):
                             y = flow(subs, t(key), human[field][:250], y)
+                    if human.get("corrected_stage"):
+                        y = flow(subs, t("review_corrected_stage"), t(human["corrected_stage"]), y)
                 if item.get("trace"):
                     wave(subs.add_axes((0.16, max(0.10, y - 0.28), 0.73, 0.23)), item, t("elapsed"))
                 document.savefig(subs)

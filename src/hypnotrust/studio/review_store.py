@@ -127,11 +127,19 @@ def evidence_detail(registry: Registry, recording: dict, group: dict) -> list[di
     return rows
 
 
+CORRECTABLE_STAGES = ("Wake", "N1", "N2", "N3", "REM")
+
+
 def save_group_review(registry: Registry, group: dict, status: str, notes: str = "", correction: str = "", *,
                       expected_revision=_UNCHECKED_REVISION,
-                      expected_evidence: dict[str, str] | None = None) -> int:
+                      expected_evidence: dict[str, str] | None = None,
+                      corrected_stage: str | None = None) -> int:
+    """Append one decision. ``corrected_stage`` is the expert's stage for a stage-uncertainty group."""
     if status not in REVIEW_STATES or len(notes) > 4000 or len(correction) > 4000:
         raise ValueError("invalid_review")
+    if corrected_stage is not None and (corrected_stage not in CORRECTABLE_STAGES
+                                        or "stage_uncertainty" not in group.get("categories", ())):
+        raise ValueError("invalid_stage_correction")
     check_scope(notes, correction)
     check_scope(group["participant"], secondary=is_secondary(registry.recording(group["recording"])["dataset"]))
     snapshot = {key: group[key] for key in ("id", "recording", "participant", "start", "end", "evidence_ids",
@@ -170,21 +178,27 @@ def save_group_review(registry: Registry, group: dict, status: str, notes: str =
                 raise ValueError("review_conflict")
         result = db.execute("INSERT INTO group_reviews(source_group,status,notes,correction,created) VALUES (?,?,?,?,?)",
                             (group["id"], status, notes.strip(), correction.strip(), now()))
+        if corrected_stage is not None:
+            db.execute("INSERT INTO stage_corrections(review,stage) VALUES (?,?)", (result.lastrowid, corrected_stage))
         return result.lastrowid
 
 
 def group_history(registry: Registry, group_id: str) -> list[dict]:
     with registry.connect() as db:
-        return [dict(row) for row in db.execute("SELECT * FROM group_reviews WHERE source_group=? ORDER BY id DESC",
-                                                (group_id,))]
+        return [dict(row) for row in db.execute("""
+            SELECT r.*,c.stage AS corrected_stage FROM group_reviews r
+            LEFT JOIN stage_corrections c ON c.review=r.id
+            WHERE r.source_group=? ORDER BY r.id DESC""", (group_id,))]
 
 
 def saved_group_reviews(registry: Registry, record_id: str) -> dict[str, dict]:
     with registry.connect() as db:
         rows = db.execute("""
-            SELECT g.id,g.snapshot,r.id AS revision,r.status,r.notes,r.correction,r.created
+            SELECT g.id,g.snapshot,r.id AS revision,r.status,r.notes,r.correction,r.created,
+                   c.stage AS corrected_stage
             FROM review_groups g JOIN group_reviews r
             ON r.id=(SELECT MAX(id) FROM group_reviews WHERE source_group=g.id)
+            LEFT JOIN stage_corrections c ON c.review=r.id
             WHERE g.recording=? ORDER BY r.id DESC
         """, (record_id,))
         return {r["id"]: dict(r) | {"snapshot": json.loads(r["snapshot"])} for r in rows}

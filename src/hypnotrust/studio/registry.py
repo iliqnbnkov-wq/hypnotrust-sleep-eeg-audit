@@ -84,6 +84,10 @@ CREATE TABLE IF NOT EXISTS group_reviews (
     status TEXT NOT NULL, notes TEXT NOT NULL, correction TEXT NOT NULL, created TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS group_reviews_latest ON group_reviews(source_group,id DESC);
+CREATE TABLE IF NOT EXISTS stage_corrections (
+    review INTEGER PRIMARY KEY REFERENCES group_reviews(id) ON DELETE CASCADE,
+    stage TEXT NOT NULL CHECK (stage IN ('Wake','N1','N2','N3','REM'))
+);
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
