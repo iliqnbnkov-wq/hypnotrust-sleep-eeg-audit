@@ -132,3 +132,60 @@ def signal_map_page(ctx: UXContext) -> None:
                           yaxis_title="%", paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                           font=dict(color=ctx.tokens.ink), legend=dict(orientation="h"))
         ux_plot(ui, fig, "sm_bands", export=True)
+    _reliance_section(ctx, rec, index)
+
+
+def _reliance_section(ctx: UXContext, rec: dict, index: int) -> None:
+    """Which channels the frozen models lean on: whole night and the current epoch (occlusion)."""
+    from hypnotrust.studio.channel_reliance import cached_channel_reliance, cached_reliance_if_present
+    from hypnotrust.studio.sleep_edf import approved_night
+
+    ui = ctx.ui
+    st.subheader(ui.t("sm_rel_title"))
+    st.caption(ui.t("sm_rel_intro"))
+    if approved_night(rec) is None:
+        st.info(ui.t("sm_rel_unavailable"))
+        return
+    result = cached_reliance_if_present(ui.registry, rec)
+    if result is None:
+        if not st.button(ui.t("sm_rel_compute"), key="reliance_run_" + rec["id"], icon=":material/model_training:"):
+            return
+        try:
+            with st.spinner(ui.t("sm_rel_running")):
+                result = cached_channel_reliance(ui.registry, rec)
+        except ValueError as error:
+            ui.error(error)
+            return
+    models = result["models"]
+    names = {"v2": ui.t("sm_rel_model_v2"), "t3": ui.t("sm_rel_model_t3")}
+    groups = list(next(iter(models.values()))["groups"])
+    fig = go.Figure([go.Bar(name=names[key], x=groups,
+                            y=[100 * model["groups"][g]["mean_shift"] for g in groups],
+                            customdata=[100 * model["groups"][g]["changed_fraction"] for g in groups],
+                            hovertemplate="%{x}: %{y:.1f}%<br>" + ui.t("sm_rel_changed") + ": %{customdata:.1f}%<extra></extra>")
+                     for key, model in models.items()])
+    fig.update_layout(barmode="group", height=300, margin=dict(l=10, r=10, t=10, b=10),
+                      yaxis_title=ui.t("sm_rel_shift") + " (%)", paper_bgcolor="rgba(0,0,0,0)",
+                      plot_bgcolor="rgba(0,0,0,0)", font=dict(color=ctx.tokens.ink), legend=dict(orientation="h"))
+    ux_plot(ui, fig, "channel_reliance_chart", export=True)
+    st.dataframe([{ui.t("sm_rel_model"): names[key], ui.t("channel"): g,
+                   ui.t("sm_rel_shift"): f"{100 * model['groups'][g]['mean_shift']:.1f}%",
+                   ui.t("sm_rel_changed"): f"{100 * model['groups'][g]['changed_fraction']:.1f}% "
+                                           f"({model['groups'][g]['changed_epochs']})"}
+                  for key, model in models.items() for g in groups], hide_index=True, width="stretch")
+
+    st.markdown(f"**{ui.t('sm_rel_epoch_title')}**")
+    rows = []
+    for key, model in models.items():
+        if index >= model["epochs"]:
+            continue
+        shifts = {g: model["groups"][g]["shift"][index] for g in groups}
+        top = max(shifts, key=shifts.get)
+        for g in groups:
+            rows.append({ui.t("sm_rel_model"): names[key], ui.t("channel"): g,
+                         ui.t("sm_rel_model_stage"): ui.t(model["stages"][index]),
+                         ui.t("sm_rel_shift"): f"{100 * shifts[g]:.1f}%",
+                         ui.t("sm_rel_epoch_changes"): ui.t("yes" if model["groups"][g]["changed"][index] else "no"),
+                         ui.t("sm_rel_top"): "★" if g == top and shifts[g] > 0.05 else ""})
+    st.dataframe(rows, hide_index=True, width="stretch")
+    st.caption(ui.t("sm_rel_limits"))
