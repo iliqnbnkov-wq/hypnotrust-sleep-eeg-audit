@@ -133,7 +133,13 @@ def extract_one_zero_signal(data_dir: Path, participant: str, night: int, psg_na
     removed_scored = [int(e) for e, lab in zip(window["Epoch"], window_labels) if lab != ""
                       and int(e) in set(removed)]
     window, window_labels = window.loc[~zero].reset_index(drop=True), window_labels[~zero]
+    # Context over the remaining epochs (addendum B, point 3): number them consecutively for the context
+    # builder, which requires it, then restore the original epoch numbers. Identity when nothing was removed.
+    original_epochs = window["Epoch"].to_numpy()
+    window["Epoch"] = np.arange(start, start + len(window))
     temporal = build_temporal_feature_dataframe(window)
+    assert (temporal["Epoch"].to_numpy() == window["Epoch"].to_numpy()).all()
+    temporal["Epoch"] = original_epochs
     temporal["Stage"] = window_labels
     temporal["Subject"] = participant
     temporal = temporal[temporal["Stage"] != ""].reset_index(drop=True)

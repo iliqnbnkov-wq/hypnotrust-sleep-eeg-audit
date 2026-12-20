@@ -93,6 +93,11 @@ replaces addendum A for this reason only:
 5. Parity check before evaluation: on ST701 night 1, ST724 night 2 and SC4001 (no zero-signal epochs) the new
    extraction is identical to `extract_features.extract_one` (exact frame equality; 1092, 939 and 841 epochs).
 
+6. Implementation note (same day, before any model run): the first addendum-B extraction refused six recordings
+   with a mid-night gap because the context builder requires consecutive epoch numbers. As point 3 says, the
+   context is built over the remaining epochs: they are numbered consecutively for the builder and the original
+   numbers are restored afterwards. Parity in point 5 still holds exactly.
+
 A recording the code still refuses for another reason stays excluded as in the rule above. Models, features,
 the window rule and the metrics are unchanged.
 
