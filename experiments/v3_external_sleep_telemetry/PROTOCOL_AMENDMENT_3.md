@@ -64,6 +64,16 @@ A recording whose files fail the SHA-256 check, lack one of the three channels, 
 hypnogram has no N1–REM epoch is not repaired or substituted. It is listed in the report with the reason, and
 the condition is evaluated on the remaining recordings. The rule, features and models are not changed.
 
+### Addendum A (2026-12-20, during feature extraction, before any model was run on ST)
+
+The first extraction stopped at ST704 night 1 (placebo): the unchanged repository feature code
+(`core.feature_extraction.extract_baseline_features_from_raw`) refuses a recording whose relative band powers
+come out NaN. In this file some 30 s epochs are almost flat (standard deviation about 7e-21 V on all three
+channels, a recorder gap), which gives 0/0. The rule above is applied as written in spirit: such a recording is
+not repaired (no interpolation, no change to the feature code), it is excluded, listed in the report with the
+error, and the condition is evaluated on the remaining recordings. The extraction script now records the
+refusal and continues instead of stopping. No model output had been computed when this was written.
+
 ## Procedure
 
 1. Commit this amendment, `ST_LOCKED_LIST.json` and `scripts/v3_external/` (done before step 2).

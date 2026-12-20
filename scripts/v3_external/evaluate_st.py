@@ -89,18 +89,24 @@ def extract(data_dir: Path, work_dir: Path) -> int:
     work_dir.mkdir(parents=True, exist_ok=True)
     for condition in CONDITIONS:
         recs = [r for r in locked["recordings"] if r["condition"] == condition]
-        tables, infos = [], []
+        tables, infos, excluded = [], [], []
         for r in recs:
             for kind in ("psg", "hypnogram"):
                 if sha256_file(data_dir / r[kind]) != r[kind + "_sha256"]:
                     raise SystemExit(f"SHA-256 mismatch for {r[kind]}")
-            table, info = extract_one(data_dir, r["participant"], r["night"], r["psg"], r["hypnogram"])
+            try:  # amendment 3, addendum A: a recording the unchanged feature code rejects is excluded, not repaired
+                table, info = extract_one(data_dir, r["participant"], r["night"], r["psg"], r["hypnogram"])
+            except ValueError as error:
+                excluded.append({"participant": r["participant"], "night": r["night"], "psg": r["psg"],
+                                 "reason": f"feature extraction refused the recording: {error}"})
+                print(condition, r["participant"], r["night"], "EXCLUDED", error, flush=True)
+                continue
             tables.append(table)
             infos.append(info | {"condition": condition})
             print(condition, r["participant"], r["night"], info["epochs_kept"], flush=True)
         out = work_dir / f"features_st_{condition}.parquet"
         pd.concat(tables, ignore_index=True).to_parquet(out, index=False)
-        manifest = {"condition": condition, "participants": sorted({r["participant"] for r in recs}),
+        manifest = {"condition": condition, "participants": sorted({i["participant"] for i in infos}), "excluded": excluded,
                     "feature_table": out.name, "feature_table_sha256": sha256_file(out),
                     "rows": int(sum(len(t) for t in tables)), "recordings": infos,
                     "locked_list_sha256": LOCKED_LIST_SHA256}
@@ -160,7 +166,7 @@ def evaluate(work_dir: Path) -> int:
         p3, y3 = predict(bundle, df)
         p2, y2 = v2_predict(df)
         result = {"participants": manifest["participants"], "features_sha256": manifest["feature_table_sha256"],
-                  "recordings": manifest["recordings"]}
+                  "recordings": manifest["recordings"], "excluded": manifest["excluded"]}
         for name, pred, proba in (("temporal_v3", y3, p3), ("temporal_v2_frozen", y2, p2)):
             m = metrics(y, pred, subjects, proba, n_boot=N_BOOT, seed=BOOT_SEED)
             m["macro_f1_ci95_participant_bootstrap"] = macro_f1_ci(y, pred, subjects)
