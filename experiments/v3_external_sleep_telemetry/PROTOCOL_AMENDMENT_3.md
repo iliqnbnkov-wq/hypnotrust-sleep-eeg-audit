@@ -74,6 +74,28 @@ not repaired (no interpolation, no change to the feature code), it is excluded, 
 error, and the condition is evaluated on the remaining recordings. The extraction script now records the
 refusal and continues instead of stopping. No model output had been computed when this was written.
 
+### Addendum B (2026-12-20, owner's choice "А", before any model was run on ST)
+
+Applying addendum A excluded 36 of 44 recordings: Sleep Telemetry files end with zero-padded stretches (the
+recorder stopped) and some have short gaps, and one zero-power epoch makes the feature code refuse the whole
+recording. Of about 43,000 scored epochs only 45 lie on zero signal. Options were put to the owner (A remove
+zero-signal epochs; B evaluate the 8 recordings that pass; C report infeasible); the owner chose A. Addendum B
+replaces addendum A for this reason only:
+
+1. Features are computed with the same repository helpers, in the same order, as
+   `extract_baseline_features_from_raw`, without its final whole-recording NaN refusal
+   (`evaluate_st.py::baseline_without_nan_check`).
+2. The window (first/last N1–REM epoch ± 60 epochs) is set on the full epoch sequence exactly as before.
+3. A **zero-signal epoch** is an epoch whose features are NaN, which the code produces only when the 0.5–30 Hz
+   power of a channel is exactly zero. Inside the window such epochs are removed from the model input and from
+   scoring; the temporal context is then built on the remaining epochs, and unscored epochs are dropped as before.
+4. Every removed epoch, and every removed scored epoch, is listed per recording in the report.
+5. Parity check before evaluation: on ST701 night 1, ST724 night 2 and SC4001 (no zero-signal epochs) the new
+   extraction is identical to `extract_features.extract_one` (exact frame equality; 1092, 939 and 841 epochs).
+
+A recording the code still refuses for another reason stays excluded as in the rule above. Models, features,
+the window rule and the metrics are unchanged.
+
 ## Procedure
 
 1. Commit this amendment, `ST_LOCKED_LIST.json` and `scripts/v3_external/` (done before step 2).

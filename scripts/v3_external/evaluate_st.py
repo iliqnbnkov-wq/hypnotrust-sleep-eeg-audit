@@ -82,8 +82,72 @@ def download(data_dir: Path) -> int:
     return 1 if failed else 0
 
 
+def baseline_without_nan_check(raw, annotations, subject: int, night: int) -> tuple[pd.DataFrame, np.ndarray]:
+    """``core.feature_extraction.extract_baseline_features_from_raw`` with the same helpers, in the same order,
+    minus its final whole-recording NaN refusal (addendum B). Rows of zero-signal epochs keep their NaN."""
+    import core.feature_extraction as fe
+    from hypnotrust.constants import BASELINE_FEATURE_COLUMNS
+
+    sfreq = float(raw.info["sfreq"])
+    spe = int(round(30 * sfreq))
+    names = {c: fe._resolve_channel(raw, c) for c in ("Fpz-Cz", "Pz-Oz", "horizontal")}
+    epochs = {c: fe._epoch_signal(raw.get_data(picks=[a])[0] * 1e6, spe) for c, a in names.items()}
+    n = min(len(a) for a in epochs.values())
+    epochs = {c: a[:n] for c, a in epochs.items()}
+    labels = fe._labels_from_annotations(annotations=annotations, n_epochs=n, epoch_length_sec=30)
+    rows = {"Subject": [subject] * n, "Recording": [night] * n, "Epoch": list(range(n)),
+            "Stage": [lab if lab is not None else "Wake" for lab in labels]}
+    for channel in fe.EEG_CHANNELS:
+        powers = fe._relative_bandpowers(epochs[channel], sfreq)
+        for band in ("Delta", "Theta", "Alpha", "Sigma", "Beta"):
+            rows[f"{channel}_{band}"] = powers[band]
+    rows.update(fe._eog_features(epochs[fe.EOG_CHANNEL], sfreq))
+    df = pd.DataFrame(rows).loc[:, ["Subject", "Recording", "Epoch", "Stage"] + list(BASELINE_FEATURE_COLUMNS)]
+    return df, np.array([lab if lab is not None else "" for lab in labels], dtype=object)
+
+
+def extract_one_zero_signal(data_dir: Path, participant: str, night: int, psg_name: str, hyp_name: str):
+    """``extract_features.extract_one`` with addendum B: the window is set on the full epoch sequence exactly as
+    before; zero-signal epochs (NaN features) inside it are then removed from the input and from scoring, and
+    the temporal context is built on the remaining epochs."""
+    import warnings
+
+    import mne
+    from extract_features import CHANNELS, WAKE_TRIM_EPOCHS
+    from hypnotrust.constants import BASELINE_FEATURE_COLUMNS
+    from hypnotrust.temporal import build_temporal_feature_dataframe
+
+    psg, hyp = data_dir / psg_name, data_dir / hyp_name
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        raw = mne.io.read_raw_edf(psg, include=CHANNELS, preload=True, verbose="error")
+        raw.set_annotations(mne.read_annotations(hyp), emit_warning=False)
+    baseline, labels = baseline_without_nan_check(raw, raw.annotations, int(participant[3:]), night)
+    sleep_idx = np.flatnonzero(np.isin(labels, ["N1", "N2", "N3", "REM"]))
+    start = max(0, sleep_idx[0] - WAKE_TRIM_EPOCHS)
+    stop = min(len(labels), sleep_idx[-1] + WAKE_TRIM_EPOCHS + 1)
+    window = baseline.iloc[start:stop].reset_index(drop=True)
+    window_labels = labels[start:stop]
+    zero = window[list(BASELINE_FEATURE_COLUMNS)].isna().any(axis=1).to_numpy()
+    removed = window.loc[zero, "Epoch"].astype(int).tolist()
+    removed_scored = [int(e) for e, lab in zip(window["Epoch"], window_labels) if lab != ""
+                      and int(e) in set(removed)]
+    window, window_labels = window.loc[~zero].reset_index(drop=True), window_labels[~zero]
+    temporal = build_temporal_feature_dataframe(window)
+    temporal["Stage"] = window_labels
+    temporal["Subject"] = participant
+    temporal = temporal[temporal["Stage"] != ""].reset_index(drop=True)
+    info = {"participant": participant, "night": night, "psg": psg_name, "hypnogram": hyp_name,
+            "psg_sha256": sha256_file(psg), "hypnogram_sha256": sha256_file(hyp),
+            "epochs_total": int(len(labels)), "window": [int(start), int(stop)],
+            "zero_signal_epochs_removed": removed, "zero_signal_scored_epochs_removed": removed_scored,
+            "epochs_kept": int(len(temporal)), "epochs_dropped_unscored": int((window_labels == "").sum()),
+            "stage_counts": temporal["Stage"].value_counts().to_dict()}
+    return temporal, info
+
+
 def extract(data_dir: Path, work_dir: Path) -> int:
-    from extract_features import extract_one  # the locked-test window rule and feature code, unchanged
+    extract_one = extract_one_zero_signal  # addendum B; identical to extract_features.extract_one without zero-signal epochs
 
     locked = locked_list()
     work_dir.mkdir(parents=True, exist_ok=True)
