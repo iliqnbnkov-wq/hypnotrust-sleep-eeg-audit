@@ -1,0 +1,27 @@
+{
+  "note": "Изследователски резултат върху публични данни (Sleep-EDF Expanded); не е клинична валидация.",
+  "built_from_commit": "404bb0f5984dcf9d9cd34ddc47fc6d14fce62cb1",
+  "inputs_sha256": {
+    "experiments/v3_expanded_sleep_edf/results_locked_test/locked_test_report.json": "b2a050a408a6dbcb41ef5b77e408b12367ade9cea41d1b444a98a323dc34a016",
+    "experiments/v3_expanded_sleep_edf/results_locked_test/selection.json": "4252cb46f0f43b9192805aa8c45aa14afb77368fc1a2e3fcc56bff1a253c0ec6",
+    "experiments/v3_expanded_sleep_edf/results_locked_test/cv_report_cnn.json": "7335ecf8a6021f2b177a1e5616f07c37ede6ad025e6dfbe6a8d89acd1de23320",
+    "experiments/v3_expanded_sleep_edf/CV_LIGHTS_9H.json": "cbfc55ce9cd7f1335cd224d9b3e6465ceee4484db82f65539e74137297a7ccc4"
+  },
+  "outputs": [
+    "figure1_confusion_locked_test.pdf",
+    "figure1_confusion_locked_test.png",
+    "figure2_f1_per_stage.pdf",
+    "figure2_f1_per_stage.png",
+    "figure3_participants_locked_test.pdf",
+    "figure3_participants_locked_test.png",
+    "figure4_night_window_cv.pdf",
+    "figure4_night_window_cv.png",
+    "table1_summary.csv",
+    "table1_summary.md",
+    "table2_locked_test_per_stage.csv",
+    "table2_locked_test_per_stage.md",
+    "table3_candidates.csv",
+    "table3_candidates.md"
+  ],
+  "locked_test_reevaluated": false
+}
