@@ -107,7 +107,7 @@ def synthetic_path(timer: Timer, registry: Registry, out: Path) -> dict:
         return len(flags)
 
     def staging():
-        result = stage_record(path, record["channels"], 0.2)
+        result = stage_record(path, record["channels"], 0.2, keep_probabilities=True)
         registry.save_analysis(rid, "staging", {"calibration": False, "review_fraction": 0.2,
                                "recording_sha256": record["digest"], "start": 0.0, "end": record["duration"],
                                "epoch_length_s": 30}, result, uncertainty_events(result))
@@ -116,9 +116,19 @@ def synthetic_path(timer: Timer, registry: Registry, out: Path) -> dict:
     def staging_v3():  # frozen Temporal V3 research model; timed only, the saved staging stays V2
         return len(stage_record(path, record["channels"], 0.2, model="t3")["epochs"])
 
+    def night_overview():  # Night at a glance: spectrogram + metrics from the saved V2 probabilities
+        from hypnotrust.studio.night_overview import night_report, night_spectrogram, whole_channel
+
+        values, fs, _ = whole_channel(path, eeg[0])
+        night_spectrogram(values, fs)
+        annotated = registry.latest_annotations(rid)
+        night = night_report(registry.history(rid, 50), annotated["epochs"] if annotated else None)
+        return sorted(night["metrics"]) if night else []
+
     flags = timer.run("synthetic", "analysis_quality", quality)
     timer.run("synthetic", "analysis_staging_v3_research", staging_v3)
     epochs = timer.run("synthetic", "analysis_staging_v2", staging)
+    timer.run("synthetic", "analysis_night_overview", night_overview)
     summary = review_and_report(timer, registry, rid, "synthetic", out, record["duration"])
     return {"duration_s": record["duration"], "quality_flags": flags, "staged_epochs": epochs} | summary
 

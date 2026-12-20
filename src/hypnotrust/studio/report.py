@@ -15,6 +15,7 @@ from .scientific_integrity import analysis_coverage as _coverage, coverage_rows,
 from .datasets import CHANNEL_KINDS
 from .findings import REVIEW_KINDS, explanation, findings as collect_findings
 from .i18n import translate
+from .night_overview import METRIC_ROWS, UI_STAGES, night_report
 from .report_figures import hypnogram, pdf_report, png, wave
 from .report_integrity import PROVENANCE_SCHEMA, REPORT_SCHEMA, canonical_report_id, verify_report_integrity
 from .review_capabilities import assess_capabilities
@@ -191,6 +192,8 @@ def build_report(registry, recording: dict, annotated: dict | None = None, *, re
         "recording": provenance,
         "fitting_membership": fitting_membership(recording["digest"]),
         "stages": summaries, "stage_corrections": corrections, "uncertainty": uncertainty, "analyses": evidence,
+        "night_overview": night_report(registry.history(recording["id"], 200),
+                                       annotated["epochs"] if annotated else None),
         "coverage": _coverage(analysis, recording),
         "capabilities": assess_capabilities(registry, recording, revisions=revisions),
         "review": review,
@@ -447,6 +450,38 @@ def html_report(report: dict, language: str, *, expected_report_id: str | None =
         body.append(f"<h2>{shown(t('uncertainty'))}</h2>")
         body.append(table(("confidence", "entropy", "review_queue"),
                           [(present["mean_confidence"], present["mean_entropy"], present["review_epochs"])]))
+    if night := report.get("night_overview"):
+        body.append(f"<h2>{shown(t('nag_title'))}</h2><p><strong>{shown(t('nag_research_label'))}</strong></p>")
+        names = {"expert": t("nag_expert"), "v2": "Temporal V2", "v3b": "Temporal V2 + V3b", "t3": "Temporal V3"}
+        if density := night.get("hypnodensity"):
+            def draw(axis, density=density):
+                hours = [(s - density["start"][0]) / 3600 for s in density["start"]]
+                values = [[v if v is not None else 0.0 for v in density["p"][s]] for s in reversed(UI_STAGES)]
+                axis.stackplot(hours, values, labels=list(reversed(UI_STAGES)), step="post")
+                axis.set_ylim(0, 1)
+                axis.set_xlabel("h")
+                axis.legend(loc="upper right", fontsize=7, ncol=5)
+            body.append(offline_plot(t("nag_hypnodensity") + " · " + names[density["source"]], draw))
+            body.append(f"<p>{shown(t('nag_hypnodensity_help'))}"
+                        + (f" {shown(t('nag_t3_note'))}" if density["source"] == "t3" else "") + "</p>")
+        if night["metrics"]:
+            columns = list(night["metrics"])
+
+            def cell(metrics, key, pct):
+                value, prob = metrics["labels"].get(key), (metrics.get("probabilities") or {}).get(key)
+                text = "—" if value is None else f"{value:.1f}"
+                if pct and metrics["labels"].get(pct) is not None:
+                    text += f" ({metrics['labels'][pct]:.0f}%)"
+                return text + (f" [{prob:.1f}]" if prob is not None else "")
+            body.append(f"<h3>{shown(t('nag_metrics'))}</h3>")
+            body.append(table([t("nag_metric")] + [names.get(k, k) for k in columns],
+                              [[t(label)] + [cell(night["metrics"][k], key, pct) for k in columns]
+                               for key, label, pct in METRIC_ROWS], translated=False))
+            body.append(f"<p>{shown(t('nag_period_' + night['period']))} · {shown(t('nag_prob_value'))} [ ] · "
+                        f"{shown(t('nag_rk_note'))} · {shown(t('nag_unknown_note'))}</p>")
+        body.append(f"<details><summary>{shown(t('provenance'))}</summary><pre>"
+                    f"{shown({'models': night['provenance'], 'spectrogram': night['spectrogram'], 'period': night['period'], 'period_s': night['period_s'], 'revision': night['revision']})}"
+                    "</pre></details>")
     review_count = sum(r["review_status"] in {"unreviewed", "expert"} for r in report["findings"])
     body.append(f"<h2>{shown(t('review_segments'))} · {review_count}</h2>")
     if report["findings"]:

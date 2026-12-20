@@ -245,7 +245,7 @@ def sleep_page(ctx: UXContext) -> None:
                         settings["v3_lights_s"] = list(lights)
                 with st.spinner(ui.t("processing")):
                     result = stage_record(ui.raw(rec), rec["channels"], fraction, calibration=calibration, model=model,
-                                          reference=reference, lights=lights)
+                                          reference=reference, lights=lights, keep_probabilities=True)
                 ui.registry.save_analysis(rec["id"], "staging", settings, result, uncertainty_events(result))
                 st.session_state["ux_sleep_source_" + rec["id"]] = "predicted"
                 st.success(ui.t("saved"))

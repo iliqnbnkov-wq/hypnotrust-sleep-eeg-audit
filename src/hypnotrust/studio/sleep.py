@@ -75,9 +75,11 @@ STAGING_MODELS = ("v2", "t3")  # frozen Temporal V2; frozen Temporal V3 research
 
 def stage_record(path: Path, channels: list[dict], review_fraction: float,
                  *, calibration: bool = False, model: str = "v2", reference: list[dict] | None = None,
-                 lights: tuple[float, float] | None = None) -> dict:
+                 lights: tuple[float, float] | None = None, keep_probabilities: bool = False) -> dict:
     """Stage one recording. ``reference`` (annotated epochs) lets V3 use the experiment's night crop;
-    ``lights`` (lights-off, lights-on in seconds from the start) selects the label-free lights window instead."""
+    ``lights`` (lights-off, lights-on in seconds from the start) selects the label-free lights window instead.
+    ``keep_probabilities`` keeps the per-epoch probability rows and their ``stage_order`` (display only;
+    the stages are identical either way)."""
     if lights is not None and model != "t3":
         raise ValueError("lights_only_for_v3")
     if model not in STAGING_MODELS:
@@ -87,8 +89,9 @@ def stage_record(path: Path, channels: list[dict], review_fraction: float,
     key = "t3" if model == "t3" else "v3b" if calibration else "v2"
     result = stage_versions(path, channels, review_fraction, calibration=calibration, temporal_v3=model == "t3",
                             v3_reference=None if lights is not None else reference, v3_lights=lights)[key]
-    result.pop("probabilities")
-    result.pop("stage_order")
+    if not keep_probabilities:
+        result.pop("probabilities")
+        result.pop("stage_order")
     return result
 
 

@@ -13,6 +13,7 @@ from hypnotrust.studio.review_store import evidence_revisions
 from hypnotrust.studio.ui_common import OPERATION_ERRORS
 from .page_findings import findings_page
 from .page_lab import lab_page
+from .page_night_overview import night_overview_page
 from .page_signal_map import signal_map_page
 from .pages_analysis import deviations_page, quality_page, reliability_page, sleep_page
 from .pages_research import (
@@ -91,6 +92,7 @@ def main() -> None:
         "lab": lab_page,
         "signal_map": signal_map_page,
         "sleep": sleep_page,
+        "night_overview": night_overview_page,
         "quality": quality_page,
         "deviations": deviations_page,
         "findings": findings_page,

@@ -20,7 +20,7 @@ from .tokens import WorkstationTokens, active_theme_mode, get_tokens, status_pil
 
 NAVIGATION: dict[str, tuple[str, ...]] = {
     "research": ("overview", "participants", "registry", "datasets", "analytics", "biomarkers"),
-    "signal": ("lab", "signal_map", "sleep", "breathing", "transitions"),
+    "signal": ("lab", "signal_map", "sleep", "night_overview", "breathing", "transitions"),
     "review": ("findings", "quality", "deviations", "reliability"),
     "report": ("report", "settings", "docs"),
 }
@@ -33,6 +33,7 @@ NAV_ICONS: dict[str, str] = {
     "datasets": ":material/database:",
     "lab": ":material/ecg_heart:",
     "sleep": ":material/bedtime:",
+    "night_overview": ":material/nights_stay:",
     "signal_map": ":material/psychology:",
     "quality": ":material/verified:",
     "deviations": ":material/troubleshoot:",
@@ -48,7 +49,7 @@ NAV_ICONS: dict[str, str] = {
 }
 
 RECORDING_PAGES = {
-    "registry", "lab", "signal_map", "sleep", "quality", "deviations",
+    "registry", "lab", "signal_map", "sleep", "night_overview", "quality", "deviations",
     "findings", "report", "breathing", "biomarkers",
 }
 EVIDENCE_PAGES = {"lab", "sleep", "quality", "deviations", "findings", "breathing"}
